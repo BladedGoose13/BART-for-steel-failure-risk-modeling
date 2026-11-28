@@ -2,10 +2,11 @@
 import { COSTOS, evaluar, optimizarCarga, rolloCritico, decision } from './model.js';
 import { gas, T_ENFRIAMIENTO } from './engine.js';
 import { calcular, CANDIDATOS } from './worker.js';
-import { HORNOS, PATIO, pila, paraMotor } from './furnace.js';
-import { Riel, PanelRollo, Visor } from './horno.jsx';
+import { HORNOS, PATIO, MAX_ROLLOS, pila, paraMotor } from './furnace.js';
+import { PanelHorno, PanelReceta, Pila, PanelRollo, Visor } from './horno.jsx';
 import { Tablero } from './tablero.jsx';
-import { n, Spinner, Icono } from './ui.jsx';
+import { Lateral, SECCIONES } from './lateral.jsx';
+import { n, hrs, Spinner, Icono, useMedia } from './ui.jsx';
 
 const { useState, useEffect, useRef, useMemo } = React;
 const Q = 250;
@@ -55,6 +56,11 @@ function App() {
   const [seleccion, setSeleccion] = useState(null);
   const [costos, setCostos] = useState(COSTOS);
   const [seccion, setSeccion] = useState('horno');
+  const [sub, setSub] = useState('optimizacion');
+  const [panelAbierto, setPanelAbierto] = useState('carga');
+  const [colapsadaPref, setColapsadaPref] = useState(() => { try { return localStorage.getItem('recocido.menu') === 'colapsado'; } catch { return false; } });
+  const movil = useMedia('(max-width: 860px)'), colapsada = colapsadaPref && !movil;
+  const alternarMenu = () => setColapsadaPref((c) => { try { localStorage.setItem('recocido.menu', c ? 'expandido' : 'colapsado'); } catch {} return !c; });
   const [vista, setVista] = useState({ modo: 'T', campanas: true, gas: true, corte: true, giro: false });
   const [aviso, setAviso] = useState(null);
   const escenaRef = useRef(null);
@@ -139,23 +145,41 @@ function App() {
   // Atajos: espacio reproduce, flechas mueven el tiempo
   useEffect(() => {
     const k = (e) => {
-      if (e.target.closest && e.target.closest('input, button, textarea')) return;
-      if (e.key === ' ') { e.preventDefault(); alternarR.current(); }
+      if (e.target.closest && e.target.closest('input, textarea, select')) return;
+      if (e.key === ' ') { if (e.target.closest && e.target.closest('button, [role=button]')) return; e.preventDefault(); alternarR.current(); }
       else if (e.key === 'ArrowRight') buscarR.current(tAnim.current + 0.5);
       else if (e.key === 'ArrowLeft') buscarR.current(tAnim.current - 0.5);
+      else if (/^[1-4]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) setSeccion(SECCIONES[+e.key - 1].id);
+      else if (e.key === '[') alternarMenuR.current();
     };
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
   }, []);
   const alternarR = useRef(alternar), buscarR = useRef(buscar);
-  alternarR.current = alternar; buscarR.current = buscar;
+  const alternarMenuR = useRef(alternarMenu);
+  alternarR.current = alternar; buscarR.current = buscar; alternarMenuR.current = alternarMenu;
+
+  // Elegir un rollo (en el 3D o en la pila) abre su panel; si se deselecciona, vuelve el panel de la carga
+  useEffect(() => {
+    if (seleccion) { setPanelAbierto('rollo'); if (colapsadaPref && !movil) alternarMenu(); }
+    else setPanelAbierto((p) => (p === 'rollo' ? 'carga' : p));
+  }, [seleccion]);
+  const abrirPanel = (id) => { if (colapsada) alternarMenu(); setPanelAbierto(id); };
 
   const kSel = rollos.findIndex((r) => r.id === seleccion);
-  const panel = kSel >= 0 && (
-    <PanelRollo r={rollos[kSel]} k={kSel} alturaLibre={H.alturaMax - pila(rollos).altura}
-      set={(cambio) => setRollos((l) => l.map((r) => (r.id === seleccion ? { ...r, ...cambio } : r)))}
-      quitar={() => { setRollos((l) => l.filter((r) => r.id !== seleccion)); setSeleccion(null); }} cerrar={() => setSeleccion(null)} />
-  );
+  const altura = pila(rollos).altura;
+  const paneles = seccion === 'horno' ? [
+    { id: 'horno', nombre: 'Horno', Ic: Icono.horno, resumen: H.nombre.split(' · ')[0], contenido: <PanelHorno horno={horno} cambiarHorno={cambiarHorno} /> },
+    { id: 'receta', nombre: 'Receta', Ic: Icono.receta, resumen: `${n(receta.Tsat)} °C · ${hrs(receta.tSat)} h`, contenido: <PanelReceta receta={receta} setReceta={setReceta} tOpt={res ? res.opt.t : null} /> },
+    { id: 'carga', nombre: 'Carga', Ic: Icono.pila, resumen: `${rollos.length}/${MAX_ROLLOS} · ${n(altura, 1)} m`,
+      contenido: <Pila horno={horno} rollos={rollos} setRollos={setRollos} seleccion={seleccion} setSeleccion={setSeleccion} critico={criticoId} niveles={niveles} avisar={avisar} nuevoId={nuevoId} /> },
+    { id: 'rollo', nombre: 'Rollo', Ic: Icono.rollo, deshabilitado: kSel < 0, resumen: kSel >= 0 ? `Pos. ${kSel + 1} · ${rollos[kSel].familia} ${rollos[kSel].espesor.toFixed(2)}` : 'elige uno en la pila o el 3D',
+      contenido: kSel >= 0 && (
+        <PanelRollo r={rollos[kSel]} k={kSel} alturaLibre={H.alturaMax - altura}
+          set={(cambio) => setRollos((l) => l.map((r) => (r.id === seleccion ? { ...r, ...cambio } : r)))}
+          quitar={() => { setRollos((l) => l.filter((r) => r.id !== seleccion)); setSeleccion(null); }} />
+      ) },
+  ] : null;
   const listo = !!completo || !rollos.length;
   return (
     <>
@@ -168,31 +192,38 @@ function App() {
           </div>
         </div>
       )}
-      <div className="app">
-        <header className="cabecera">
-          <div className="marca">
-            <img src="ternium-logo.svg" alt="Ternium" className="logo" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
-            <b>Recocido en campana</b><span className="tenue oculta-movil">simulador y modelo de riesgo</span>
-          </div>
-          <nav className="secciones" aria-label="Secciones">
-            <button aria-pressed={seccion === 'horno'} onClick={() => setSeccion('horno')}><Icono.horno />Horno</button>
-            <button aria-pressed={seccion === 'dashboard'} onClick={() => setSeccion('dashboard')}><Icono.tablero />Dashboard</button>
-          </nav>
-          <span className="badge oculta-movil">Prototipo académico · reto Ternium</span>
-        </header>
-        {seccion === 'horno' ? (
+      <div className={`app ${colapsada ? 'menu-colapsado' : ''}`}>
+        <Lateral colapsada={colapsada} alternar={alternarMenu} seccion={seccion} setSeccion={setSeccion} sub={sub} setSub={setSub}
+          paneles={paneles} abierto={panelAbierto} abrir={abrirPanel} />
+        {seccion === 'horno' && (
           <main className="vista-horno">
-            <Riel horno={horno} cambiarHorno={cambiarHorno} receta={receta} setReceta={setReceta} tOpt={res ? res.opt.t : null}
-              rollos={rollos} setRollos={setRollos} seleccion={seleccion} setSeleccion={setSeleccion} critico={criticoId} niveles={niveles} avisar={avisar} nuevoId={nuevoId} />
             <Visor escenaRef={escenaRef} rollos={rollos} sims={sims} horno={horno} receta={receta} vista={vista} setVista={setVista} seleccion={seleccion} setSeleccion={setSeleccion}
-              critico={criticoId} proceso={proceso} tAnim={tAnim} reproduciendo={rep} alternar={alternar} buscar={buscar} vel={vel} setVel={setVel} ocupado={ocupado} panel={panel} />
+              critico={criticoId} proceso={proceso} tAnim={tAnim} reproduciendo={rep} alternar={alternar} buscar={buscar} vel={vel} setVel={setVel} ocupado={ocupado} />
           </main>
-        ) : (
-          <main><Tablero res={res} receta={receta} costos={costos} setCostos={setCostos} aplicar={aplicar} exportar={exportar} tVista={tVista} ocupado={ocupado} /></main>
+        )}
+        {seccion === 'dashboard' && (
+          <main className="vista-tablero"><Tablero res={res} receta={receta} costos={costos} setCostos={setCostos} aplicar={aplicar} exportar={exportar} tVista={tVista} ocupado={ocupado} sub={sub} setSub={setSub} /></main>
+        )}
+        {seccion === 'planta' && (
+          <main className="vista-pendiente"><Pendiente Ic={Icono.planta} titulo="Planta en vivo"
+            texto="Todas las bases y sus rollos en una tabla conectada a las señales de los sensores, con fallas y riesgos en vivo. Funciona con datos simulados mientras no se configure el gateway." /></main>
+        )}
+        {seccion === 'datos' && (
+          <main className="vista-pendiente"><Pendiente Ic={Icono.datos} titulo="Datos y conexión"
+            texto="Fuente de datos (demo, repetición de histórico o gateway en vivo), mapeo de tags, costos y especificaciones por destino, e importación y exportación a Excel." /></main>
         )}
         {aviso && <div className="toast" role="status">{aviso}</div>}
       </div>
     </>
+  );
+}
+
+// Sección aún sin construir: dice qué va a contener
+function Pendiente({ Ic, titulo, texto }) {
+  return (
+    <div className="pendiente">
+      <Ic t={28} /><h2>{titulo}</h2><p>{texto}</p><span className="badge">En construcción</span>
+    </div>
   );
 }
 

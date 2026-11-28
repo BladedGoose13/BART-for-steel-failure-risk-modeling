@@ -12,40 +12,44 @@ export const FASES = (p) => [['Calentamiento', 0, p.tR], ['Saturación', p.tR, p
 const NIVEL = { ok: 'Enviar', aviso: 'A laboratorio', critico: 'Riesgo alto' };
 const SECTOR_CORTO = { general: 'General', automotriz: 'Automotriz', construccion: 'Construcción' };
 
-// ---------- Riel: horno, receta y carga ----------
-export function Riel({ horno, cambiarHorno, receta, setReceta, tOpt, ...pilaProps }) {
+// ---------- Paneles del menú lateral: horno, receta, carga y rollo seleccionado ----------
+export function PanelHorno({ horno, cambiarHorno }) {
   return (
-    <aside className="riel">
-      <section className="grupo">
-        <span className="etiqueta">Horno</span>
-        <div className="opciones" role="radiogroup" aria-label="Tipo de horno">
-          {Object.entries(HORNOS).map(([k, h]) => (
-            <button key={k} className="opcion" role="radio" aria-checked={horno === k} onClick={() => cambiarHorno(k)}>
-              <i className="radio" /><span><b>{h.nombre}</b><span>{h.descripcion}</span></span>
-            </button>
-          ))}
-        </div>
-      </section>
-      <section className="grupo">
-        <span className="etiqueta">Receta</span>
-        <Deslizador etiqueta="Temperatura de saturación" valor={receta.Tsat} min={640} max={740} paso={5} unidad="°C" onChange={(v) => setReceta((r) => ({ ...r, Tsat: v }))} />
-        <Deslizador etiqueta="Tiempo de saturación" valor={receta.tSat} min={4} max={40} paso={0.5} dec={1} unidad="h" onChange={(v) => setReceta((r) => ({ ...r, tSat: v }))}
-          marca={tOpt !== null && tOpt !== undefined ? { valor: tOpt, texto: 't*', titulo: `Tiempo óptimo: ${hrs(tOpt)} h` } : null} />
-        {tOpt !== null && tOpt !== undefined && Math.abs(tOpt - receta.tSat) >= 0.25 && (
-          <button className="enlace" onClick={() => setReceta((r) => ({ ...r, tSat: tOpt }))}><Icono.aplicar t={14} />Usar t* = {hrs(tOpt)} h</button>
-        )}
-      </section>
-      <Pila horno={horno} {...pilaProps} />
-    </aside>
+    <div className="opciones" role="radiogroup" aria-label="Tipo de horno">
+      {Object.entries(HORNOS).map(([k, h]) => (
+        <button key={k} className="opcion" role="radio" aria-checked={horno === k} onClick={() => cambiarHorno(k)}>
+          <i className="radio" /><span><b>{h.nombre}</b><span>{h.descripcion}</span></span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function PanelReceta({ receta, setReceta, tOpt }) {
+  return (
+    <>
+      <Deslizador etiqueta="Temperatura de saturación" valor={receta.Tsat} min={640} max={740} paso={5} unidad="°C" onChange={(v) => setReceta((r) => ({ ...r, Tsat: v }))} />
+      <Deslizador etiqueta="Tiempo de saturación" valor={receta.tSat} min={4} max={40} paso={0.5} dec={1} unidad="h" onChange={(v) => setReceta((r) => ({ ...r, tSat: v }))}
+        marca={tOpt !== null && tOpt !== undefined ? { valor: tOpt, texto: 't*', titulo: `Tiempo óptimo: ${hrs(tOpt)} h` } : null} />
+      {tOpt !== null && tOpt !== undefined && Math.abs(tOpt - receta.tSat) >= 0.25 && (
+        <button className="enlace" onClick={() => setReceta((r) => ({ ...r, tSat: tOpt }))}><Icono.aplicar t={14} />Usar t* = {hrs(tOpt)} h</button>
+      )}
+    </>
   );
 }
 
 // ---------- La carga: arrastrar y soltar hasta 4 rollos ----------
-const ALTO_MARCO = 268, PIE = 16;
-function Pila({ rollos, setRollos, horno, seleccion, setSeleccion, critico, niveles, avisar, nuevoId }) {
+// El marco de la pila ocupa el alto libre del panel; la escala (px por metro) se ajusta a ese alto.
+const PIE = 16;
+export function Pila({ rollos, setRollos, horno, seleccion, setSeleccion, critico, niveles, avisar, nuevoId }) {
   const H = HORNOS[horno], marco = useRef(null), ref = useRef(null);
-  const [arr, setArr] = useState(null);
-  const escala = (ALTO_MARCO - PIE - 20) / H.alturaMax;
+  const [arr, setArr] = useState(null), [altoMarco, setAltoMarco] = useState(220);
+  useLayoutEffect(() => {
+    const ro = new ResizeObserver(([e]) => setAltoMarco(e.contentRect.height));
+    ro.observe(marco.current);
+    return () => ro.disconnect();
+  }, []);
+  const escala = Math.max(1, (altoMarco - PIE - 20) / H.alturaMax);
   const sinArrastrado = (a) => (a.origen === 'pila' ? rollos.filter((r) => r.id !== a.id) : rollos);
   const delArrastre = (a) => (a.origen === 'pila' ? rollos.find((r) => r.id === a.id) : { ...PATIO.find((m) => m.modelo === a.modelo), id: 'nuevo' });
 
@@ -103,9 +107,8 @@ function Pila({ rollos, setRollos, horno, seleccion, setSeleccion, critico, nive
   const retirar = activo && arr.origen === 'pila' && arr.sobre === null;
   const fantasma = activo ? delArrastre(arr) : null;
   return (
-    <section className="grupo">
-      <div className="cab-grupo"><span className="etiqueta">Carga</span><span className="mono tenue">{rollos.length}/{MAX_ROLLOS} · {n(pila(rollos).altura, 1)} de {n(H.alturaMax, 1)} m</span></div>
-      <div ref={marco} className={`marco-pila ${activo ? 'arrastrando' : ''} ${noCabe ? 'no-cabe' : ''} ${retirar ? 'retirar' : ''}`} style={{ height: ALTO_MARCO }}>
+    <div className="panel-carga">
+      <div ref={marco} className={`marco-pila ${activo ? 'arrastrando' : ''} ${noCabe ? 'no-cabe' : ''} ${retirar ? 'retirar' : ''}`}>
         <div className="techo" style={{ bottom: PIE + H.alturaMax * escala }}><span>{noCabe ? 'No cabe' : retirar ? 'Suelta afuera para retirar' : `altura máx. ${n(H.alturaMax, 1)} m`}</span></div>
         <div className="difusora" style={{ height: PIE }} />
         {!lista.length && <div className="vacia">Arrastra rollos del patio</div>}
@@ -130,32 +133,30 @@ function Pila({ rollos, setRollos, horno, seleccion, setSeleccion, critico, nive
             <button key={m.modelo} className="ficha" onPointerDown={(e) => empezar(e, 'patio', { modelo: m.modelo })}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); terminar({ origen: 'patio', modelo: m.modelo, activo: false }); } }}
               title={`${FAMILIAS[m.familia].nombre} · ${m.peso} t · destino ${SECTOR_CORTO[m.sector]}`}>
-              <span className="fam">{m.familia}</span>{m.espesor.toFixed(2)} × {m.ancho}
+              <span className="fam">{m.familia}</span>{m.espesor.toFixed(2)}×{m.ancho}
             </button>
           ))}
         </div>
       </div>
-      {activo && <div className="arrastre" style={{ transform: `translate(${arr.x + 12}px, ${arr.y + 10}px)` }}><span className="fam">{fantasma.familia}</span>{fantasma.espesor.toFixed(2)} × {fantasma.ancho}</div>}
-    </section>
+      {activo && <div className="arrastre" style={{ transform: `translate(${arr.x + 12}px, ${arr.y + 10}px)` }}><span className="fam">{fantasma.familia}</span>{fantasma.espesor.toFixed(2)}×{fantasma.ancho}</div>}
+    </div>
   );
 }
 
-// ---------- Rollo seleccionado ----------
-export function PanelRollo({ r, k, set, quitar, cerrar, alturaLibre }) {
+// ---------- Rollo seleccionado (el nombre y la posición van en la cabecera del panel) ----------
+export function PanelRollo({ r, k, set, quitar, alturaLibre }) {
   const max = pesoMax(r.ancho, r.diamInt), anchoMax = Math.min(1850, Math.floor((alturaLibre * 1000 + r.ancho) / 10) * 10);
   return (
-    <div className="panel-rollo" role="dialog" aria-label={`Rollo de la posición ${k + 1}`}>
-      <div className="pr-cab">
-        <div><span className="etiqueta">Posición {k + 1}</span><b>{nombreRollo(r)}</b></div>
-        <button className="icono" onClick={cerrar} aria-label="Cerrar"><Icono.cerrar /></button>
-      </div>
-      <Switch etiqueta="Familia" chico valor={r.familia} onChange={(v) => set({ familia: v })} opciones={Object.keys(FAMILIAS).map((f) => [f, f])} />
+    <div className="ajustes-rollo" aria-label={`Rollo de la posición ${k + 1}`}>
       <Switch etiqueta="Destino" chico valor={r.sector} onChange={(v) => set({ sector: v })} opciones={Object.keys(SECTORES).map((s) => [s, SECTOR_CORTO[s]])} />
-      <Deslizador etiqueta="Espesor" valor={r.espesor} min={0.3} max={2.5} paso={0.05} dec={2} unidad="mm" onChange={(v) => set({ espesor: v })} />
-      <Deslizador etiqueta="Ancho" valor={r.ancho} min={800} max={Math.max(800, anchoMax)} paso={10} unidad="mm" onChange={(v) => set({ ancho: v, peso: Math.min(r.peso, pesoMax(v, r.diamInt)) })} />
-      <Deslizador etiqueta="Peso" valor={Math.min(r.peso, max)} min={6} max={Math.max(6.5, max)} paso={0.5} dec={1} unidad="t" onChange={(v) => set({ peso: v })} />
-      <Switch etiqueta="Diámetro interior (mm)" chico valor={r.diamInt} onChange={(v) => set({ diamInt: v, peso: Math.min(r.peso, pesoMax(r.ancho, v)) })} opciones={[[508, '508'], [610, '610'], [762, '762']]} />
-      <Deslizador etiqueta="Reducción en frío" valor={r.reduccion} min={40} max={85} paso={1} unidad="%" onChange={(v) => set({ reduccion: v })} />
+      <div className="en-linea"><Switch etiqueta="Familia" chico valor={r.familia} onChange={(v) => set({ familia: v })} opciones={Object.keys(FAMILIAS).map((f) => [f, f])} /></div>
+      <div className="rejilla-2">
+        <Deslizador etiqueta="Espesor" valor={r.espesor} min={0.3} max={2.5} paso={0.05} dec={2} unidad="mm" onChange={(v) => set({ espesor: v })} />
+        <Deslizador etiqueta="Ancho" valor={r.ancho} min={800} max={Math.max(800, anchoMax)} paso={10} unidad="mm" onChange={(v) => set({ ancho: v, peso: Math.min(r.peso, pesoMax(v, r.diamInt)) })} />
+        <Deslizador etiqueta="Peso" valor={Math.min(r.peso, max)} min={6} max={Math.max(6.5, max)} paso={0.5} dec={1} unidad="t" onChange={(v) => set({ peso: v })} />
+        <Deslizador etiqueta="Reducción" valor={r.reduccion} min={40} max={85} paso={1} unidad="%" onChange={(v) => set({ reduccion: v })} />
+      </div>
+      <div className="en-linea"><Switch etiqueta="Ø interior (mm)" chico valor={r.diamInt} onChange={(v) => set({ diamInt: v, peso: Math.min(r.peso, pesoMax(r.ancho, v)) })} opciones={[[508, '508'], [610, '610'], [762, '762']]} /></div>
       <button className="boton fantasma-btn" onClick={quitar}>Quitar de la carga</button>
     </div>
   );
@@ -169,7 +170,7 @@ const DESC_PARTE = {
   placa: ['Placa convectora', 'Separa los rollos y deja pasar el gas entre ellos.'],
   base: ['Base y ventilador', 'El ventilador empuja el gas por la placa difusora y lo succiona por los ojos de los rollos.'],
 };
-export function Visor({ escenaRef, rollos, sims, horno, receta, vista, setVista, seleccion, setSeleccion, critico, proceso, tAnim, reproduciendo, alternar, buscar, vel, setVel, ocupado, panel, totalH }) {
+export function Visor({ escenaRef, rollos, sims, horno, receta, vista, setVista, seleccion, setSeleccion, critico, proceso, tAnim, reproduciendo, alternar, buscar, vel, setVel, ocupado }) {
   const lienzo = useRef(null), capa = useRef(null);
   const [pase, setPase] = useState(null), [sinGL, setSinGL] = useState(false), [, setLista] = useState(false);
   const lecturaT = useRef(null), lecturaF = useRef(null), avance = useRef(null), rango = useRef(null);
@@ -272,12 +273,11 @@ export function Visor({ escenaRef, rollos, sims, horno, receta, vista, setVista,
         <div className="leyenda-gas">{gases.map(([c, txt]) => <span key={txt}><i className={c} />{txt}</span>)}</div>
       )}
       {!rollos.length && <div className="aviso-vacio">Arrastra rollos del patio a la carga</div>}
-      {tip && !panel && (
+      {tip && (
         <div className="tip-3d" style={{ transform: `translate(${Math.min(pase.x + 14, (lienzo.current ? lienzo.current.clientWidth : 9999) - 250)}px, ${pase.y + 14}px)` }}>
           <b>{tip.titulo}</b>{tip.valor && <span className="v">{tip.valor}</span>}<span>{tip.nota}</span>
         </div>
       )}
-      {panel}
       {e && !e.estado.cerrado && reproduciendo && <div className="estado-campanas"><Spinner />Bajando campanas</div>}
 
       <div className="reproductor">

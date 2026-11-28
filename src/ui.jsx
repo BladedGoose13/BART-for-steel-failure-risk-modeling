@@ -68,4 +68,22 @@ export const Icono = {
   mas: (p) => <I {...p}><path d="M8 3v10M3 8h10" /></I>,
   aplicar: (p) => <I {...p}><path d="M2.5 8.5l3.5 3.5 7.5-8" /></I>,
   info: (p) => <I {...p}><circle cx="8" cy="8" r="6.25" /><path d="M8 7.2v4M8 4.9v.1" /></I>,
+  planta: (p) => <I {...p}><rect x="1.75" y="2.25" width="12.5" height="11.5" rx="1" /><path d="M1.75 6h12.5M1.75 9.75h12.5M6 2.25v11.5" /></I>,
+  datos: (p) => <I {...p}><path d="M6 10l4-4" /><path d="M7.5 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L11.2 8.2M8.5 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7l1.2-1.2" /></I>,
+  receta: (p) => <I {...p}><path d="M6.5 9.6V3a1.5 1.5 0 0 1 3 0v6.6a3 3 0 1 1-3 0z" /><path d="M8 7v4.2M11.5 3.5h2M11.5 6h2" /></I>,
+  pila: (p) => <I {...p}><rect x="3" y="1.75" width="10" height="3.5" rx="1" /><rect x="3" y="6.5" width="10" height="3.5" rx="1" /><path d="M1.5 14.25h13M4 11.25h8" /></I>,
+  rollo: (p) => <I {...p}><ellipse cx="8" cy="4" rx="5.25" ry="2" /><path d="M2.75 4v8c0 1.1 2.35 2 5.25 2s5.25-.9 5.25-2V4" /><ellipse cx="8" cy="4" rx="1.6" ry=".6" /></I>,
+  barra: (p) => <I {...p}><rect x="1.75" y="2.25" width="12.5" height="11.5" rx="1.5" /><path d="M6 2.25v11.5" /></I>,
+  abajo: (p) => <I {...p}><path d="M4 6l4 4 4-4" /></I>,
 };
+
+// Coincidencia de una media query (se actualiza al cambiar el tamaño)
+export function useMedia(q) {
+  const [si, setSi] = useState(() => matchMedia(q).matches);
+  useEffect(() => {
+    const m = matchMedia(q), f = () => setSi(m.matches);
+    m.addEventListener('change', f); f();
+    return () => m.removeEventListener('change', f);
+  }, [q]);
+  return si;
+}

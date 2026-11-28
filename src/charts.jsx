@@ -11,6 +11,18 @@ export function useAncho() {
   return [ref, ancho];
 }
 
+// Contenedor que ocupa el alto libre de su tarjeta (flex: 1) y se lo pasa a la gráfica: las vistas caben
+// en la pantalla sin scroll. `menos` descuenta lo que la gráfica agrega arriba del SVG (leyenda, margen).
+export function Relleno({ menos = 0, min = 60, max = Infinity, className = '', children }) {
+  const ref = useRef(null), [h, setH] = useState(0);
+  useLayoutEffect(() => {
+    const ro = new ResizeObserver(([e]) => setH(Math.floor(e.contentRect.height)));
+    ro.observe(ref.current);
+    return () => ro.disconnect();
+  }, []);
+  return <div ref={ref} className={`relleno ${className}`}>{h > 0 && children(Math.max(min, Math.min(max, h - menos)))}</div>;
+}
+
 // Interpola las series cuando cambian (misma longitud): las líneas se deslizan en vez de saltar
 function useSeriesSuaves(series, ms = 420) {
   const [vista, setVista] = useState(series), previa = useRef(series), raf = useRef(0);
