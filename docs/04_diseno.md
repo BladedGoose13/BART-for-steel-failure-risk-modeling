@@ -9,19 +9,23 @@
 4. **Primero lo mecánico.** Cedencia, resistencia, elongación, riesgo y decisión van arriba; lo termofísico es
    de soporte.
 
-## Navegación: menú lateral que despliega todo
+## Navegación en 3 niveles (proceso → vista → pestaña)
 
-- **Barra lateral izquierda** fija: 56 px colapsada (solo iconos) / 240 px expandida (iconos + texto).
-  Secciones: **Horno 3D · Dashboard · Planta en vivo · Datos y conexión**. En la parte baja: estado de la fuente
-  de datos (punto verde/ámbar/rojo) y el espacio del logo.
-- **Paneles desplegables** (acordeón, solo uno abierto a la vez) dentro de la barra expandida para los controles
-  de la vista actual. En Horno 3D: *Horno*, *Receta*, *Carga* (pila + patio), *Rollo seleccionado*. Así el riel
-  actual desaparece y nunca hay scroll.
-- **Dashboard en sub-vistas** que caben en pantalla, elegibles desde la barra (sub-items) o con un control
-  segmentado arriba: *Optimización* (t*, costo, mapa de riesgo) · *Rollos* (riesgo por rollo, propiedades) ·
-  *Térmico* (ciclo, dosis, ficha termofísica compacta) · *Tablas* (mecánica y termofísica).
-- Atajos de teclado: `1–4` secciones, `[` colapsa/expande la barra, espacio reproduce el ciclo.
-- Móvil (< 860 px): la barra se vuelve una barra inferior de 4 iconos; los paneles abren como hojas inferiores.
+- **Barra lateral izquierda** fija: 56 px colapsada (solo iconos) / 232 px expandida. Arriba, el logo y el
+  **selector de proceso** (Recocido activo; Laminado en frío deshabilitado, «próximamente»). Luego las **3 vistas**
+  separadas por líneas: **Horno 3D · Dashboard · En vivo**. Abajo, **Conexión**: punto verde/ámbar/rojo con el estado
+  de la fuente; abre la vista Datos y conexión.
+- **Pestañas arriba del contenido** de cada vista (nivel 3). Horno 3D: *Carga*, *Receta* (incluye el tipo de horno),
+  *Rollo*; el visor 3D queda visible a la derecha del panel en las tres. Dashboard: *Optimización*, *Rollos*,
+  *Térmico*, *Tablas* (los costos y el CSV van a la derecha de las pestañas). En vivo: *Bases*, *Alarmas*,
+  *Tendencias*, *Eventos* (los indicadores y la fuente quedan arriba en las cuatro).
+- **URL:** el hash guarda proceso/vista/pestaña (`#/recocido/dashboard/termico`). Se lee al cargar, reacciona a
+  atrás/adelante y a ediciones a mano; un valor inválido cae al de por defecto (`#/recocido/horno/carga`). Lógica en
+  `src/navegacion.js`.
+- Atajos de teclado: `1–3` vistas, `[` colapsa/expande la barra, espacio reproduce el ciclo, `←/→` en la fila de
+  pestañas cambia de pestaña.
+- Móvil (< 860 px): cabecera con logo, proceso y punto de conexión; barra inferior con las 3 vistas; la fila de
+  pestañas desliza a lo ancho (solo ella); en Horno 3D el panel de la pestaña va debajo del visor.
 
 ## Marca Ternium (guía de marca oficial)
 
@@ -30,9 +34,9 @@
   `#FF8300`, verde `#00B451`, verde oscuro `#006600`, gris pálido `#D4D4D4`, gris acero `#485458`.
 - **Modo oscuro sin blanco:** fondo `#040506`; superficies `#0b0d0e` / `#101314` / `#161b1d`; líneas `#1a2023`;
   texto `#d4d4d4` (máximo), `#a3a3a3`, `#7d8487`, `#5f676a`. Acento `#ff9900`.
-- **Logo:** no se dibuja ni se recrea. Espacio en la cabecera/barra para `ternium-logo.svg` (versión invertida
-  oficial, la que usa la guía sobre fondos oscuros), con margen libre igual a la altura de la "T" y ancho mínimo
-  del símbolo de 6.3 mm. Nunca estirar, recolorear ni poner sombra.
+- **Logo:** no se dibuja ni se recrea. Se usa el archivo oficial `assets/ternium-logo.png` (642×223, fondo
+  blanco) incrustado en el build, arriba del menú lateral, sobre una pastilla clara con margen libre igual a la
+  altura de la "T". Nunca estirar, recolorear ni poner sombra. Es el único lugar con blanco puro.
 - **Tipografía:** la guía usa Trade Gothic (títulos) y Sabon (texto largo). Pila actual: títulos con
   `"Trade Gothic Next", "Trade Gothic", Geist`; interfaz con Geist; números con Geist Mono tabular.
 - **Iconos:** propios, de línea de 1.5 px, esquinas redondeadas (ver `src/ui.jsx`). La guía de Ternium no define

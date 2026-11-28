@@ -11,12 +11,19 @@ especificación según su destino y el tiempo de saturación óptimo `t*` con su
 
 ![Horno 3D](docs/capturas/final_horno-1440.png)
 
-## Secciones
+## Navegación
 
-- **Horno 3D:** vista 3D con la carga, animación del ciclo, panel de horno, receta, carga (arrastrar y soltar) y rollo.
-- **Dashboard:** Optimización (t*, costo, mapa de riesgo), Rollos, Térmico y Tablas (mecánica y termofísica).
-- **Planta en vivo:** indicadores, tabla de bases, detalle con gemelo digital, alarmas y registro.
-- **Datos y conexión:** fuente (demo, gateway, CSV/Excel histórico), URL del gateway y mapeo de tags.
+Tres niveles: **proceso** (arriba del menú lateral: Recocido; Laminado en frío aparece como «próximamente»),
+**vista** (menú lateral, atajos `1`–`3`) y **pestaña** (arriba del contenido). La URL guarda los tres en el hash,
+por ejemplo `#/recocido/dashboard/termico`, así que se puede compartir un enlace directo y usar atrás/adelante.
+
+- **Horno 3D** (`horno`): pestañas Carga (pila y patio, arrastrar y soltar), Receta (temperatura, tiempo y tipo de
+  horno) y Rollo (ajustes del rollo elegido). El visor 3D y la animación del ciclo quedan visibles en las tres.
+- **Dashboard** (`dashboard`): Optimización (t*, costo, mapa de riesgo), Rollos, Térmico y Tablas.
+- **En vivo** (`en-vivo`): Bases (tabla y detalle con gemelo digital), Alarmas (activas), Tendencias (una base) y
+  Eventos (registro).
+- **Conexión** (pie del menú, `conexion`): punto verde/ámbar/rojo con el estado de la fuente; abre Datos y conexión
+  (fuente demo, gateway o CSV histórico, mapeo de tags, costos y especificaciones de ejemplo, importar rollos).
 
 ## Correr
 
@@ -25,12 +32,12 @@ npm install
 npm run build        # dist/index.html, un solo archivo para GitHub Pages
 npm run serve        # http://localhost:8765/dist/index.html
 npm test             # motor, modelo de la carga, capa de datos y tabla del modelo (Node)
-npm run test:e2e     # Playwright: Horno, Dashboard, Planta en vivo, Datos y móvil (requiere build + serve)
+npm run test:e2e     # Playwright: Horno, Dashboard, En vivo, Datos, navegación y móvil (requiere build + serve)
 npm run test:escena  # escena 3D aislada y capturas
 ```
 
-Para publicar: subir `dist/index.html` a GitHub Pages. Para mostrar el logo, poner el archivo oficial invertido
-de Ternium como `ternium-logo.svg` junto al `index.html` (si no existe, no se muestra nada).
+Para publicar: subir `dist/index.html` a GitHub Pages. El logo de Ternium (`assets/ternium-logo.png`) va incrustado
+en el build como data URI, sobre una pastilla clara porque el archivo tiene fondo blanco.
 
 El gateway de ejemplo (WebSocket, OPC UA, MQTT Sparkplug B, PI Web API, historial opcional) está en `gateway/`;
 ver `gateway/README.md`.

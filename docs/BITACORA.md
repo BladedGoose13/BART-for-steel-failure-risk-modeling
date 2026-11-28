@@ -157,3 +157,44 @@ Una entrada por tarea: fecha y hora, tarea del backlog, qué cambió, decisiones
 - **Pendiente:** P1.2 (migrar a Vite + React) no se hizo; todo P2. Se dejó el build con esbuild.
 - **Decisiones y supuestos:** costos, especificaciones por destino, tipos de horno, tags, umbrales de alarma y rpm/H₂/rocío del gateway son de ejemplo y configurables; el modelo de propiedades es de demostración (JMAK); la estimación del gateway usa la curva planeada; README y capturas finales (`docs/capturas/final_*`) actualizados.
 - **Limitaciones conocidas:** el mapeo de tags cargado en la UI no se envía al gateway (el gateway usa el suyo); las atribuciones de commits aparecen con otros modelos además de Claude Sonnet 5.5; la interacción táctil no se probó en dispositivo real (solo emulación); `ternium-logo.svg` no está, así que la cabecera no muestra logo; docker no se probó; conectores reales sin probar contra equipos de Ternium; `package-lock.json` y `.claude/` siguen sin rastrear.
+
+## 2026-11-28 — Navegación en 3 niveles (rama `navegacion`, parte 1)
+
+- **Qué cambió:**
+  - Proceso → vista → pestaña. Selector de proceso arriba del menú (Recocido activo; Laminado en frío
+    deshabilitado con la marca «próximamente»). Menú con 3 vistas separadas por líneas: Horno 3D, Dashboard y
+    En vivo (antes «Planta en vivo»). Abajo, «Conexión» con el punto de estado de la fuente; abre Datos y conexión.
+  - Pestañas arriba del contenido (componente `Pestanas` en `src/lateral.jsx`, patrón ARIA tabs con ←/→/Inicio/Fin).
+    Horno 3D: Carga (pila + patio), Receta (deslizadores + tipo de horno), Rollo (ajustes del rollo elegido o una
+    lista para elegirlo); el visor 3D queda montado y visible a la derecha en las tres. Dashboard: Optimización,
+    Rollos, Térmico, Tablas (costos, receta y CSV a la derecha de las pestañas; ya no existe la fila `.filtros` ni los
+    sub-items del menú). En vivo: Bases (tabla, filtros, detalle y exportación, como antes), Alarmas (nueva: alarmas
+    activas de todas las bases, de la más severa; tocar una base abre Bases con esa base), Tendencias (nueva: gráfica
+    grande de una base con sus rollos y señales; reutiliza la gráfica del cajón) y Eventos (el registro que antes era
+    una franja plegable abajo, ahora completo, paginado y con filtro Todos/Alarmas/Ciclo).
+  - URL: `src/navegacion.js` (lógica pura + hook `useNavegacion`). El hash guarda `#/proceso/vista/pestaña`; se lee al
+    cargar, reacciona a `hashchange`/`popstate` (atrás/adelante y ediciones a mano) y cada nivel inválido cae al de
+    por defecto (`#/recocido/horno/carga`). Al volver a una vista se recuerda su última pestaña. Los cambios
+    automáticos (elegir un rollo → pestaña Rollo; quitarlo → Carga) reemplazan la entrada del historial.
+  - Atajos `1–3` para las vistas (antes `1–4`).
+  - Logo: `images.png` → `assets/ternium-logo.png` (`git mv`), incrustado como data URI (`loader: { '.png': 'dataurl' }`
+    en `build.mjs`); `dist/index.html` sigue siendo un solo archivo. Tiene fondo blanco, así que va sobre una pastilla
+    blanca con margen ≥ la altura de la «T», a 22 px de alto con `aspect-ratio: 642 / 223`. Se quitó la búsqueda de
+    `ternium-logo.svg`.
+  - Móvil: cabecera con logo, proceso y punto de conexión; barra inferior con las 3 vistas; la fila de pestañas
+    desliza a lo ancho (solo ella). Ya no hay hojas inferiores: el panel de la pestaña va debajo del visor.
+  - CSS: fuera las reglas del acordeón, hojas inferiores, `.lat-sub`, `.segmentos`, `.filtros` y el registro plegable.
+- **Pruebas:** `test/navegacion.mjs` (Node: lectura/escritura del hash e inválidos, en `npm test`) y
+  `test/e2e_navegacion.mjs` (cambio de vista y pestañas, hash, atrás/adelante, memoria de pestaña, teclado, carga
+  directa por hash, inválidos, proceso «próximamente», logo sin deformar, visor fijo en Horno 3D, sin scroll en las 12
+  combinaciones a 1440×900 y 1280×720, barra inferior y pestañas deslizables a 390×844); `test/e2e.mjs` adaptado.
+  `npm run test:e2e` corre ambos. Build, `npm test` y e2e pasan, sin errores de consola.
+- **Decisiones y supuestos:**
+  - El tipo de horno no tenía pestaña propia: va dentro de Receta (configura el proceso; marcado «ejemplo»).
+  - Ids del hash: `horno`, `dashboard`, `en-vivo`, `conexion`; pestañas sin acentos (`optimizacion`, `termico`).
+  - Conexión es una vista sin pestañas (`#/recocido/conexion`); no tiene atajo numérico.
+  - «Laminado en frío» es solo un marcador: un hash `#/laminado/...` cae a Recocido conservando vista y pestaña.
+  - Se quitó el título «Recocido en campana» del menú: el logo y el selector de proceso lo sustituyen.
+  - En móvil, «Bajando campanas» se movió arriba del reproductor porque se encimaba con las herramientas del visor.
+  - `CLAUDE.md` todavía menciona `ternium-logo.svg`; no se editó (instrucciones del proyecto). README y
+    `docs/04_diseno.md` ya describen el logo incrustado y la navegación nueva.
