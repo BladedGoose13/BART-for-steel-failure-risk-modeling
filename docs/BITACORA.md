@@ -221,3 +221,41 @@ Una entrada por tarea: fecha y hora, tarea del backlog, qué cambió, decisiones
   `VENTILADOR_DETENIDO` y `ATMOSFERA` (`punto_rocio_alto`) por stdin de la planta; `POST /ingesta` visible en el WebSocket y en `GET :8788/historial`.
 - **Limitaciones:** el gemelo no asimila `T_carga` (solo contrasta); sin TLS ni límite de frecuencia en la ingesta; el ejemplo ESP32 no se compiló ni probó en hardware;
   `Dockerfile`/compose actualizados sin construir la imagen.
+
+## Planta virtual — parte 3 (lanzador, conexiones y documentación)
+
+- **Qué se hizo**
+  - `npm run planta` (`tools/planta.mjs`): arranca la planta virtual y, cuando OPC UA (4840) y MQTT (1883) aceptan conexiones (máximo 30 s),
+    el gateway con la fuente `planta` y `GATEWAY_PLANTA_VELOCIDAD` igual a `--velocidad` (60 por defecto). Prefija `[planta]` y `[gateway]`,
+    reenvía lo que sigue a `--` a la planta y su entrada estándar (comandos `falla`, `listar`, `salir`). SIGINT/SIGTERM o la muerte de uno
+    cierran el otro (SIGTERM, SIGKILL a los 5 s); código de salida 1 si fue un error. Si falta `node_modules` o un puerto de
+    `config/puertos.json` está ocupado, avisa cuál y termina sin tocar procesos ajenos.
+  - Scripts `planta:instalar` (`npm install --prefix gateway && npm install --prefix tools/planta-virtual`) y `test:planta`.
+    `node --test` con directorios no funciona en Node 22.12 (intenta ejecutar el directorio como archivo y se cuelga), así que
+    `test:planta` entra a cada carpeta.
+  - `tools/planta.test.mjs`: 4 pruebas `node:test` de las funciones puras (banderas, variables del gateway, URLs de la tabla).
+  - `docs/10_conexiones.md`: tabla de puertos, arquitectura de referencia (propuesta, no datos de Ternium), variables canónicas por protocolo
+    en la planta virtual, variables para OPC UA / MQTT Sparkplug / PI Web API, ejemplo del ESP32, pasos de WSL y Windows, referencias.
+  - `README.md` (sección «Datos en vivo») y `docs/02_arquitectura.md` enlazan a la guía.
+- **Verificación manual** (procesos reales, puertos por defecto):
+  - `npm run planta` arranca; el WebSocket 8787 envía `estado_inicial` con 24 bases.
+  - Ctrl+C (SIGINT al grupo de procesos): ambos cierran, código 0, puertos 4840, 1883, 8787 y 8788 libres.
+  - Puerto 1883 ocupado por un proceso ajeno: avisa «El puerto 1883 (MQTT…) ya está en uso» y sale con código 1 sin matar nada (el servidor ajeno de la prueba siguió hasta que lo cerré yo).
+  - `npm run planta -- --velocidad 600 --falla B07:h2_bajo`: las banderas llegan a la planta y el gateway informa planta a x600; un `falla`
+    y un `listar` escritos por stdin llegan a la planta; `salir` cierra ambos con código 0.
+  - SIGKILL a la planta: el gateway se cierra y el lanzador sale con código 1.
+- **Pruebas:** `gateway` 89/89, `tools/planta-virtual` 24/24, `tools/planta.test.mjs` 4/4.
+- **Supuestos y decisiones (todo EJEMPLO):**
+  - El lanzador lee las banderas `--velocidad`, `--host`, `--puerto-opcua` y `--puerto-mqtt` y las alinea con el gateway; las variables que ya
+    definas (`GATEWAY_OPCUA_ENDPOINT`, `GATEWAY_MQTT_URL`, `GATEWAY_PLANTA_HOST`) tienen prioridad.
+  - Antes de arrancar comprueba los puertos en 127.0.0.1 y en el host de la planta; no cambia ningún otro puerto.
+- **Limitaciones (no verificado):**
+  - No se probó el tiempo de espera de 30 s (la planta siempre estuvo lista) ni el mensaje de dependencias faltantes (no se borró `node_modules`).
+  - La mezcla de `--host 0.0.0.0` con el gateway se razonó, no se probó desde otra máquina.
+  - Los pasos de WSL/Windows en `docs/10_conexiones.md` están marcados como «hasta donde sabemos»; no se probaron.
+  - Las referencias: IBA devolvió 403 y la patente USPTO es un PDF escaneado sin texto; el PDF de Sparkplug redirige a la página del proyecto y no se siguió.
+    Solo se resumió el white paper de HiveMQ.
+  - El gateway imprime «velocidad x1» en su cabecera (es `GATEWAY_VELOCIDAD`, no la de la planta); es un detalle de texto, no de comportamiento.
+- **Resumen de las tres partes:** (1) planta virtual con OPC UA y MQTT Sparkplug B; (2) gateway con fuente `planta`, ciclo por MQTT, ingesta HTTP,
+  gemelo y puertos desde `config/puertos.json`; (3) lanzador `npm run planta` y documentación de conexiones.
+- **Hallazgo de QA corregido (0ca454a):** la app descartaba las alarmas activas que llegaban en `estado_inicial`; ahora se cargan al conectar.

@@ -113,6 +113,7 @@ export interface FuenteDatos {
 - **Implementado:** fuente `planta` (OPC UA + MQTT Sparkplug B de la planta virtual), ciclo por MQTT, ingesta HTTP y gemelo con la T medida
   (modelo de propiedades de demostración).
 - **Solo lectura**: nunca escribe en PLC/SCADA. Autenticación con el directorio de Ternium (OIDC/AD).
+- Puertos, arquitectura de referencia en planta, variables de conexión a servidores reales y ESP32: `docs/10_conexiones.md`.
 - Despliegue con Docker Compose: gateway + base de series de tiempo + frontend estático.
 
 ### Contrato de mensajes (WebSocket, JSON)
