@@ -96,3 +96,6 @@ Una entrada por tarea: fecha y hora, tarea del backlog, qué cambió, decisiones
   enfriamiento» / «no llega»); el tooltip conserva la dosis en h-eq del crítico.
 - Decisiones: «seguro desde» = primer tiempo con P90 ≤ umbral de prueba del destino (puede ser > t*, porque t*
   equilibra horno contra pruebas). Las fases se derivan de la T del gas de la simulación principal.
+
+## P0.8 Móvil
+- Visor en móvil: herramientas arriba a la derecha, pestañas y escala debajo (sin encimarse); etiqueta "Punto frío" a la izquierda del marcador para no chocar con el "1". Barra inferior, hojas y título ya estaban correctos (capturas 390×844 revisadas en las 4 vistas). Sin logo (no existe ternium-logo.svg).
