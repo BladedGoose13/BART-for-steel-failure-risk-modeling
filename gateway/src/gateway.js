@@ -41,6 +41,14 @@ export class Gateway {
     await this.conector.desconectar();
   }
 
+  // Ingesta HTTP (POST /ingesta): lecturas ya validadas, con origen `ingesta`; mismo normalizador y almacén que las demás.
+  ingerir(lecturas) { for (const l of lecturas) this._lectura({ ...l, origen: 'ingesta' }); }
+
+  conoceBase(base) {
+    this._basesConocidas ??= new Set(this.conector.bases().map((b) => b.base));
+    return this._basesConocidas.has(base);
+  }
+
   _lectura(l) {
     const n = this.norm.procesar(l);
     this._registrar(n);

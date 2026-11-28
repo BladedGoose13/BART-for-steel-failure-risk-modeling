@@ -65,6 +65,7 @@ export class ConectorPlanta extends ConectorBase {
   // Si cayó después de conectar, el propio ConectorReal ya re-emitió las suyas como `bad`.
   sondear() {
     for (const h of this.hijos) {
+      h.sondear();
       if (h.conectado) { h._malasIniciales = false; continue; }
       if (h._malasIniciales || !h.ultimoError) continue;
       h._malasIniciales = true;

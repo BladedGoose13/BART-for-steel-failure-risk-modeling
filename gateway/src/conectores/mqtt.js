@@ -64,7 +64,10 @@ export class ConectorMqtt extends ConectorReal {
     this.dispositivosVivos = new Map(); // `${nodo}/${dispositivo}` -> boolean
     this.alias = new Map();            // `${nodo}/${dispositivo}` -> Map(alias -> nombre)
     this._porFuente = new Map();       // `${nodo}/${dispositivo}` -> Set(claves `${base}|${variable}`)
-    this.ciclos = new Map();           // base -> { id, receta, carga, fase, horno, inicio, vistos } (metadatos del ciclo)
+    this.ciclos = new Map();           // base -> { id, receta, carga, fase, horno, inicio, vistos, espera } (metadatos del ciclo)
+    // Un evento que llega antes que los metadatos de su ciclo (Id/Receta/Carga, que salen en el DBIRTH) espera hasta tenerlos
+    // (con el refresco de 30 s de la planta virtual) o hasta esta espera; pasada, sale con receta y carga vacías.
+    this.esperaMetadatosMs = config.esperaMetadatosMs ?? this.cfg.esperaMetadatosMs ?? 35000;
     this._basesMapeadas = new Set(this.mapeo.bases().map((b) => b.base));
     this.topicos = this.nodos.flatMap((n) => [
       `spBv1.0/${this.grupo}/DDATA/${n}/+`, `spBv1.0/${this.grupo}/DBIRTH/${n}/+`, `spBv1.0/${this.grupo}/DDEATH/${n}/+`,
@@ -146,7 +149,7 @@ export class ConectorMqtt extends ConectorReal {
   // ---- metadatos del ciclo -----------------------------------------------------------------------------------
   _estadoCiclo(base) {
     let c = this.ciclos.get(base);
-    if (!c) { c = { id: null, receta: null, carga: null, fase: null, horno: null, inicio: null, vistos: new Set() }; this.ciclos.set(base, c); }
+    if (!c) { c = { id: null, receta: null, carga: null, fase: null, horno: null, inicio: null, vistos: new Set(), espera: [] }; this.ciclos.set(base, c); }
     return c;
   }
 
@@ -169,6 +172,7 @@ export class ConectorMqtt extends ConectorReal {
       const k = leerJson(m['Ciclo/Carga']);
       if (Array.isArray(k)) c.carga = k;
     }
+    if (c.espera.length) this._vaciarEspera(c);   // llegaron metadatos: salen los eventos retenidos
     if (!ev) return;
 
     const t = Date.parse(ev.t) || tPayload || this.now();
@@ -182,11 +186,27 @@ export class ConectorMqtt extends ConectorReal {
     if (c.vistos.has(clave)) return;      // el mismo evento repetido (reenvío) no se emite dos veces
     c.vistos.add(clave);
     if (ev.evento === 'carga_lista') c.inicio = t;
-    this.emitirEvento({
-      base, horno: c.horno ?? this._hornoDe(base), t, evento: ev.evento, ciclo: ev.ciclo ?? c.id,
-      receta: c.receta, carga: c.carga ?? [], fase: c.fase,
-    });
+    c.espera.push({ base, t, evento: ev.evento, ciclo: ev.ciclo ?? c.id, fase: c.fase, llegada: this.now() });
+    this._vaciarEspera(c);
   }
+
+  // Emite, en orden, los eventos cuyo ciclo ya tiene receta y carga (o que esperaron demasiado).
+  _vaciarEspera(c) {
+    const ahora = this.now();
+    while (c.espera.length) {
+      const e = c.espera[0];
+      const completo = c.id === e.ciclo && c.receta && c.carga;
+      if (!completo && ahora - e.llegada < this.esperaMetadatosMs) break;
+      c.espera.shift();
+      const mismo = c.id === e.ciclo;
+      this.emitirEvento({
+        base: e.base, horno: c.horno ?? this._hornoDe(e.base), t: e.t, evento: e.evento, ciclo: e.ciclo,
+        receta: mismo ? c.receta : null, carga: mismo ? (c.carga ?? []) : [], fase: e.fase,
+      });
+    }
+  }
+
+  sondear() { for (const c of this.ciclos.values()) if (c.espera.length) this._vaciarEspera(c); }
 
   _base(base) { return this.mapeo.bases().find((b) => b.base === base); }
   _hornoDe(base) { return this._base(base)?.horno; }

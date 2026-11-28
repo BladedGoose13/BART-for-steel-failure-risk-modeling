@@ -200,3 +200,35 @@ test('MQTT: metadatos del ciclo (Ciclo/*) -> eventos ciclo, ciclo del estado_ini
     assert.deepEqual(b.publicacionesDeClientes, [], 'solo lectura');
   } finally { await c.desconectar(); await b.cerrar(); }
 });
+
+test('MQTT: un evento que llega antes que los metadatos de su ciclo espera al DBIRTH (o sale vacío al vencer la espera)', { timeout: 30000 }, async () => {
+  const puerto = await puertoLibre();
+  const b = await broker(puerto);
+  const c = new ConectorMqtt(cfg(b.url, { esperaMetadatosMs: 600 }));
+  const eventos = [];
+  c.alEvento((e) => eventos.push(e));
+  const str = (name, value) => ({ name, value, type: 'String', timestamp: Date.now() });
+  const carga = [{ posicion: 1, rollo: 'M123456', familia: 'CS', espesor: 0.8, ancho: 1270, peso: 22, reduccion: 65, destino: 'general' }];
+  const ev = (evento, ciclo, fase) => str('Ciclo/Evento', JSON.stringify({ evento, ciclo, base: 'B07', horno: 'h2', fase, t: new Date().toISOString() }));
+  try {
+    await c.conectar();
+    await esperar(() => c.conectado, 10000, 'conexión');
+    // DDATA con evento y sin metadatos (se conectó tarde): espera
+    await b.publicar(`${T}/DDATA/Nave1/B07`, payload([ev('purga', 'C-A-B07', 'carga')]));
+    await new Promise((ok) => setTimeout(ok, 200));
+    assert.equal(eventos.length, 0, 'retenido');
+    // llega el DBIRTH con los metadatos: sale el evento retenido, con receta y carga
+    await b.publicar(`${T}/DBIRTH/Nave1/B07`, payload([
+      str('Ciclo/Id', 'C-A-B07'), str('Ciclo/Receta', JSON.stringify({ Tsat: 680, tSat: 14 })), str('Ciclo/Carga', JSON.stringify(carga)),
+      str('Ciclo/Evento', JSON.stringify({ evento: 'purga', ciclo: 'C-A-B07', base: 'B07', horno: 'h2', fase: 'carga', t: new Date().toISOString(), reconstruido: true })),
+    ]));
+    const e1 = await esperar(() => eventos[0], 3000, 'evento retenido');
+    assert.equal(e1.evento, 'purga'); assert.deepEqual(e1.receta, { Tsat: 680, tSat: 14 }); assert.deepEqual(e1.carga, carga);
+    // evento de otro ciclo sin metadatos: vence la espera y sale con receta nula y carga vacía
+    await b.publicar(`${T}/DDATA/Nave1/B07`, payload([ev('carga_lista', 'C-B-B07', 'carga')]));
+    await new Promise((ok) => setTimeout(ok, 800));
+    c.sondear();
+    assert.equal(eventos.length, 2);
+    assert.equal(eventos[1].ciclo, 'C-B-B07'); assert.equal(eventos[1].receta, null); assert.deepEqual(eventos[1].carga, []);
+  } finally { await c.desconectar(); await b.cerrar(); }
+});
