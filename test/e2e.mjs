@@ -210,6 +210,11 @@ await mv.waitForSelector('.carga', { state: 'detached', timeout: 20000 }); await
 await mv.screenshot({ path: `${out}/movil.png` });
 const anchoMv = await mv.evaluate(() => document.documentElement.scrollWidth);
 revisar(anchoMv <= 390, `móvil sin scroll horizontal (${anchoMv}px)`);
+await mv.click('.acordeon[data-panel=carga] .ac-cab'); await mv.waitForTimeout(600);
+await mv.screenshot({ path: `${out}/movil-hoja.png` });
+revisar(!!(await mv.$('.acordeon.abierto .hoja-cab')), 'móvil: el panel abre como hoja inferior');
+await mv.click('.acordeon.abierto .hoja-cab button'); await mv.waitForTimeout(300);
+revisar(!(await mv.$('.acordeon.abierto')), 'móvil: la hoja se cierra');
 await mv.click('.lat-item[data-seccion=dashboard]'); await mv.waitForTimeout(1200);
 await mv.screenshot({ path: `${out}/movil-dashboard.png` });
 await mv.click('.lat-item[data-seccion=planta]'); await mv.waitForSelector('.pv-fila', { timeout: 5000 }); await mv.waitForTimeout(1500);

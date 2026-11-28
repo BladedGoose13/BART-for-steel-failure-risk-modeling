@@ -59,7 +59,7 @@ function App() {
   const [costos, setCostos] = useState(COSTOS);
   const [seccion, setSeccion] = useState('horno');
   const [sub, setSub] = useState('optimizacion');
-  const [panelAbierto, setPanelAbierto] = useState('carga');
+  const [panelAbierto, setPanelAbierto] = useState(typeof window !== 'undefined' && window.matchMedia('(max-width: 860px)').matches ? null : 'carga');
   const [colapsadaPref, setColapsadaPref] = useState(() => { try { return localStorage.getItem('recocido.menu') === 'colapsado'; } catch { return false; } });
   const movil = useMedia('(max-width: 860px)'), colapsada = colapsadaPref && !movil;
   const alternarMenu = () => setColapsadaPref((c) => { try { localStorage.setItem('recocido.menu', c ? 'expandido' : 'colapsado'); } catch {} return !c; });

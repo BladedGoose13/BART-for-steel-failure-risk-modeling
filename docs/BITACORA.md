@@ -99,3 +99,4 @@ Una entrada por tarea: fecha y hora, tarea del backlog, qué cambió, decisiones
 
 ## P0.8 Móvil
 - Visor en móvil: herramientas arriba a la derecha, pestañas y escala debajo (sin encimarse); etiqueta "Punto frío" a la izquierda del marcador para no chocar con el "1". Barra inferior, hojas y título ya estaban correctos (capturas 390×844 revisadas en las 4 vistas). Sin logo (no existe ternium-logo.svg).
+- Corrección QA: en móvil Horno/Receta/Carga/Rollo abren como hoja inferior (fija sobre la barra, con encabezado, botón cerrar y fondo que cierra); inician cerrados en móvil. Escritorio igual. e2e captura movil-hoja.png.

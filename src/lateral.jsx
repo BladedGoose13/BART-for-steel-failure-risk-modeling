@@ -50,7 +50,8 @@ export function Lateral({ colapsada, alternar, seccion, setSeccion, sub, setSub,
                 <button className="ac-cab" aria-expanded={si} disabled={deshabilitado} onClick={() => abrir(si ? null : id)} title={nombre}>
                   <Ic /><span className="ac-nombre">{nombre}</span><span className="ac-resumen">{resumen}</span><Icono.abajo t={14} />
                 </button>
-                {si && <div className="ac-cuerpo">{contenido}</div>}
+                {si && <div className="ac-cuerpo"><div className="hoja-cab"><b>{nombre}</b><button className="icono" aria-label="Cerrar panel" onClick={() => abrir(null)}><Icono.cerrar /></button></div>{contenido}</div>}
+                {si && <div className="hoja-fondo" onClick={() => abrir(null)} />}
               </section>
             );
           })}
