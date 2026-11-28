@@ -14,6 +14,7 @@
   "dependencies": {
     "mqtt": "^5.16.1",
     "node-opcua": "^2.182.2",
+    "pg": "^8.23.1",
     "sparkplug-payload": "^1.0.3",
     "ws": "^8.18.0"
   },
