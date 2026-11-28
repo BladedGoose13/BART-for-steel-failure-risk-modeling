@@ -1,0 +1,9 @@
+# BuildKit (Dockerfile.dockerignore junto al Dockerfile): el contexto es la raíz del repo; solo se envía lo que copia el Dockerfile.
+**
+!gateway/package.json
+!gateway/package-lock.json
+!gateway/src/**
+!src/engine.js
+!src/furnace.js
+!src/model.js
+!config/**

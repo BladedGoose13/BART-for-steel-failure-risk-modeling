@@ -133,3 +133,20 @@ Una entrada por tarea: fecha y hora, tarea del backlog, qué cambió, decisiones
 - Revisión de componentes/funciones muertas: ninguna declaración de nivel superior en `src/*.js(x)` aparece una sola vez (`crearGemelo` y `modeloActual` sí se usan, en `src/datos/` y en tests).
 - Verificación: `npm run build`, `npm test` y `npm run test:e2e` pasan sin errores de consola. Las capturas de 1440 y 390 se ven idénticas; las diferencias de píxeles caen en regiones animadas (escena 3D, cursor del ciclo) y también aparecen entre dos corridas del mismo código.
 - QA (móvil, 390 px): la leyenda «Total» de «Costo de la carga» se traslapaba con «Ver como tabla». Ya existía antes de la limpieza (se comprobó con el commit previo). Corrección solo móvil: el botón de gráficas con leyenda sube a la franja entre descripción y leyenda, y la leyenda queda en una fila sobre la barra inferior. Escritorio sin cambios.
+## 2026-11-28 — P1.1 Gateway on-prem de ejemplo (`gateway/`)
+
+- **Qué cambió** (rama `worktree-gateway`, sin push; 3 partes, cada una con QA y veredicto PASA):
+  1. Núcleo: servidor WebSocket con el contrato de `docs/02` (`estado_inicial`, `muestras`, `ciclo`, `estimacion`, `alarma`, `latido`), conector simulado que reusa `src/engine.js` y `src/furnace.js` (24 bases, semilla fija, fallas inyectadas), mapeo de tags (°F→°C), normalizador con datos viejos (>3× periodo), fuera de rango y desviación de consigna. 19 pruebas.
+  2. Conectores OPC UA (node-opcua, monitored items), MQTT Sparkplug B y PI Web API (channels), solo lectura, probados contra servidores locales falsos; el mapeo ya está en el camino de ejecución. 38 pruebas.
+  3. REST `GET /historial`, almacén TimescaleDB opcional (`GATEWAY_DB_URL`), `Dockerfile`, `docker-compose.yml` (TimescaleDB bajo profile `historial`) y `gateway/README.md`. 56 pruebas.
+- **Supuestos** (todos de ejemplo y configurables): umbrales de alarma, rpm nominal 1480, H₂ mínimo por horno, rocío máximo −30 °C, tags de `config/tags.ejemplo.json` (se agregó `"ejemplo": true` y campos `mqtt`/`piwebapi`, retrocompatibles). Un termopar abierto se simula como 1370 °C marcado `bad` por rango.
+- **Decisiones:** el simulador usa reloj inyectable; `estado_inicial` lleva campos opcionales `nave` y `alarmas`; el servidor escucha en 127.0.0.1 por defecto e ignora todo mensaje del cliente.
+- **Incidencia:** la parte 2 se cortó por el límite de uso de la cuenta; su trabajo ya estaba en commits y se verificó con las pruebas y un QA aparte.
+- **Pendiente / limitaciones:**
+  - La estimación del gemelo del gateway usa la curva planeada, no la T medida, y `p/p10/p90` salen `null` (el riesgo vive en el navegador).
+  - No hay OIDC/AD ni WSS: usar proxy inverso TLS.
+  - Docker no está instalado aquí: imagen y compose sin construir.
+  - Los conectores reales no se han probado contra equipos de Ternium.
+  - El historial no pagina ni tiene retención.
+  - `package-lock.json` de la raíz del repo sigue sin rastrear (no se tocó).
+  - No se ejecutaron `npm run build`/`test:e2e` del frontend: no se modificó nada fuera de `gateway/` y `config/`.

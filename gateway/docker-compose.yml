@@ -1,0 +1,68 @@
+# Gateway de solo lectura (Planta en vivo) + historial opcional en TimescaleDB.
+# Uso (desde gateway/):
+#   cp .env.ejemplo .env                              # y reemplaza TODOS los marcadores CAMBIAR_* (.env no se versiona)
+#   docker compose up -d --build                      # solo el gateway (historial en memoria)
+#   docker compose --profile historial up -d --build  # gateway + TimescaleDB (historial persistente)
+# El contexto de build es la raíz del repo: el gateway importa el motor (src/) y config/ del repo.
+
+services:
+  gateway:
+    build:
+      context: ..
+      dockerfile: gateway/Dockerfile
+    image: recocido-gateway:0.1.0
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      GATEWAY_HOST: 0.0.0.0                         # dentro del contenedor; el puerto del host se liga abajo a 127.0.0.1
+      GATEWAY_PORT: "8787"
+      GATEWAY_FUENTE: ${GATEWAY_FUENTE:-simulado}   # simulado | opcua | mqtt | piwebapi
+      GATEWAY_VELOCIDAD: ${GATEWAY_VELOCIDAD:-1}
+      GATEWAY_TAGS: ${GATEWAY_TAGS:-}               # vacía: config/tags.ejemplo.json (EJEMPLO)
+      GATEWAY_CORS_ORIGEN: ${GATEWAY_CORS_ORIGEN:-} # orígenes del frontend para GET /historial; vacía: sin CORS
+      # Historial en TimescaleDB: vacía = memoria. Con el profile `historial`, apunta a la base del compose:
+      #   postgres://<POSTGRES_USER>:<POSTGRES_PASSWORD>@timescaledb:5432/historial
+      GATEWAY_DB_URL: ${GATEWAY_DB_URL:-}
+      # Credenciales de los conectores reales (OPC UA, MQTT, PI): van en .env, nunca aquí.
+      GATEWAY_OPCUA_ENDPOINT: ${GATEWAY_OPCUA_ENDPOINT:-}
+      GATEWAY_OPCUA_USUARIO: ${GATEWAY_OPCUA_USUARIO:-}
+      GATEWAY_OPCUA_CLAVE: ${GATEWAY_OPCUA_CLAVE:-}
+      GATEWAY_MQTT_URL: ${GATEWAY_MQTT_URL:-}
+      GATEWAY_MQTT_USUARIO: ${GATEWAY_MQTT_USUARIO:-}
+      GATEWAY_MQTT_CLAVE: ${GATEWAY_MQTT_CLAVE:-}
+      GATEWAY_PI_URL: ${GATEWAY_PI_URL:-}
+      GATEWAY_PI_TOKEN: ${GATEWAY_PI_TOKEN:-}
+    ports:
+      - "${GATEWAY_BIND:-127.0.0.1}:${GATEWAY_PUERTO:-8787}:8787"   # solo loopback por defecto: poner un proxy inverso TLS delante
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8787/salud"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+
+  timescaledb:
+    image: timescale/timescaledb:latest-pg16
+    profiles: ["historial"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: historial
+      POSTGRES_USER: ${POSTGRES_USER:-gateway}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD}
+    volumes:
+      - historial:/var/lib/postgresql/data
+      - ./sql:/docker-entrypoint-initdb.d:ro   # esquema de sql/001_lecturas.sql (solo en la primera inicialización)
+    # Sin "ports": la base solo es accesible desde la red interna de compose.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d historial"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  historial:
