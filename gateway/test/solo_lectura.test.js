@@ -11,7 +11,7 @@ const PROHIBIDO = [
   [/method:\s*['"](POST|PUT|PATCH|DELETE)['"]/i, 'HTTP que no es GET'], [/\.(addNodes|deleteNodes|historyUpdate)\b/, 'modificación del espacio de nombres'],
 ];
 
-for (const f of ['opcua.js', 'mqtt.js', 'piwebapi.js', 'real.js']) {
+for (const f of ['opcua.js', 'mqtt.js', 'piwebapi.js', 'real.js', 'planta.js']) {
   test(`${f}: sin operaciones de escritura`, () => {
     const src = readFileSync(dir + f, 'utf8').split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');
     for (const [re, que] of PROHIBIDO) assert.ok(!re.test(src), `${f} contiene ${que}`);

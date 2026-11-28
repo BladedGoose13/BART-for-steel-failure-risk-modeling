@@ -29,6 +29,7 @@ export class Gateway {
   async iniciar({ intervaloMs = 0 } = {}) {
     this.conector.alRecibir((l) => this._lectura(l));
     this.conector.alEvento((e) => this._evento(e));
+    this.conector.alEstadoBase?.((e) => this.norm.fijarBase(e.base, { fase: e.fase, gas: e.gas, horno: e.horno }, e.t ?? this.reloj.ahora()));
     await this.conector.conectar();
     const t = this.reloj.ahora();
     for (const b of this.conector.bases()) this.norm.fijarBase(b.base, { fase: b.ciclo?.fase, gas: b.gas, horno: b.horno }, t);
