@@ -28,6 +28,8 @@ export function crearStore({ hzUI = 2, maxSerie = MAX_SERIE } = {}) {
           for (const a of b.alarmas || []) {
             const msg = { tipo: 'alarma', base: b.base, activa: true, t: a.t || m.t, codigo: a.codigo, severidad: a.severidad, variable: a.variable, mensaje: a.mensaje };
             alarmasActivas.set(`${b.base}|${a.codigo}|${a.variable || ''}`, msg); base(b.base).alarmas[a.codigo] = msg;
+            const texto = `${a.codigo} activa`;
+            if (!registro.some((r) => r.tipo === 'alarma' && r.base === b.base && r.texto === texto && r.t === msg.t && r.mensaje === a.mensaje)) registro.unshift({ t: msg.t, base: b.base, tipo: 'alarma', texto, severidad: a.severidad, mensaje: a.mensaje });
           }
         }
         break;

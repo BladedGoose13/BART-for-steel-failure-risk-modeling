@@ -103,6 +103,7 @@ ok(A.filter((m) => m.tipo === 'muestras').every((m) => Object.values(m.valores).
   await new Promise((r) => setTimeout(r, 20));
   const f = st.foto();
   ok(f.alarmasActivas.length === 2 && f.alarmasActivas.every((a) => a.base === 'B07' && a.activa) && !!f.bases.B07.alarmas.SENSOR_CONGELADO && Object.keys(f.bases.B08.alarmas).length === 0, 'store: estado_inicial carga las alarmas activas por base');
+  ok(f.registro.filter((r) => r.tipo === 'alarma').length === 2, 'store: las alarmas activas al conectar también entran al registro');
   st.alRecibir({ tipo: 'alarma', base: 'B07', t: '2026-11-28T09:00:10Z', codigo: 'SENSOR_CONGELADO', severidad: 'alta', variable: 'T_gas_pv', activa: false, mensaje: 'normal' });
   await new Promise((r) => setTimeout(r, 20));
   ok(st.foto().alarmasActivas.length === 1, 'store: una alarma cargada al conectar se normaliza con el mensaje `alarma` correspondiente');
