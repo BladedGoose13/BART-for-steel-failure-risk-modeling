@@ -24,3 +24,19 @@ for (const horno of Object.keys(HORNOS)) {
     });
   }
 }
+
+// Gemelo incremental vs simular(): misma T del gas que la receta -> punto frío con error < 1 °C
+{
+  const { simular, crearGemelo, gas } = await import('../src/engine.js');
+  const params = paraMotor(carga, Object.keys(HORNOS)[0], { Tsat: 680, tSat: 14 }, 250);
+  const p0 = params[0], s = simular(p0), gem = crearGemelo(p0);
+  const dt = 60; let t = 0, errMax = 0;
+  for (let c = 1; c < s.nCuadros; c++) {
+
+    while (t < c * s.dtCuadro * 3600 - 1e-6) { gem.avanzar(dt, gas((t + dt / 2) / 3600, p0)); t += dt; }
+    errMax = Math.max(errMax, Math.abs(gem.T[s.frio.k] - s.frio.T[c]));
+  }
+  const errD = Math.abs(gem.estado().dosisFrio - s.dosisFrio) / s.dosisFrio;
+  console.log(`\ngemelo vs simular: error máx T frío ${errMax.toFixed(3)} °C, dosis ${(100 * errD).toFixed(2)}%`);
+  if (!(errMax < 1)) { console.error('FALLA: gemelo difiere de simular() en el punto frío'); process.exit(1); }
+}

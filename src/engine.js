@@ -156,6 +156,28 @@ export function simular(p, { Nr = 18, Nz = 18, dtCuadro = 0.25 } = {}) {
   };
 }
 
+// Gemelo incremental: mismo esquema que simular(), pero el gas lo dicta quien llama (sensores o receta).
+// h: número o [ojo, exterior, abajo, arriba]; si se omite se usa p.hCaras / p.h.
+export function crearGemelo(p, h, { Nr = 18, Nz = 18 } = {}) {
+  const pp = h == null ? p : { ...p, hCaras: Array.isArray(h) ? h : [h, h, h, h] };
+  const m = preparar(pp, Nr, Nz);
+  const T = new Float64Array(m.N).fill(T0), D = new Float64Array(m.N), Tn = new Float64Array(m.N);
+  let t = 0, kFrio = 0;
+  const g = {
+    avanzar(dtSeg, Tgas) {
+      let resto = dtSeg;
+      while (resto > 1e-9) { const dt = Math.min(m.dt, resto); paso(m, pp, T, D, Tn, Tgas, dt); resto -= dt; }
+      t += dtSeg;
+      kFrio = 0;
+      for (let k = 1; k < m.N; k++) if (D[k] < D[kFrio] - 1e-12) kFrio = k;
+      return g.estado();
+    },
+    estado() { return { t, Tfrio: T[kFrio], dosisFrio: D[kFrio], kFrio }; },
+    get T() { return T; }, get D() { return D; }, N: m.N, Nr, Nz,
+  };
+  return g;
+}
+
 // Dosis del punto frío para varios tiempos de saturación, compartiendo el calentamiento:
 // se simula una sola vez hasta la saturación más larga y desde cada candidato se "bifurca" el enfriamiento.
 export function barrerSaturacion(p, candidatos, { Nr = 14, Nz = 14, horasEnfriamiento = 5 } = {}) {
