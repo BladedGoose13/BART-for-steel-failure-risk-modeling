@@ -190,15 +190,17 @@ const DESC_PARTE = {
   placa: ['Placa convectora', 'Separa los rollos y deja pasar el gas entre ellos.'],
   base: ['Base y ventilador', 'El ventilador empuja el gas por la placa difusora y lo succiona por los ojos de los rollos.'],
 };
-export function Visor({ escenaRef, rollos, sims, horno, receta, vista, setVista, seleccion, setSeleccion, critico, proceso, tAnim, reproduciendo, alternar, buscar, vel, setVel, ocupado }) {
-  const lienzo = useRef(null), capa = useRef(null);
+export function Visor({ escenaRef, rollos, sims, horno, receta, vista, setVista, seleccion, setSeleccion, critico, proceso, tAnim, reproduciendo, alternar, buscar, vel, setVel, ocupado, vivo = null }) {
+  // vivo: { tAhora, seguir, irAhora } cuando se ve una base de la planta (solo lectura); null en el simulador
+  const lienzo = useRef(null), capa = useRef(null), vivoR = useRef(vivo), eligeR = useRef(setSeleccion);
+  vivoR.current = vivo; eligeR.current = setSeleccion;   // la escena se crea una vez: el elegir de cada modo (simulador o en vivo) va por ref
   const [pase, setPase] = useState(null), [sinGL, setSinGL] = useState(false), [, setLista] = useState(false);
   const lecturaT = useRef(null), lecturaF = useRef(null), avance = useRef(null), rango = useRef(null);
   const H = HORNOS[horno];
 
   useEffect(() => {
     let e = null;
-    try { e = crearEscena(lienzo.current, capa.current, { alPasar: setPase, alElegir: setSeleccion }); } catch (err) { console.error(err); }
+    try { e = crearEscena(lienzo.current, capa.current, { alPasar: setPase, alElegir: (id) => eligeR.current(id) }); } catch (err) { console.error(err); }
     if (!e) { setSinGL(true); return; }
     escenaRef.current = e; setLista(true);
     return () => { e.destruir(); escenaRef.current = null; };
@@ -214,6 +216,8 @@ export function Visor({ escenaRef, rollos, sims, horno, receta, vista, setVista,
     e.estado.seleccion = seleccion; e.estado.modo = vista.modo;
     e.estado.capas = { campanas: vista.campanas, gas: vista.gas, corte: vista.corte }; e.estado.autoGiro = vista.giro;
     e.estado.proceso = proceso; e.estado.tiempo = () => tAnim.current;
+    e.estado.foco = vivo ? seleccion : null;   // en vivo, la cámara se acerca al rollo elegido
+    e.estado.proyeccion = vivo ? () => tAnim.current > vivo.tAhora + 0.02 : null;   // lo que pasa de «ahora» es proyección: se dibuja atenuado
   }
 
   // Lectura de tiempo y fase sin re-render de React
@@ -222,7 +226,8 @@ export function Visor({ escenaRef, rollos, sims, horno, receta, vista, setVista,
     const f = () => {
       const t = tAnim.current, fase = FASES(proceso).find(([, , b]) => t <= b + 1e-6) || FASES(proceso)[2];
       if (lecturaT.current) lecturaT.current.textContent = n(t, 1);
-      if (lecturaF.current) lecturaF.current.textContent = e && e.estado.cerrado === false && t === 0 ? 'Cerrando campanas' : t <= 0 && !reproduciendo ? 'Carga abierta' : t >= proceso.tEnd - 0.01 ? 'Ciclo terminado' : fase[0];
+      const v = vivoR.current, previo = v && t > 0.001 && t < proceso.tEnd - 0.01 ? (t > v.tAhora + 0.02 ? 'Proyección · ' : 'Medido · ') : '';
+      if (lecturaF.current) lecturaF.current.textContent = e && e.estado.cerrado === false && t === 0 ? 'Cerrando campanas' : t <= 0 && !reproduciendo ? 'Carga abierta' : t >= proceso.tEnd - 0.01 ? 'Ciclo terminado' : previo + fase[0];
       if (avance.current) avance.current.style.width = `${(Math.min(t, proceso.tEnd) / proceso.tEnd) * 100}%`;
       if (rango.current && document.activeElement !== rango.current) rango.current.value = t;
       raf = requestAnimationFrame(f);
@@ -245,7 +250,7 @@ export function Visor({ escenaRef, rollos, sims, horno, receta, vista, setVista,
   if (pase) {
     if (pase.tipo === 'rollo') {
       const k = rollos.findIndex((r) => r.id === pase.id), r = rollos[k], s = r && sims[r.id];
-      if (r) tip = { titulo: `Posición ${k + 1} · ${nombreRollo(r)}`, valor: s ? (vista.modo === 'T' ? `${n(valorEn(s, pase.rn, pase.zn))} °C` : `${n(valorEn(s, pase.rn, pase.zn), 2)} h-eq`) : null, nota: 'Clic para editar' };
+      if (r) tip = { titulo: `Posición ${k + 1} · ${nombreRollo(r)}`, valor: s ? (vista.modo === 'T' ? `${n(valorEn(s, pase.rn, pase.zn))} °C` : `${n(valorEn(s, pase.rn, pase.zn), 2)} h-eq`) : null, nota: vivo ? 'Clic para enfocar' : 'Clic para editar' };
     } else {
       const [titulo, nota] = DESC_PARTE[pase.tipo === 'campana' ? pase.cual : pase.tipo];
       tip = { titulo, nota };
@@ -292,7 +297,7 @@ export function Visor({ escenaRef, rollos, sims, horno, receta, vista, setVista,
       {vista.gas && t > 0 && t < proceso.tEnd && (
         <div className="leyenda-gas">{gases.map(([c, txt]) => <span key={txt}><i className={c} />{txt}</span>)}</div>
       )}
-      {!rollos.length && <div className="aviso-vacio">Arrastra rollos del patio a la carga</div>}
+      {!rollos.length && <div className="aviso-vacio">{vivo ? 'Esta base no tiene carga registrada' : 'Arrastra rollos del patio a la carga'}</div>}
       {tip && (
         <div className="tip-3d" style={{ transform: `translate(${Math.min(pase.x + 14, (lienzo.current ? lienzo.current.clientWidth : 9999) - 250)}px, ${pase.y + 14}px)` }}>
           <b>{tip.titulo}</b>{tip.valor && <span className="v">{tip.valor}</span>}<span>{tip.nota}</span>
@@ -306,9 +311,12 @@ export function Visor({ escenaRef, rollos, sims, horno, receta, vista, setVista,
         <div className="lectura-t"><b ref={lecturaT}>0.0</b><small>h</small><span ref={lecturaF} /></div>
         <div className="pista">
           <div className="fases">{FASES(proceso).map(([f, a, b]) => <i key={f} className={f === 'Saturación' ? 'sat' : f === 'Enfriamiento' ? 'enf' : ''} style={{ width: `${((b - a) / proceso.tEnd) * 100}%` }} title={f} />)}</div>
+          {vivo && <div className="proyeccion" style={{ left: `${Math.min(100, (vivo.tAhora / proceso.tEnd) * 100)}%` }} title="Proyección del modelo con la receta de la base" />}
           <div className="avance" ref={avance} />
+          {vivo && <div className="marca-ahora" style={{ left: `${Math.min(100, (vivo.tAhora / proceso.tEnd) * 100)}%` }}><span>ahora</span><i /></div>}
           <input ref={rango} type="range" min={0} max={proceso.tEnd} step={0.05} defaultValue={0} onChange={(ev) => buscar(+ev.target.value)} aria-label="Tiempo del ciclo" />
         </div>
+        {vivo && <button className="icono ahora" aria-pressed={vivo.seguir} onClick={vivo.irAhora} aria-label="Seguir el instante actual de la planta" title="Ir al instante actual y seguir lo medido">Ahora</button>}
         <button className="icono vel" onClick={() => setVel(vel === 1 ? 2 : vel === 2 ? 4 : 1)} aria-label="Velocidad de reproducción">{vel}×</button>
       </div>
     </section>

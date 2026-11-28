@@ -21,7 +21,7 @@ const FALLAS_DEMO = [['ventilador_detenido', 'Ventilador detenido'], ['termopar_
 
 const num = (v, d = 0) => (v === null || v === undefined || !Number.isFinite(v) ? '—' : n(v, d));
 // Hora local; si cae otro día que la hora de la planta, se agrega «+N d»
-function hora(t, tRef) {
+export function hora(t, tRef) {
   if (!t) return '—';
   const d = new Date(t), hm = d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false });
   const dia = (x) => Math.floor((x - new Date(x).getTimezoneOffset() * 6e4) / 864e5), dd = tRef ? dia(t) - dia(tRef) : 0;
@@ -69,11 +69,11 @@ function Tendencia({ pts, marca }) {
   const d = pts.filter((_, i) => i % paso === 0 || i === pts.length - 1).map(([x, y], i) => `${i ? 'L' : 'M'}${(((x - x0) / Math.max(1, x1 - x0)) * W).toFixed(1)},${(H - 1 - ((y - lo) / (hi - lo)) * (H - 2)).toFixed(1)}`).join('');
   return <svg className={`mini ${marca || ''}`} width={W} height={H} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true"><path d={d} vectorEffect="non-scaling-stroke" /></svg>;
 }
-function Dosis({ m }) {
+export function Dosis({ m }) {
   if (m === null || m === undefined) return <span className="tenue">—</span>;
   return <span className={`dosis ${m >= 1 ? 'llega' : ''}`}><i><b style={{ width: `${Math.min(1, m) * 100}%` }} /></i><span className="mono">{n(m, 2)}</span></span>;
 }
-function Riesgo({ est, umbral }) {
+export function Riesgo({ est, umbral }) {
   if (!est) return <span className="tenue">—</span>;
   return (
     <span className="riesgo" title={`media ${pct(est.p)} · P10–P90 ${pct(est.p10)}–${pct(est.p90)}`}>
@@ -82,9 +82,9 @@ function Riesgo({ est, umbral }) {
     </span>
   );
 }
-const Fase = ({ f }) => (f ? <span className={`fase f-${f}`} title={FASES[f]?.nombre}><Corto l={FASES[f]?.nombre || f} c={FASE_CORTA[f]} /></span> : <span className="tenue">—</span>);
+export const Fase = ({ f }) => (f ? <span className={`fase f-${f}`} title={FASES[f]?.nombre}><Corto l={FASES[f]?.nombre || f} c={FASE_CORTA[f]} /></span> : <span className="tenue">—</span>);
 const Corto = ({ l, c }) => (c && c !== l ? <><span className="largo">{l}</span><span className="corto">{c}</span></> : l);
-const Accion = ({ a }) => <span className="accion" title={a.texto}>{a.nivel && <i className={`punto ${a.nivel}`} />}<Corto l={a.texto} c={a.corto} /></span>;
+export const Accion = ({ a }) => <span className="accion" title={a.texto}>{a.nivel && <i className={`punto ${a.nivel}`} />}<Corto l={a.texto} c={a.corto} /></span>;
 const Alarmas = ({ l }) => (l.length ? <span className="alarmas" title={l.map((a) => `${a.codigo}: ${a.mensaje}`).join('\n')}><b className="mono">{l.length}</b>{CORTO[l[0].codigo] || l[0].codigo}</span> : <span className="tenue">—</span>);
 
 function celda(c, f, tRef) {
@@ -143,7 +143,7 @@ function Paginas({ pag, total, poner }) {
 }
 
 // pestana: bases | alarmas | tendencias | eventos (la elige la navegación; ver src/navegacion.js)
-export function PlantaEnVivo({ abrirEnSimulador, avisar, movil, pestana, ir }) {
+export function PlantaEnVivo({ abrirEnSimulador, abrirVivo, foco, consumirFoco, avisar, movil, pestana, ir }) {
   useEffect(() => { asegurarFuente(); }, []);
   const foto = useSyncExternalStore(store.suscribir, store.foto);
   const fuente = useFuente();
@@ -152,6 +152,8 @@ export function PlantaEnVivo({ abrirEnSimulador, avisar, movil, pestana, ir }) {
   const [orden, setOrden] = useState({ col: 'base', dir: 1 });
   const [abiertas, setAbiertas] = useState(() => new Set());
   const [sel, setSel] = useState(null);
+  const [rolloSel, setRolloSel] = useState(null);   // posición del rollo marcado al volver del Horno 3D en vivo
+  const buscarEn = useRef(null);                    // base cuya página hay que mostrar
   const [densidadPref, setDensidad] = useState(null);   // null = automática
   const [pagina, setPagina] = useState(0);
   const [refCuerpo, altoCuerpo] = useAlto();
@@ -193,6 +195,19 @@ export function PlantaEnVivo({ abrirEnSimulador, avisar, movil, pestana, ir }) {
     else if (e.key === 'Escape') setSel(null);
   };
   useEffect(() => { if (sel && !d.filas.some((f) => f.id === sel)) setSel(null); }, [d.filas.length]);
+  // Volver desde el Horno 3D en vivo: la base (y su rollo) quedan elegidas, con sus rollos desplegados y a la vista
+  useEffect(() => {
+    if (!foco) return;
+    setSel(foco.base); setRolloSel(foco.posicion); buscarEn.current = foco.base;
+    if (foco.posicion != null) setAbiertas((s) => new Set(s).add(foco.base));
+    consumirFoco();
+  }, [foco]);
+  useEffect(() => {
+    if (!buscarEn.current) return;
+    const k = paginas.findIndex((p) => p.some((f) => f.id === buscarEn.current));
+    if (k >= 0) { setPagina(k); buscarEn.current = null; }
+  }, [paginas.length, abiertas, d.filas.length, altoCuerpo]);
+  useEffect(() => { if (!sel) setRolloSel(null); }, [sel]);
 
   const textoFiltros = [filtros.nave !== 'todas' && filtros.nave, filtros.horno !== 'todos' && nombreHorno(filtros.horno), filtros.fase !== 'todas' && FASES[filtros.fase].nombre,
     filtros.alarma && 'con alarma', filtros.riesgo && 'en riesgo', q && `búsqueda «${q}»`].filter(Boolean).join(' · ');
@@ -255,30 +270,30 @@ export function PlantaEnVivo({ abrirEnSimulador, avisar, movil, pestana, ir }) {
                         {c.id === 'base' ? (
                           <span className="pv-base">
                             <button className={`pv-expandir ${abiertas.has(f.id) ? 'abierta' : ''}`} onClick={(e) => { e.stopPropagation(); alternarRollos(f.id); }} aria-expanded={abiertas.has(f.id)} aria-label={`Rollos de ${f.id}`} disabled={!f.rollos.length}><Icono.abajo t={12} /></button>
-                            {celda(c.id, f, d.tRef)}
+                            <button className="pv-ver3d" onClick={(e) => { e.stopPropagation(); abrirVivo({ base: f.id, posicion: f.critico ? f.critico.posicion : null }); }} title={`Ver ${f.id} en el Horno 3D (modo en vivo)`} aria-label={`Ver la base ${f.id} en el Horno 3D`}>{celda(c.id, f, d.tRef)}</button>
                           </span>
                         ) : celda(c.id, f, d.tRef)}
                       </td>
                     ))}
                   </tr>,
-                  ...(abiertas.has(f.id) ? f.rollos.map((r) => <FilaRollo key={`${f.id}-${r.posicion}`} r={r} f={f} cols={cols} tRef={d.tRef} sel={sel === f.id} />) : []),
+                  ...(abiertas.has(f.id) ? f.rollos.map((r) => <FilaRollo key={`${f.id}-${r.posicion}`} r={r} f={f} cols={cols} tRef={d.tRef} sel={sel === f.id} foco={sel === f.id && rolloSel === r.posicion} abrir={() => abrirVivo({ base: f.id, posicion: r.posicion, pestana: 'rollo' })} />) : []),
                 ])}
                 {!enPagina.length && <tr><td colSpan={cols.length} className="tenue pv-ninguna">Ninguna base coincide con los filtros</td></tr>}
               </tbody>
             </table>
           </div>
         )}
-        {elegida && <Detalle f={elegida} tRef={d.tRef} cerrar={() => setSel(null)} abrir={() => abrirEnSimulador(elegida.b)} demo={fuente?.nombre === 'demo'} avisar={avisar} />}
+        {elegida && <Detalle f={elegida} tRef={d.tRef} cerrar={() => setSel(null)} abrir={() => abrirEnSimulador(elegida.b)} ver3d={() => abrirVivo({ base: elegida.id, posicion: elegida.critico ? elegida.critico.posicion : null })} demo={fuente?.nombre === 'demo'} avisar={avisar} />}
       </div>
       </div>)}
     </div>
   );
 }
 
-function FilaRollo({ r, f, cols, tRef, sel }) {
+function FilaRollo({ r, f, cols, tRef, sel, foco, abrir }) {
   const k = Math.max(1, cols.findIndex((c) => ['tfrio', 'dosis'].includes(c.id)));
   return (
-    <tr className={`pv-sub ${sel ? 'sel' : ''}`} data-rollo={r.rollo}>
+    <tr className={`pv-sub ${sel ? 'sel' : ''} ${foco ? 'foco' : ''}`} data-rollo={r.rollo} data-posicion={r.posicion} onClick={abrir} title={`Ver este rollo en el Horno 3D (modo en vivo)`}>
       <td colSpan={k} className="pv-sub-nom"><span><b className="mono">{r.posicion}</b><span className="mono">{r.rollo}</span><span>{r.familia} {n(r.espesor, 2)} × {n(r.ancho)}</span><em>{SECTORES[r.destino]?.nombre || r.destino}</em></span></td>
       {cols.slice(k).map((c) => <td key={c.id} className={`c-${c.id}`}>{celdaRollo(c.id, r, f, tRef)}</td>)}
     </tr>
@@ -409,7 +424,7 @@ function ListaSenales({ f, tRef }) {
 const subtitulo = (f, tRef) => <>{f.nave} · {nombreHorno(f.horno)}{f.b.receta && <> · receta {n(f.b.receta.Tsat)} °C · {n(f.b.receta.tSat)} h</>}{f.finSat && <> · fin de saturación {hora(f.finSat, tRef)}</>}</>;
 
 // ---------- Cajón de detalle ----------
-function Detalle({ f, tRef, cerrar, abrir, demo, avisar }) {
+function Detalle({ f, tRef, cerrar, abrir, ver3d, demo, avisar }) {
   const b = f.b;
   const [falla, setFalla] = useState(FALLAS_DEMO[0][0]);
   const [graf, setGraf] = useState('T');
@@ -418,6 +433,7 @@ function Detalle({ f, tRef, cerrar, abrir, demo, avisar }) {
     <aside className="pv-detalle" aria-label={`Detalle de la base ${f.id}`}>
       <div className="pv-det-cab">
         <h2><span className="mono">{f.id}</span><Fase f={f.fase} /></h2>
+        <button className="boton chico" onClick={ver3d} disabled={!b.carga?.length || !b.receta} title="Carga, receta y tiempo medidos de esta base, en el Horno 3D (sin tocar el simulador)">Ver en 3D</button>
         <button className="boton primario chico" onClick={abrir} disabled={!b.carga?.length || !b.receta} title="Carga y receta de esta base en la vista Horno 3D"><Icono.horno t={14} />Abrir en el simulador</button>
         <button className="icono" onClick={cerrar} aria-label="Cerrar detalle" title="Cerrar (Esc)"><Icono.cerrar t={14} /></button>
       </div>

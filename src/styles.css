@@ -738,3 +738,34 @@ svg.mini.critico path { stroke: #ff8a66; }
 @media (max-width: 860px) {
   .grafica:has(.leyenda) .ver-tabla { top: -20px; }
 }
+
+/* En vivo → Horno 3D (modo en vivo): chip de regreso, paneles de solo lectura y la marca «ahora» del reproductor */
+.pv-ver3d { border: 0; background: none; padding: 0; color: inherit; font: inherit; cursor: pointer; }
+.pv-ver3d:hover b { color: var(--acento); text-decoration: underline; }
+.pv-sub { cursor: pointer; }
+.pv-sub:hover td { background: var(--gris-100); }
+.pv-sub.foco td { background: rgba(255,153,0,.12); }
+.pv-sub.foco td:first-child { box-shadow: inset 2px 0 0 var(--acento); }
+.chip-vivo { display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255,153,0,.45); background: var(--acento-suave); color: var(--texto); font: 500 12.5px var(--sans); cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s; }
+.chip-vivo:hover { border-color: var(--acento); background: rgba(255,153,0,.22); }
+.vivo-cab .hp-titulo { margin-top: 2px; }
+.vivo-med { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 8px; margin: 10px 0 4px; padding-bottom: 10px; border-bottom: 1px solid var(--linea); }
+.vivo-med dt { font-size: 11px; color: var(--texto-4); white-space: nowrap; }
+.vivo-med dd { margin: 2px 0 0; font-size: 14px; white-space: nowrap; }
+.vivo-med small { font-size: 11px; color: var(--texto-3); margin-left: 2px; }
+.vivo-lista { margin-top: 10px; }
+.opcion-rollo.sel { border-color: var(--acento); background: rgba(255,153,0,.06); }
+.opcion-rollo .dosis { flex: none; }
+.vivo-datos { margin: 10px 0 0; display: grid; gap: 0; }
+.vivo-datos > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 28px; border-bottom: 1px solid var(--linea); font-size: 12.5px; }
+.vivo-datos dt { color: var(--texto-3); white-space: nowrap; }
+.vivo-datos dd { margin: 0; display: inline-flex; align-items: center; gap: 8px; text-align: right; min-width: 0; }
+.vivo-datos .badge { font-size: 10.5px; }
+.vivo-nota { margin: 10px 0 0; font-size: 12px; line-height: 1.45; }
+.vivo-rollo .hp-titulo { margin-top: 14px; }
+.pista .proyeccion { position: absolute; right: 0; top: 9px; height: 6px; pointer-events: none; background: repeating-linear-gradient(135deg, rgba(125,132,135,.38) 0 2px, transparent 2px 5px); }
+.pista .marca-ahora { position: absolute; top: -8px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; pointer-events: none; font: 500 10px var(--mono); color: var(--texto-2); }
+.pista .marca-ahora i { width: 1px; height: 14px; background: var(--texto-2); }
+.icono.ahora { width: auto; padding: 0 10px; font: 500 12px var(--sans); }
+.icono.ahora[aria-pressed=true] { color: var(--acento); border-color: rgba(255,153,0,.45); background: var(--acento-suave); }
+.vivo-cab .corto { display: none; }
