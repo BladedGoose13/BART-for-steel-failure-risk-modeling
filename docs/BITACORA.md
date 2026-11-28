@@ -358,3 +358,60 @@ Una entrada por tarea: fecha y hora, tarea del backlog, qué cambió, decisiones
 - **Resumen de las tres partes:** (1) planta virtual con OPC UA y MQTT Sparkplug B; (2) gateway con fuente `planta`, ciclo por MQTT, ingesta HTTP,
   gemelo y puertos desde `config/puertos.json`; (3) lanzador `npm run planta` y documentación de conexiones.
 - **Hallazgo de QA corregido (0ca454a):** la app descartaba las alarmas activas que llegaban en `estado_inicial`; ahora se cargan al conectar.
+
+## 2026-11-28 — Integración, parte 2: el 3D en vivo con lo medido (rama `integracion`)
+
+- **Qué cambió**
+  - **Contrato (aditivo, opcional):** la app manda `{ tipo: 'ver', base }` (o `base: null`) y el gateway le responde con mensajes
+    `campo` **solo de esa base y solo a ese cliente**: rejilla r–z reducida (8 × 8) de T y dosis por rollo, `t_proceso`, `T_gas`,
+    `factor_h`, `degradada`/`causa`/`motivo`, `periodo_s`. Al observar, la historia completa (un cuadro por media hora, ≤ 96);
+    después el último cuadro con cada paso del gemelo (5 s), ≤ 1 por segundo. `estimacion` suma `t_proceso`, `causa` y `factor_h`
+    (opcionales). Detalle, ejemplo JSON, límites y degradación en `docs/02_arquitectura.md` («Campo del gemelo»).
+  - `src/campovivo.js` (nuevo, puro): validación (`errorCampo`), historia (`agregarCuadro`, `fusionarCampo`), campo por rollo para
+    la escena, muestreo e interpolación, y el texto del aviso. Lo importan el gateway, el store y la escena.
+  - Gateway: `gemelo.js` guarda la historia de cada base activa (también la parte reconstruida en un arranque en caliente, con
+    `reconstruido`), lee `vent_rpm` y arma `campo()`; `gateway.js` avisa tras cada paso del gemelo; `servidor.js` atiende solo `ver`
+    (validado, ≤ 256 bytes, base conocida) y manda `campo` a quien observa.
+  - Motor: `crearGemelo().avanzar(dt, Tgas, factorH)` escala el h de las caras (solo lo baja, así que el paso estable sigue valiendo).
+  - App: `verBase()` (conexion.js) al entrar/salir del modo en vivo; `FuenteGateway.ver()` lo manda y lo repite al reconectar; la demo y
+    la repetición no hacen nada. El store valida y fusiona `campo` y descarta el de otras bases. La escena dibuja el gemelo donde
+    cubre el instante (hasta «ahora») y el modelo con la receta después (atenuado, como ya estaba); el valor bajo el puntero
+    también sale del gemelo. `escena.lectura()` da por rollo la fuente del campo y su T media contra la del modelo (para pruebas).
+  - **Aviso en el visor** (bajo la escala): «Campo 3D: gemelo con la T medida», «Gemelo degradado · <causa>», «Gemelo sin datos
+    nuevos hace N min», «· ventilador detenido: h al 30 % (ejemplo)» o «Campo 3D: modelo con la receta planeada» (demo, repetición,
+    gateway sin gemelo o base sin carga en proceso).
+  - **Observación de la integración («t ciclo —h» y «0.0 h · Carga abierta» con el gateway):** el gateway no manda `plan` y la planta
+    virtual sella en tiempo real aunque corra a ×60, así que el tiempo no se puede sacar de los sellos. Se arregló con `t_proceso` del
+    gemelo (horas de planta desde el inicio del calentamiento, en `estimacion` y `campo`): el reproductor lo sigue y el panel muestra
+    «t proceso». «t ciclo» (desde la carga) no se puede obtener: el gateway no conoce el inicio de la carga de un ciclo que ya venía
+    en curso; la columna «t ciclo» de la tabla sigue vacía con el gateway.
+- **Decisiones (todo EJEMPLO, configurable):**
+  - `ventilador_detenido` de la planta virtual no cambia `T_gas_pv` (solo el h de la carga, que la planta usa para su termopar de
+    prueba), así que el gemelo, alimentado solo con la T del gas, no lo veía. Ahora el gemelo usa `vent_rpm`: < 150 rpm (la regla de
+    `VENTILADOR_DETENIDO`) → h × 0.3 (el mismo supuesto de la planta virtual). Sin la señal, h nominal; con la señal no buena se
+    conserva el último factor y la estimación sale degradada (`ventilador_sin_dato`). El ventilador detenido NO degrada: se modela.
+  - Historia en el gateway para las 24 bases (≈ 5 MB en Float32) para poder mandarla al empezar a observar; un cuadro por media hora.
+  - T del campo en °C enteros y dosis con 3 cifras (debajo de 1e-4 h-eq, 0): suficiente para el mapa de color y el valor bajo el puntero.
+  - El «ver» es el único mensaje que el gateway atiende de la app: no toca la planta ni su estado (sigue siendo solo lectura).
+  - Al dejar de observar una base, la app descarta su campo (ya no se actualizaría) y vuelve a pedir la historia si regresa.
+  - No se cambió `CLAUDE.md`; su mapa del código podría sumar `src/campovivo.js`, `test/campo.mjs` y `test/e2e_gateway3d.mjs`.
+- **Pruebas**
+  - `npm test` (incluye el nuevo `test/campo.mjs`: forma y límites del mensaje generado por el gemelo real del gateway, opcionales,
+    historia y fusión, store, `soltarCampos`, ciclo nuevo, tiempo de proceso, muestreo, avisos, `FuenteGateway.ver` con WebSocket
+    falso, demo sin campo): pasa.
+  - `npm run test:planta`: gateway 95/95 (nuevo `gateway/test/campo.test.js`: contrato, arranque en caliente, ventilador, `leerVer`,
+    solo la base observada con dos clientes, cambio de base, base null, compatibilidad sin gemelo), planta virtual 24/24, lanzador 4/4.
+  - `npm run test:e2e`: pasa (e2e, navegación, En vivo → 3D con la demo).
+  - `npm run test:e2e:planta` (nuevo, `test/e2e_gateway3d.mjs`): arranca `npm run planta`, conecta la app en modo Gateway, abre el 3D
+    de una base en calentamiento, inyecta `ventilador_detenido` por stdin y compara el desvío medio del campo dibujado (gemelo)
+    contra el modelo planeado: la base con falla pasó de −3.4 a −15.2 °C en 45 s (45 min de planta); la de control, en saturación,
+    de −3.3 a −3.1 °C. También: aviso, «t proceso», reproductor, sin scroll a 1440×900 y 1280×720, cero errores de consola y
+    puertos libres al terminar. Pasó 3 veces seguidas.
+  - Capturas: se revisó `test/capturas/gateway3d_1440.png` (aviso legible, sin traslapes).
+- **No verificado / límites**
+  - La proyección después de «ahora» es el modelo desde t = 0, no continúa desde el estado del gemelo: con una falla hay un salto
+    de color en «ahora». Continuarla desde el gemelo necesitaría correr el motor en el navegador desde ese estado.
+  - Justo al conectar, la ficha muestra «—» en T frío y dosis hasta la primera `estimacion` (≤ 5 s); el `estado_inicial` no trae la
+    última estimación (sin cambio; comportamiento previo).
+  - No se probó con una planta real ni con PI Web API; no se midió el costo de la historia con 24 bases a ×600; el móvil con el
+    gateway no tiene prueba propia (el aviso oculta el detalle a ≤ 860 px).

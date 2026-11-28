@@ -40,7 +40,7 @@ por ejemplo `#/recocido/dashboard/termico`, así que se puede compartir un enlac
 npm install
 npm run build        # dist/index.html, un solo archivo para GitHub Pages
 npm run serve        # http://localhost:8765/dist/index.html
-npm test             # motor, modelo de la carga, capa de datos y tabla del modelo (Node)
+npm test             # motor, modelo de la carga, capa de datos, tabla del modelo y contrato del campo 3D (Node)
 npm run test:e2e     # Playwright: Horno, Dashboard, En vivo, Datos, navegación y móvil (requiere build + serve)
 npm run test:escena  # escena 3D aislada y capturas
 ```
@@ -59,6 +59,18 @@ Arranca la planta virtual (datos simulados, EJEMPLO) y el gateway con la fuente 
 npm run planta:instalar    # una vez: instala las dependencias de gateway/ y tools/planta-virtual/
 npm run planta             # planta virtual + gateway; Ctrl+C cierra ambos
 # en la app: Datos y conexión → Gateway → ws://127.0.0.1:8787
+```
+
+Con la fuente Gateway, el Horno 3D en vivo de una base (clic en su id en En vivo → Bases) dibuja hasta «ahora» el campo
+térmico del gemelo del gateway (calculado con la T medida) y después la proyección atenuada con la receta; un aviso en el
+visor dice de dónde sale el campo y si está degradado. Con la demo, el 3D usa el modelo con la receta planeada. Contrato
+(`ver` → `campo`) en `docs/02_arquitectura.md`.
+
+Prueba de punta a punta con la planta virtual (arranca y cierra `npm run planta` sola; necesita los puertos de
+`config/puertos.json` libres, `npm run planta:instalar`, `npm run build` y `npm run serve` en otra terminal):
+
+```bash
+npm run test:e2e:planta    # conecta la app al gateway, abre el 3D de una base, inyecta ventilador_detenido y compara su campo con otra base
 ```
 
 Arquitectura, variables de entorno, puertos y cómo apuntar a servidores reales en `docs/10_conexiones.md`.

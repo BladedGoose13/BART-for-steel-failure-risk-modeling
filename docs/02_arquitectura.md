@@ -136,8 +136,9 @@ export interface FuenteDatos {
 // Estimaciones del gemelo (si las calcula el gateway; si no, el navegador)
 { "tipo": "estimacion", "base": "B07", "t": "…",
   "rollos": [ { "posicion": 1, "T_frio": 641, "dosis": 0.62, "dosis_req": 0.50, "eta_dosis": "…", "p": 0.004, "p10": 0.001, "p90": 0.011 } ] }
-// El gateway (fuentes reales) la calcula con la T medida; campos opcionales: "degradada", "motivo", "fuente_T", "ejemplo" y, en el
-// rollo 1, "T_carga" y "dif_T_carga" (contraste con el termopar del perfilador). p = media del posterior; p10/p90 = percentiles.
+// El gateway (fuentes reales) la calcula con la T medida; campos opcionales: "degradada", "motivo", "causa", "fuente_T", "ejemplo",
+// "t_proceso" (h desde el inicio del calentamiento, tiempo de planta), "factor_h" y, en el rollo 1, "T_carga" y "dif_T_carga"
+// (contraste con el termopar del perfilador). p = media del posterior; p10/p90 = percentiles.
 
 // Alarmas
 { "tipo": "alarma", "base": "B07", "t": "…", "codigo": "SENSOR_CONGELADO", "severidad": "alta",
@@ -145,6 +146,66 @@ export interface FuenteDatos {
 
 { "tipo": "latido", "t": "…" }
 ```
+
+### Campo del gemelo para el 3D en vivo (`ver` → `campo`, opcional)
+
+Con la fuente Gateway, el Horno 3D en vivo dibuja en la parte **transcurrida** del ciclo el campo térmico que calcula el gemelo
+del gateway con la T medida del gas, y deja **atenuada** la proyección con la receta planeada (`uAtenuar`). Todo es opcional y
+compatible hacia atrás: sin `campo` (demo, repetición, un gateway viejo o sin gemelo) el 3D sigue con el modelo y la receta
+planeada, y el aviso del visor lo dice («Campo 3D: modelo con la receta planeada»). Código: `src/campovivo.js` (contrato,
+validación, historia y muestreo, compartido por el gateway y la app), `gateway/src/gemelo.js` (`campo()`), `gateway/src/servidor.js`.
+
+**App → gateway** (lo único que la app manda; no toca la planta ni el estado del gateway):
+
+```jsonc
+{ "tipo": "ver", "base": "B07" }     // la app abre el Horno 3D en vivo de B07 (y al reconectar lo repite)
+{ "tipo": "ver", "base": null }      // la app sale del modo en vivo: deja de recibir campos
+```
+
+El gateway guarda la base por conexión y manda `campo` **solo de esa base y solo a ese cliente**. Un `ver` con una base
+desconocida, de más de 256 bytes, binario o de otro tipo se ignora. Cambios seguidos de base se juntan (150 ms).
+
+**Gateway → app:**
+
+```jsonc
+{ "tipo": "campo", "base": "B07", "t": "2026-11-28T09:00:05Z", "ciclo": "C-2026-11-28-B07",
+  "t_proceso": 9.42,                 // h desde el inicio del calentamiento, tiempo de PLANTA (el del gemelo)
+  "malla": { "Nr": 8, "Nz": 8 },     // celda k = j·Nr + i; i radial del ojo hacia afuera, j axial de abajo hacia arriba
+  "historia": true,                  // true: los cuadros reemplazan lo que la app tenía; false: se agregan
+  "periodo_s": 5,                    // cada cuánto llega (para marcar datos viejos)
+  "degradada": true, "causa": "arranque_caliente",
+  "motivo": "arranque en caliente: historia anterior reconstruida con la curva planeada",
+  "fuente_T": "T_gas_pv", "ejemplo": true,
+  "cuadros": [
+    { "t_proceso": 0, "T_gas": 30, "factor_h": 1, "reconstruido": true,
+      "rollos": [ { "posicion": 1, "T": [30, 30, …64 valores, °C enteros], "D": [0, 0, …64 valores, h-eq con 3 cifras] } ] },
+    …,
+    { "t_proceso": 9.42, "T_gas": 676.2, "factor_h": 0.3, "rollos": [ … ] }
+  ] }
+```
+
+- **Obligatorios:** `tipo`, `base`, `t`, `malla`, `cuadros` (cada uno con `t_proceso` y `rollos` con `posicion`, `T` y `D` de
+  `Nr·Nz` valores). **Opcionales:** `ciclo`, `t_proceso`, `historia`, `periodo_s`, `degradada`, `causa`, `motivo`, `fuente_T`,
+  `ejemplo`, y por cuadro `T_gas`, `factor_h` y `reconstruido`. La app descarta el mensaje completo si no cumple (`errorCampo`).
+- **Frecuencia:** al recibir `ver`, la historia completa (`historia: true`); después, con cada paso del gemelo
+  (`GATEWAY_ESTIMACION_MS`, 5 s), solo el último cuadro, y a lo más **uno por segundo** por cliente. Si cambia el ciclo de la
+  base, vuelve a mandar la historia.
+- **Límites** (`CAMPO` en `src/campovivo.js`, ejemplo): ≤ 4 rollos por cuadro, ≤ 12 celdas por lado (el gemelo usa 8 × 8),
+  ≤ 96 cuadros por mensaje y en memoria (uno por **media hora** de proceso: dentro del tramo actual se conserva el más reciente;
+  el primero se conserva). Una historia de 33 h con 4 rollos pesa ~160 kB (68 cuadros); un incremento, ~3 kB. Con más de 1 MB pendiente hacia
+  un cliente el gateway no le manda nada más (igual que el resto del contrato).
+- **Degradación** (`degradada` + `causa` + `motivo`; el 3D muestra «Gemelo degradado» y el texto corto de la causa):
+  `arranque_caliente` (el gateway empezó con el ciclo en curso: la parte previa es la curva planeada y sus cuadros van con
+  `reconstruido`), `sin_T` (sin T de gas medida buena: se mantiene la última), `ventilador_sin_dato` (`vent_rpm` sin calidad
+  buena). La app marca además **datos viejos** si no llega un `campo` en 3 × `periodo_s` (mínimo 15 s).
+- **Ventilador:** con `vent_rpm` bueno y < 150 rpm (la regla de `VENTILADOR_DETENIDO`) el gemelo baja el h de las caras a
+  `factor_h` = 0.3 (**ejemplo**, el mismo supuesto de la planta virtual) y el aviso lo dice. Sin la señal, h nominal.
+- **Tiempo del ciclo con el gateway:** el gateway no manda `plan` (inicio del ciclo y de la saturación) y la planta virtual
+  sella en tiempo real aunque corra a ×60, así que el tiempo **de proceso** sale de `t_proceso` del gemelo (en `estimacion` y
+  `campo`): el reproductor lo sigue y el panel muestra «t proceso» (desde el calentamiento) en vez de «t ciclo» (desde la carga,
+  que el gateway no conoce). La columna «t ciclo» de la tabla sigue vacía con el gateway.
+- **Límite conocido:** la proyección (después de «ahora») es el modelo con la receta desde t = 0, no continúa desde el estado
+  del gemelo; si el gemelo se separó del plan (p. ej. ventilador detenido) hay un salto de color en «ahora».
 
 ## Seguridad y red (planta)
 

@@ -14,7 +14,7 @@ Fuente: `config/puertos.json`. Las variables de entorno del gateway (`GATEWAY_PO
 | 1883 | MQTT con Sparkplug B | Planta virtual (`mqtt`, grupo `Recocido`); en planta real, el broker del UNS | Gateway (conector `mqtt`); nodos de borde | Sí: el gateway solo se suscribe (sin NCMD, sin publicar) | Sin TLS en la planta virtual. |
 | 8883 | MQTT sobre TLS (puerto estándar) | Broker real con TLS (no lo usa la planta virtual) | Gateway con `GATEWAY_MQTT_URL=mqtts://…:8883` | Sí | Requiere CA y, si aplica, certificado de cliente (`GATEWAY_MQTT_CA`, `_CERT`, `_LLAVE`). |
 | 8788 | HTTP | Gateway: `POST /ingesta`, `GET /historial`, `GET /salud` | Nodos Wi-Fi (ESP32), la app (historial), operadores (`curl`) | Sí para el gateway: `POST` solo agrega lecturas al gateway | Sin TLS. Token opcional `GATEWAY_INGESTA_TOKEN`; sin token queda abierta. |
-| 8787 | WebSocket (`ws://`, JSON) + `GET /salud` | Gateway | App (modo Gateway) | Sí: los mensajes del cliente se ignoran | Sin TLS ni autenticación hoy (ver sección 4). |
+| 8787 | WebSocket (`ws://`, JSON) + `GET /salud` | Gateway | App (modo Gateway) | Sí: del cliente solo se atiende `ver` (qué base observa, para el campo 3D); lo demás se ignora | Sin TLS ni autenticación hoy (ver sección 4). |
 | 8765 | HTTP (estático) | `npm run serve` | Navegador | Sí | Sirve `dist/index.html` para desarrollo. No es parte del flujo de planta. |
 | 443 | HTTPS (PI Web API) | Servidor PI (`https://servidor-pi/piwebapi`) | Gateway (conector `piwebapi`) | Sí: solo GET y canales de recepción | Con CA interna: `GATEWAY_PI_CA`. |
 

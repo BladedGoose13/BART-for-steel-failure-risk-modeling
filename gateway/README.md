@@ -11,8 +11,9 @@ los nombres reales de los tags de Ternium no se conocen y deben reemplazarse con
 ## Qué es y qué no es
 
 - **Solo lectura.** El gateway nunca escribe en PLC, SCADA ni historiador: no hay `write`, `call`, `publish` ni
-  peticiones HTTP distintas de GET en los conectores reales (lo verifica `test/solo_lectura.test.js`). Los mensajes
-  que envía un cliente por WebSocket se ignoran.
+  peticiones HTTP distintas de GET en los conectores reales (lo verifica `test/solo_lectura.test.js`). De los mensajes
+  que envía un cliente por WebSocket solo se atiende `{ "tipo": "ver", "base" }` (qué base observa la app, para mandarle el
+  campo del gemelo de esa base: `docs/02_arquitectura.md`, «Campo del gemelo»); todo lo demás se ignora.
 - La ingesta (`POST /ingesta`) solo **agrega** lecturas al gateway; nunca escribe en PLC, SCADA ni historiador.
 - El riesgo (`p`, `p10`, `p90`) lo calcula el gemelo del gateway con el **mismo** modelo de propiedades que la app
   (`src/model.js`), que es de **demostración** (JMAK): ver la sección *Gemelo digital*.
@@ -27,6 +28,7 @@ los nombres reales de los tags de Ternium no se conocen y deben reemplazarse con
  simulado┘    tags)        viejo, alarmas)        │               memoria (por defecto) o TimescaleDB (GATEWAY_DB_URL)
                                                   ├── POST /ingesta :8788 (nodos Wi-Fi)
    planta = OPC UA + MQTT a la vez                └── gemelo: motor r–z con la T medida + modelo -> estimacion
+                                                       y `campo` (rejilla r–z) solo para la base que la app observa
 ```
 
 | Archivo | Función |
