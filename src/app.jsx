@@ -6,6 +6,8 @@ import { HORNOS, PATIO, MAX_ROLLOS, pila, paraMotor } from './furnace.js';
 import { PanelHorno, PanelReceta, Pila, PanelRollo, Visor } from './horno.jsx';
 import { Tablero } from './tablero.jsx';
 import { Lateral, SECCIONES } from './lateral.jsx';
+import { PlantaEnVivo } from './planta.jsx';
+import { SECTORES } from './model.js';
 import { n, hrs, Spinner, Icono, useMedia } from './ui.jsx';
 
 const { useState, useEffect, useRef, useMemo } = React;
@@ -131,6 +133,20 @@ function App() {
     if (l.length < rollos.length) { setRollos(l); avisar(`Se retiró ${rollos.length - l.length === 1 ? 'el rollo de arriba' : 'rollos de arriba'}: la carga no cabe en ${n(lim, 1)} m`); }
     setHorno(k);
   };
+  // Planta en vivo → simulador: la carga y la receta reales de una base pasan a la vista Horno 3D
+  const abrirEnSimulador = (b) => {
+    const k = HORNOS[b.horno] ? b.horno : 'h2';
+    const nuevos = (b.carga || []).slice(0, MAX_ROLLOS).map((c) => {
+      const tipo = PATIO.find((p) => p.familia === c.familia && p.espesor === c.espesor && p.ancho === c.ancho) || {};
+      return { modelo: tipo.modelo || 'planta', diamInt: tipo.diamInt || 508, familia: c.familia, espesor: c.espesor, ancho: c.ancho, peso: c.peso, reduccion: c.reduccion,
+        sector: SECTORES[c.destino] ? c.destino : 'general', rollo: c.rollo, id: nuevoId() };
+    });
+    let l = nuevos;
+    while (l.length > 1 && pila(l).altura > HORNOS[k].alturaMax + 1e-6) l = l.slice(0, -1);
+    setHorno(k); setReceta({ Tsat: b.receta.Tsat, tSat: b.receta.tSat }); setRollos(l); setSeleccion(null);
+    setSeccion('horno'); setPanelAbierto('carga');
+    avisar(`${b.base}: ${l.length} rollos · ${n(b.receta.Tsat)} °C · ${hrs(b.receta.tSat)} h en el simulador`);
+  };
   const aplicar = () => { if (!res) return; setReceta((r) => ({ ...r, tSat: res.opt.t })); avisar(`Receta actualizada: ${res.opt.t} h de saturación`); };
   const exportar = () => {
     if (!res) return;
@@ -205,8 +221,7 @@ function App() {
           <main className="vista-tablero"><Tablero res={res} receta={receta} costos={costos} setCostos={setCostos} aplicar={aplicar} exportar={exportar} tVista={tVista} ocupado={ocupado} sub={sub} setSub={setSub} /></main>
         )}
         {seccion === 'planta' && (
-          <main className="vista-pendiente"><Pendiente Ic={Icono.planta} titulo="Planta en vivo"
-            texto="Todas las bases y sus rollos en una tabla conectada a las señales de los sensores, con fallas y riesgos en vivo. Funciona con datos simulados mientras no se configure el gateway." /></main>
+          <main className="vista-planta"><PlantaEnVivo abrirEnSimulador={abrirEnSimulador} avisar={avisar} movil={movil} /></main>
         )}
         {seccion === 'datos' && (
           <main className="vista-pendiente"><Pendiente Ic={Icono.datos} titulo="Datos y conexión"

@@ -2,6 +2,7 @@
 // con los controles de la vista actual. Colapsado (56 px) muestra solo iconos; un clic en un icono de panel
 // expande el menú y abre ese panel.
 import { Icono } from './ui.jsx';
+import { EstadoFuente } from './planta.jsx';
 
 export const SECCIONES = [
   { id: 'horno', nombre: 'Horno 3D', Ic: Icono.horno },
@@ -57,7 +58,7 @@ export function Lateral({ colapsada, alternar, seccion, setSeccion, sub, setSub,
       )}
 
       <div className="lat-pie">
-        <span className="lat-fuente" title="Fuente de datos: demo con datos simulados"><i className="punto ok" /><span>Demo · datos simulados</span></span>
+        <EstadoFuente />
         <img src="ternium-logo.svg" alt="Ternium" className="logo" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
         <span className="lat-nota">Prototipo académico · reto Ternium</span>
       </div>

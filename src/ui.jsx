@@ -1,7 +1,7 @@
 // Piezas de interfaz compartidas: formato, controles e iconos (trazo de 1.5 px, esquinas redondeadas).
 const { useState, useEffect, useRef } = React;
 
-export const n = (v, d = 0) => v.toLocaleString('es-MX', { minimumFractionDigits: d, maximumFractionDigits: d });
+export const n = (v, d = 0) => (v === null || v === undefined ? '—' : v.toLocaleString('es-MX', { minimumFractionDigits: d, maximumFractionDigits: d }));
 export const hrs = (v) => n(v, Number.isInteger(v) ? 0 : 1);
 export const pct = (v) => (v < 0.001 ? '<0.1 %' : `${n(100 * v, v < 0.1 ? 1 : 0)} %`);
 export const rangoPct = (a, b) => `${a < 0.001 ? '<0.1' : n(100 * a, a < 0.1 ? 1 : 0)}–${n(100 * b, b < 0.1 ? 1 : 0)} %`;
@@ -75,6 +75,8 @@ export const Icono = {
   rollo: (p) => <I {...p}><ellipse cx="8" cy="4" rx="5.25" ry="2" /><path d="M2.75 4v8c0 1.1 2.35 2 5.25 2s5.25-.9 5.25-2V4" /><ellipse cx="8" cy="4" rx="1.6" ry=".6" /></I>,
   barra: (p) => <I {...p}><rect x="1.75" y="2.25" width="12.5" height="11.5" rx="1.5" /><path d="M6 2.25v11.5" /></I>,
   abajo: (p) => <I {...p}><path d="M4 6l4 4 4-4" /></I>,
+  filas: (p) => <I {...p}><path d="M2 3.5h12M2 6.5h12M2 9.5h12M2 12.5h12" /></I>,
+  copiar: (p) => <I {...p}><rect x="5.25" y="5.25" width="8.5" height="8.5" rx="1.25" /><path d="M10.75 5.25V3.5a1.25 1.25 0 0 0-1.25-1.25H3.5A1.25 1.25 0 0 0 2.25 3.5v6a1.25 1.25 0 0 0 1.25 1.25h1.75" /></I>,
 };
 
 // Coincidencia de una media query (se actualiza al cambiar el tamaño)

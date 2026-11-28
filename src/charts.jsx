@@ -56,12 +56,13 @@ function trazo(xs, ys) {
   const n = xs.length;
   if (n < 3) return xs.map((x, i) => `${i ? 'L' : 'M'}${x},${ys[i]}`).join('');
   const d = [], m = new Array(n);
-  for (let i = 0; i < n - 1; i++) d.push((ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]));
+  for (let i = 0; i < n - 1; i++) { const v = (ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]); d.push(Number.isFinite(v) ? v : 0); }
   m[0] = d[0]; m[n - 1] = d[n - 2];
   for (let i = 1; i < n - 1; i++) {
     const h0 = xs[i] - xs[i - 1], h1 = xs[i + 1] - xs[i];
     m[i] = d[i - 1] * d[i] <= 0 ? 0 : (3 * (h0 + h1)) / ((2 * h1 + h0) / d[i - 1] + (h1 + 2 * h0) / d[i]);
   }
+  for (let i = 0; i < n; i++) if (!Number.isFinite(m[i])) m[i] = 0;   // tramos degenerados: sin pendiente
   let s = `M${xs[0]},${ys[0]}`;
   for (let i = 0; i < n - 1; i++) {
     const h = (xs[i + 1] - xs[i]) / 3;
@@ -78,7 +79,9 @@ export function Grafica({
 }) {
   const [ref, W] = useAncho();
   const [hover, setHover] = useState(null);
-  const vista = useSeriesSuaves(series);
+  const suaves = useSeriesSuaves(series);
+  // Si los datos crecen (series en vivo), la versión suavizada va un cuadro atrás: se usan las series nuevas
+  const vista = suaves.length === series.length && suaves.every((s) => s.y.length === x.length) ? suaves : series;
   const m = { l: 46, r: 18, t: 24, b: 34 };
   const X = (v) => m.l + ((v - xDom[0]) / (xDom[1] - xDom[0])) * (W - m.l - m.r);
   const tr = yLog ? (v) => Math.log10(Math.max(v, yDom[0])) : (v) => v, ya = tr(yDom[0]), yb = tr(yDom[1]);

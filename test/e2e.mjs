@@ -3,7 +3,7 @@
 // Requiere `npm run build` y `npm run serve` en otra terminal.
 // Variables: BASE_URL (por defecto http://localhost:8765), CHROME_PATH (opcional).
 import { chromium } from 'playwright';
-import { mkdirSync } from 'fs';
+import { mkdirSync, readFileSync } from 'fs';
 const BASE = process.env.BASE_URL || 'http://localhost:8765', out = 'test/capturas';
 mkdirSync(out, { recursive: true });
 const b = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox'] });
@@ -83,6 +83,94 @@ revisar(ancho <= 60, `«[» colapsa el menú (${Math.round(ancho)} px)`);
 await pg.screenshot({ path: `${out}/horno-colapsado.png` });
 await pg.keyboard.press('['); await pg.waitForTimeout(450);
 
+// ---------- Planta en vivo (criterios de docs/05_planta_en_vivo.md) ----------
+const filas = (pg) => pg.$$eval('.pv-fila', (f) => f.length);
+// Todas las bases a la vista: suma las páginas (si la tabla está paginada) y revisa que ninguna fila quede recortada
+const revisarTabla = async (pg, nombre) => {
+  const { width, height } = pg.viewportSize();
+  const corte = await pg.evaluate(() => { const t = document.querySelector('.pv-tabla'), f = t && [...t.querySelectorAll('tr')].at(-1); return t ? [Math.round(f.getBoundingClientRect().bottom - t.getBoundingClientRect().bottom), t.scrollWidth - t.clientWidth] : [0, 0]; });
+  revisar(corte[0] <= 0 && corte[1] <= 1, `${nombre}: tabla sin filas ni columnas recortadas a ${width}×${height} (${corte.join(', ')})`);
+  let total = await filas(pg), paginas = 1;
+  while (await pg.$('.pv-pag button:last-child:not([disabled])')) { await pg.click('.pv-pag button:last-child'); await pg.waitForTimeout(150); total += await filas(pg); paginas++; }
+  while (await pg.$('.pv-pag button:first-child:not([disabled])')) await pg.click('.pv-pag button:first-child');
+  revisar(total === 24, `${nombre}: 24 bases visibles en ${paginas} página(s) a ${width}×${height}`);
+};
+const t0Planta = Date.now();
+await seccion(pg, 'planta');
+await pg.waitForFunction(() => document.querySelectorAll('.pv-fila').length >= 20, null, { timeout: 5000 });
+const msLlenado = Date.now() - t0Planta;
+revisar(msLlenado < 2000, `Planta en vivo: la tabla se llena en ${msLlenado} ms (< 2 s)`);
+// Se actualiza a ~1 Hz y la interfaz no se congela
+const pvB01 = () => pg.$eval('.pv-fila[data-base=B01] td[data-col=tgas]', (e) => e.textContent);
+const v1 = await pvB01();
+const hueco = await pg.evaluate(() => new Promise((res) => { let ult = performance.now(), max = 0, k = 0; const f = (t) => { max = Math.max(max, t - ult); ult = t; if (++k < 150) requestAnimationFrame(f); else res(max); }; requestAnimationFrame(f); }));
+revisar(v1 !== (await pvB01()), 'Planta: los valores se actualizan en vivo');
+revisar(hueco < 250, `Planta: interfaz fluida mientras llegan datos (máx. ${Math.round(hueco)} ms entre cuadros)`);
+await revisarTabla(pg, 'Planta');
+// Ordenar, desplegar rollos y navegar con el teclado
+await pg.click('.hoja th.c-p button'); await pg.waitForTimeout(200);
+revisar(!!(await pg.$('.hoja th.c-p[aria-sort]')), 'Planta: ordenar por columna');
+await pg.click('.hoja th.c-base button'); await pg.waitForTimeout(200);
+await pg.click('.pv-fila[data-base=B01] .pv-expandir'); await pg.waitForTimeout(200);
+revisar((await pg.$$('.pv-sub')).length >= 1, 'Planta: la base se despliega en sus rollos');
+await pg.click('.pv-fila[data-base=B01] td[data-col=tgas]'); await pg.waitForSelector('.pv-detalle');
+await pg.focus('.pv-tabla'); await pg.keyboard.press('ArrowDown'); await pg.waitForTimeout(200);
+revisar(!!(await pg.$('.pv-fila[data-base=B02].sel')), 'Planta: flecha abajo elige la siguiente base');
+await sinScroll(pg, 'Planta · cajón y rollos');
+await revisarTabla(pg, 'Planta con rollos desplegados');
+await pg.keyboard.press('Escape'); await pg.waitForTimeout(150);
+revisar(!(await pg.$('.pv-detalle')), 'Planta: Esc cierra el cajón');
+await pg.click('.pv-fila[data-base=B01] .pv-expandir');
+// Falla inyectada → alarma en < 5 s, con la celda marcada y el evento en el registro
+const baseFalla = await pg.$$eval('.pv-fila', (fs) => fs.filter((f) => /Calent|Satur/.test(f.querySelector('td[data-col=fase]').textContent) && !f.querySelector('td[data-col=vent].m-critico')).map((f) => f.dataset.base)[0]);
+await pg.click(`.pv-fila[data-base=${baseFalla}] td[data-col=tgas]`); await pg.waitForSelector('.pv-detalle .pv-falla');
+await pg.selectOption('.pv-falla select', 'ventilador_detenido');
+if (!(await pg.$('.pv-registro.abierto'))) await pg.click('.pv-reg-cab');
+const t0Falla = Date.now();
+await pg.click('.pv-falla button[type=submit]');
+const enRegistro = pg.waitForFunction((b) => [...document.querySelectorAll('.pv-registro li')].some((l) => l.textContent.includes(b) && l.textContent.includes('VENTILADOR_DETENIDO')), baseFalla, { timeout: 5000, polling: 50 }).then(() => Date.now() - t0Falla, () => null);
+const enCelda = pg.waitForSelector(`.pv-fila[data-base=${baseFalla}] td[data-col=vent].m-critico`, { timeout: 5000 }).then(() => Date.now() - t0Falla, () => null);
+const [msReg, msCelda] = await Promise.all([enRegistro, enCelda]);
+revisar(msReg !== null && msCelda !== null, `Planta: falla inyectada en ${baseFalla} → alarma en el registro (${msReg} ms) y celda marcada (${msCelda} ms), < 5 s`);
+revisar(!!(await pg.$(`.pv-fila[data-base=${baseFalla}] td[data-col=alarmas].m-critico`)), 'Planta: la columna Alarmas marca la alarma alta');
+await pg.screenshot({ path: `${out}/planta-falla.png` });
+await sinScroll(pg, 'Planta · registro abierto');
+await pg.click('.pv-reg-cab');
+// Exportar: .xlsx (bases y rollos, unidades en el encabezado) y CSV UTF-8 con BOM
+const bajar = async (sel, nombre) => { const [d] = await Promise.all([pg.waitForEvent('download'), pg.click(sel)]); const ruta = `${out}/${nombre}`; await d.saveAs(ruta); return readFileSync(ruta); };
+const xlsx = await bajar('button[data-exportar=xlsx]', 'planta.xlsx'), tx = xlsx.toString('utf8');
+revisar(xlsx[0] === 0x50 && xlsx[1] === 0x4b && tx.includes('name="Bases"') && tx.includes('name="Rollos"') && tx.includes('T gas PV (°C)') && tx.includes('Espesor (mm)') && tx.includes('>B01<') && tx.includes('>B24<'),
+  `Planta: exporta .xlsx con bases, rollos y unidades (${xlsx.length} bytes)`);
+const csv = await bajar('button[data-exportar=csv]', 'planta.csv');
+revisar(csv[0] === 0xef && csv[1] === 0xbb && csv[2] === 0xbf && csv.toString('utf8').includes('Dosis / requerida (–)'), 'Planta: exporta CSV UTF-8 con BOM');
+// Gateway con URL inválida: estado de error y reintento, sin romper nada
+await pg.click('.pv-fuente-sup .switch button:has-text("Gateway")');
+await pg.fill('.pv-url input', 'esto no es una url');
+await pg.click('.pv-url button');
+await pg.waitForSelector('.pv-fuente-error', { timeout: 3000 });
+const err1 = await pg.textContent('.pv-fuente-error'); await pg.waitForTimeout(3200);
+const err2 = await pg.textContent('.pv-fuente-error');
+revisar(/reintento/.test(err1) && /reintento/.test(err2) && err1 !== err2 && !!(await pg.$('.pv-vacio')), `Planta: gateway inválido muestra el error y reintenta («${err2}»)`);
+await sinScroll(pg, 'Planta · gateway con error');
+await pg.screenshot({ path: `${out}/planta-gateway.png` });
+await pg.click('.pv-fuente-sup .switch button:has-text("Demo")');
+await pg.waitForFunction(() => document.querySelectorAll('.pv-fila').length >= 20, null, { timeout: 5000 });
+revisar(true, 'Planta: de vuelta a la fuente Demo');
+// «Abrir en el simulador» lleva la carga y la receta de la base a la vista Horno 3D
+await pg.waitForTimeout(1500);
+const baseSim = await pg.$$eval('.pv-fila', (fs) => fs.find((f) => /Satur|Enfr/.test(f.querySelector('td[data-col=fase]').textContent))?.dataset.base);
+await pg.click(`.pv-fila[data-base=${baseSim}] .pv-expandir`); await pg.waitForTimeout(200);
+const nRollos = (await pg.$$('.pv-sub')).length;
+await pg.click(`.pv-fila[data-base=${baseSim}] td[data-col=tgas]`); await pg.waitForSelector('.pv-detalle');
+const recetaTxt = (await pg.textContent('.pv-det-sub')).match(/receta ([\d,]+) °C · ([\d.,]+) h/);
+await pg.screenshot({ path: `${out}/planta-detalle.png` });
+await pg.click('.pv-detalle button:has-text("Abrir en el simulador")');
+await pg.waitForSelector('.lat-item[data-seccion=horno][aria-current=page]'); await pg.waitForTimeout(800);
+const resumen = await pg.textContent('.acordeon[data-panel=receta] .ac-resumen');
+revisar((await pg.$$('.barra')).length === nRollos && recetaTxt && resumen.includes(`${recetaTxt[1]} °C`) && resumen.includes(`${recetaTxt[2]} h`),
+  `Planta: «Abrir en el simulador» lleva ${baseSim} (${nRollos} rollos, ${recetaTxt && recetaTxt[0]}) a Horno 3D («${resumen}»)`);
+await pg.waitForSelector('.carga', { state: 'detached', timeout: 20000 }); await pg.waitForTimeout(1500);
+
 // Sin scroll en todas las vistas, a 1440×900 y 1280×720
 for (const [w, h] of [[1440, 900], [1280, 720]]) {
   await pg.setViewportSize({ width: w, height: h }); await pg.waitForTimeout(400);
@@ -99,7 +187,14 @@ for (const [w, h] of [[1440, 900], [1280, 720]]) {
     await sinScroll(pg, `Dashboard · ${s}`);
     await pg.screenshot({ path: `${out}/dashboard-${s}-${w}.png` });
   }
-  for (const id of ['planta', 'datos']) { await seccion(pg, id); await sinScroll(pg, `Sección ${id}`); }
+  await seccion(pg, 'planta'); await pg.waitForSelector('.pv-fila');
+  await sinScroll(pg, 'Planta en vivo'); await revisarTabla(pg, 'Planta en vivo');
+  await pg.screenshot({ path: `${out}/planta-${w}.png` });
+  await pg.click('.pv-fila[data-base=B03] .pv-expandir'); await pg.click('.pv-fila[data-base=B05] td[data-col=tgas]'); await pg.waitForTimeout(2500);
+  await sinScroll(pg, 'Planta en vivo · cajón'); await revisarTabla(pg, 'Planta en vivo · rollos de B03');
+  await pg.screenshot({ path: `${out}/planta-detalle-${w}.png` });
+  await pg.keyboard.press('Escape'); await pg.click('.pv-fila[data-base=B03] .pv-expandir');
+  await seccion(pg, 'datos'); await sinScroll(pg, 'Sección datos');
 }
 await pg.screenshot({ path: `${out}/datos.png` });
 
@@ -117,6 +212,12 @@ const anchoMv = await mv.evaluate(() => document.documentElement.scrollWidth);
 revisar(anchoMv <= 390, `móvil sin scroll horizontal (${anchoMv}px)`);
 await mv.click('.lat-item[data-seccion=dashboard]'); await mv.waitForTimeout(1200);
 await mv.screenshot({ path: `${out}/movil-dashboard.png` });
+await mv.click('.lat-item[data-seccion=planta]'); await mv.waitForSelector('.pv-fila', { timeout: 5000 }); await mv.waitForTimeout(1500);
+await mv.screenshot({ path: `${out}/movil-planta.png` });
+const anchoPl = await mv.evaluate(() => document.documentElement.scrollWidth);
+revisar(anchoPl <= 390 && (await mv.$$('.pv-fila')).length === 24, `móvil: Planta en vivo con 24 bases y sin scroll horizontal de página (${anchoPl}px)`);
+await mv.click('.pv-fila[data-base=B02] td[data-col=tgas]'); await mv.waitForSelector('.pv-detalle'); await mv.waitForTimeout(1200);
+await mv.screenshot({ path: `${out}/movil-planta-detalle.png` });
 await b.close();
 revisar(errores.length === 0, `sin errores de consola${errores.length ? ': ' + errores.join(' | ') : ''}`);
 console.log(fallas.length ? `\n${fallas.length} revisión(es) fallaron` : '\nTodo bien');
