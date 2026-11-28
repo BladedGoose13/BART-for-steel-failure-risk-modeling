@@ -24,6 +24,11 @@ export function crearStore({ hzUI = 2, maxSerie = MAX_SERIE } = {}) {
           // El gateway manda el ciclo como objeto { id, fase, receta, carga } (docs/02); la demo lo manda plano (ciclo = id)
           const c = b.ciclo && typeof b.ciclo === 'object' ? b.ciclo : null;
           Object.assign(base(b.base), { horno: b.horno, nave: b.nave, ciclo: c ? c.id : b.ciclo, valores: Object.fromEntries(Object.entries(b.valores || {}).map(([k, o]) => [k, { ...o, t: m.t }])), carga: b.carga || c?.carga || [], receta: b.receta || c?.receta || null, plan: b.plan || null, fase: b.fase || c?.fase || null });
+          // Alarmas que ya estaban activas al conectar (el gateway las manda por base en `estado_inicial`)
+          for (const a of b.alarmas || []) {
+            const msg = { tipo: 'alarma', base: b.base, activa: true, t: a.t || m.t, codigo: a.codigo, severidad: a.severidad, variable: a.variable, mensaje: a.mensaje };
+            alarmasActivas.set(`${b.base}|${a.codigo}|${a.variable || ''}`, msg); base(b.base).alarmas[a.codigo] = msg;
+          }
         }
         break;
       case 'muestras': {

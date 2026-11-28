@@ -93,6 +93,20 @@ ok(A.filter((m) => m.tipo === 'muestras').every((m) => Object.values(m.valores).
   ok(b.B07.ciclo === 'C-2026-11-28-B07' && b.B07.fase === 'saturacion' && b.B07.receta.Tsat === 680 && b.B07.carga.length === 1, 'store: estado_inicial con ciclo como objeto (gateway) rellena id, fase, receta y carga');
   ok(b.B08.ciclo === null && b.B08.fase === null && b.B09.ciclo === 'C-2026-11-28-B09' && b.B09.fase === 'calentamiento' && b.B09.carga.length === 1, 'store: sin ciclo queda vacío y el formato plano de la demo sigue funcionando');
 }
+// store: alarmas activas que llegan en el estado_inicial del gateway (antes se descartaban)
+{
+  const st = crearStore({ hzUI: 1000 });
+  st.alRecibir({ tipo: 'estado_inicial', t: '2026-11-28T09:00:00Z', bases: [
+    { base: 'B07', horno: 'h2', ciclo: null, valores: {}, alarmas: [{ codigo: 'SENSOR_CONGELADO', severidad: 'alta', variable: 'T_gas_pv', mensaje: 'Sin cambio en 15 s', t: '2026-11-28T08:59:00Z' }, { codigo: 'SENSOR_CONGELADO', severidad: 'alta', variable: 'T_campana_int', mensaje: 'Sin cambio en 15 s' }] },
+    { base: 'B08', horno: 'hnx', ciclo: null, valores: {} },
+  ] });
+  await new Promise((r) => setTimeout(r, 20));
+  const f = st.foto();
+  ok(f.alarmasActivas.length === 2 && f.alarmasActivas.every((a) => a.base === 'B07' && a.activa) && !!f.bases.B07.alarmas.SENSOR_CONGELADO && Object.keys(f.bases.B08.alarmas).length === 0, 'store: estado_inicial carga las alarmas activas por base');
+  st.alRecibir({ tipo: 'alarma', base: 'B07', t: '2026-11-28T09:00:10Z', codigo: 'SENSOR_CONGELADO', severidad: 'alta', variable: 'T_gas_pv', activa: false, mensaje: 'normal' });
+  await new Promise((r) => setTimeout(r, 20));
+  ok(st.foto().alarmasActivas.length === 1, 'store: una alarma cargada al conectar se normaliza con el mensaje `alarma` correspondiente');
+}
 // repetición CSV
 {
   const f = parsearCSV('t_iso,base,variable,valor,calidad\n2026-11-01T08:00:00Z,B07,T_gas_pv,412.5,good\n2026-11-01T08:00:00Z,B07,T_gas_sp,420,good\n2026-11-01T08:00:05Z,B07,T_gas_pv,413,uncertain\nbasura');
