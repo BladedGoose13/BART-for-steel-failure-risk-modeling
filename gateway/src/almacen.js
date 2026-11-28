@@ -1,6 +1,7 @@
 // Almacén de historial EN MEMORIA (anillo por base+variable). Interfaz estable para que la parte 3
-// lo reemplace por TimescaleDB u otro sin tocar el resto: guardar(lectura) / consultar({ base, desde, hasta, variable }).
-// Las fechas (desde/hasta) pueden ser ms epoch o texto ISO.
+// lo reemplace por TimescaleDB u otro sin tocar el resto: guardar(lectura) / consultar({ base, desde, hasta, variable, limite }).
+// Las fechas (desde/hasta) pueden ser ms epoch o texto ISO. Devuelve { base, variable, t (ms), valor, calidad }.
+// guardar() es síncrono en ambos almacenes (TimescaleDB solo encola y escribe por lotes).
 
 const aMs = (x) => (x === undefined || x === null || x === '' ? undefined : typeof x === 'number' ? x : Date.parse(x));
 
@@ -14,14 +15,15 @@ export function crearAlmacenMemoria({ maxPorSerie = 20000 } = {}) {
       s.push({ t: l.t, valor: l.valor, calidad: l.calidad });
       if (s.length > maxPorSerie) s.splice(0, s.length - maxPorSerie);
     },
-    consultar({ base, desde, hasta, variable } = {}) {
+    consultar({ base, desde, hasta, variable, limite } = {}) {
       const d = aMs(desde) ?? -Infinity, h = aMs(hasta) ?? Infinity, salida = [];
       for (const [clave, s] of series) {
         const [b, v] = clave.split('|');
         if ((base && b !== base) || (variable && v !== variable)) continue;
         for (const x of s) if (x.t >= d && x.t <= h) salida.push({ base: b, variable: v, ...x });
       }
-      return salida.sort((a, b) => a.t - b.t);
+      salida.sort((a, b) => a.t - b.t);
+      return limite ? salida.slice(-limite) : salida;   // limite: los `limite` puntos más recientes, en orden cronológico
     },
   };
 }
