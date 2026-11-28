@@ -14,3 +14,8 @@ Una entrada por tarea: fecha y hora, tarea del backlog, qué cambió, decisiones
 - Problemas conocidos: ver `docs/06_backlog.md`.
 
 <!-- La sesión de la noche escribe debajo de esta línea -->
+
+## 2026-11-28 — P0.1 Arrastrar del patio a la pila
+- No había bug en `Pila`: la ficha del patio quedaba fuera de pantalla (riel con scroll) y el ratón de Playwright no la alcanzaba. Se corrigió la prueba (`scrollIntoViewIfNeeded`). El problema de fondo se resuelve con P0.2 (cero scroll).
+- Touch no probado en dispositivo real (usa pointer events y `touch-action: none`). QA: cumple.
+- Entorno: Node 22 instalado en `~/.local/node` (hay que agregarlo al PATH).
