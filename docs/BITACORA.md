@@ -254,3 +254,107 @@ Una entrada por tarea: fecha y hora, tarea del backlog, qué cambió, decisiones
   - Los íconos de vista se toman del mapa `ICONOS` de `src/lateral.jsx`; una vista nueva sin ícono rompe el render del menú (documentado en la guía).
 - **Pruebas:** no se volvieron a correr en esta sesión porque no cambió código; las de la última corrida (`npm test` y `npm run test:e2e`) son las que aparecen en las entradas anteriores.
 - **Pendiente:** las ideas I.1 a I.7 y los pendientes Q.1 a Q.3 del backlog; el modo En vivo → 3D sigue con las limitaciones de la entrada anterior (campo 3D con la receta planeada, sin PV medido como condición del motor).
+
+---
+
+## Planta virtual — parte 1 (`tools/planta-virtual/`)
+
+- **Qué se hizo** (rama `planta-virtual`): proceso Node (`node tools/planta-virtual/index.js`) con 24 bases simuladas que publica
+  por **OPC UA** (`opc.tcp://localhost:4840`, `ns=2;s=Recocido.Bxx.*`, solo lectura, StatusCode por calidad) y **MQTT Sparkplug B**
+  (aedes, grupo `Recocido`, nodos `Nave1` y `Perfilador1`: NBIRTH/DBIRTH con alias, DDATA 1 s con calidad, DDEATH, NDEATH como
+  Last Will y al cerrar). Perfilador de 3 termopares de prueba (motor r–z incremental), fallas por bandera y stdin,
+  `config/puertos.json`, `config/tags.planta-virtual.json` (generado), README y 24 pruebas con `node --test`.
+- **Verificación de integración sin tocar `gateway/src`:** con `GATEWAY_FUENTE=opcua` y `=mqtt` más `GATEWAY_TAGS=../config/tags.planta-virtual.json`
+  el gateway conecta y recibe lecturas de todas las variables mapeadas. Proceso estable ~6 min seguidos (RSS ≈ 180 MB), cierre limpio con SIGTERM.
+- **Decisiones y supuestos (todos EJEMPLO):**
+  - Se reutiliza `ConectorSimulado` (con sus fallas aleatorias apagadas) y se leen sus `_bases` internas; la planta agrega las variables
+    que el conector no genera (quemadores, T de la cámara de calentamiento, corriente del ventilador, presión, flujos, O₂, agua) con fórmulas
+    ilustrativas, y sus propias fallas (limpiables).
+  - Cada variable va por un solo protocolo (control/proceso por OPC UA; atmósfera, estados, T_carga y metadatos por MQTT).
+  - DDATA lleva nombre y alias (el conector MQTT del gateway no pide rebirth); se repiten NBIRTH/DBIRTH cada 30 s para quien llegue tarde.
+  - El broker solo deja publicar a sus clientes internos (id aleatorio por arranque) y NCMD de rebirth.
+  - `termopar_congelado` conserva calidad Good a propósito; `termopar_abierto` va a 1370 °C con `BadSensorFailure`.
+  - La PKI de OPC UA se guarda en el directorio temporal del sistema (seguridad `None` no la usa).
+- **Limitaciones:** simulación, sin TLS ni credenciales (escucha en 127.0.0.1 por defecto); `mqttTls` de `config/puertos.json` no se usa;
+  los eventos de ciclo van por MQTT y el conector MQTT del gateway aún no los traduce; faltan `valoresEstables` en el gateway para
+  `quemadores_pct`, `vent_A`, flujos y `enfriamiento_agua` (falsos `SENSOR_CONGELADO` con 0 exacto). Eso es de la parte 2.
+
+## Planta virtual — parte 2 (gateway)
+
+- **Qué se hizo** (rama `planta-virtual`, `gateway/`):
+  - **Fuente `planta`** (`src/conectores/planta.js`, predeterminada de `npm start`): conector compuesto que abre `ConectorOpcUa` y
+    `ConectorMqtt` con `config/tags.planta-virtual.json` y mezcla su flujo (17 variables). Si una fuente cae o nunca conecta, sus
+    variables salen `bad` y la otra sigue. Endpoints: variables de entorno > configuración explícita > `config/puertos.json` > tags.
+    Nuevo hook `alEstadoBase` del conector (contexto sin evento) y `GET /salud` con el estado de cada fuente.
+  - **Ciclo por MQTT** (`mqtt.js`): `Ciclo/Id|Receta|Carga|Evento` -> eventos `ciclo` del contrato y `ciclo` del `estado_inicial` con el
+    formato exacto del simulado. El DBIRTH `reconstruido` solo fija fase/horno. Un evento que llega antes que los metadatos de su ciclo
+    espera al DBIRTH (35 s máx.). No hizo falta tocar el generador de tags: `Ciclo/*` se trata por convención en el conector.
+  - **Reglas:** `valoresEstables` ahora exime `quemadores_pct`, `vent_A`, `flujo_H2`, `flujo_N2` y `enfriamiento_agua` en 0 (las booleanas y la consigna ya
+    estaban exentas). Periodo esperado por variable (`T_carga` 5 s) y por origen (`ingesta` 5 s).
+  - **`POST /ingesta`** (`src/ingesta.js`, puerto 8788) con validación estricta, 16 KB, 202/400/401/405/413/415, token opcional
+    `GATEWAY_INGESTA_TOKEN`; origen `ingesta` en el almacén en memoria (`o` en `/historial`). Ejemplo ESP32 en `gateway/ejemplos/esp32_termopar/`.
+  - **Gemelo** (`src/gemelo.js`): motor r–z con la T medida + `evaluar()` de `src/model.js`; mensajes `estimacion` cada 5 s con `p`, `p10`, `p90`
+    numéricos (más `degradada`, `motivo`, `fuente_T`, y `T_carga`/`dif_T_carga` del perfilador).
+  - **Puertos:** WebSocket 8787 y HTTP (ingesta + historial) 8788 en servidores separados; todo sale de `config/puertos.json`
+    (`GATEWAY_PORT` y `GATEWAY_INGESTA_PORT` con prioridad). Docker y compose publican los dos.
+  - **App (mínimo):** `src/datos/store.js` acepta `ciclo` como objeto en `estado_inicial` (así lo manda el gateway y lo dice `docs/02`); con
+    eso Fase/Ciclo ya no quedan vacíos. Prueba en `test/datos.mjs`; `dist/index.html` reconstruido.
+- **Hallazgos / decisiones (todos EJEMPLO):**
+  - **Falsos `SENSOR_CONGELADO` por latencia:** OPC UA solo reporta cambios y llega con ~2.7 s de retraso; con el periodo de 2 s (6 s de límite) un valor de
+    dos decimales que se repetía una vez parpadeaba cada pocos segundos. La fuente `planta` usa 5 s (límite 15 s). Detectar `termopar_congelado` tarda ~15 s.
+  - **QA «Sensores caídos: 20»:** no era un bug de «lo no mapeado». `tabla.js` cuenta como caído lo que tiene calidad `bad`, una alarma `SENSOR_*` o un dato
+    «viejo» (sin muestra nueva en 3 periodos). Causas reales: (1) OPC UA no reenvía valores sin cambio (consignas, ceros), así que la app los veía viejos ->
+    el gateway ahora reenvía los valores sin cambio cada 5 s (`GATEWAY_REFRESCO_MS`), con su calidad vigente; (2) `T_carga` quedaba `bad` en las 24 bases si el
+    gateway arrancaba antes que el broker -> ya no se marca `bad` (solo existe en la base perfilada). No se cambió `tabla.js`. Con la planta real (50 s) quedó en 2
+    (una falla inyectada y un nodo de ingesta que dejó de enviar). Sigue pendiente: un perfilador que se va de una base deja su `T_carga` en `bad` (DDEATH).
+  - **`p` fuera de `[p10, p90]`:** `p` es la media del posterior (igual que `evaluar()` en la app) y puede salir de los percentiles cuando el posterior es muy sesgado; se
+    respetó el modelo de la app y se documentó (no se recorta).
+  - **Velocidad de la planta:** el gateway no puede saber que la planta virtual corre a x60; el gemelo necesita `GATEWAY_PLANTA_VELOCIDAD` (60 por defecto, 1 con planta real).
+  - **Arranque en caliente:** el gateway que llega con un ciclo en curso no tiene la historia; reconstruye con la curva planeada y supone que la saturación acaba de empezar
+    (dosis subestimada, riesgo sobrestimado) y lo marca `degradada`. El ciclo de una base se conoce cuando llega su DBIRTH (cada 30 s en la planta virtual) porque el
+    conector no puede pedir *rebirth*.
+  - **Diámetro del ojo:** no viaja en `Ciclo/Carga`; se toma del patio de ejemplo si coincide el rollo, si no 508 mm.
+  - `fase` se agregó (aditivo) al mensaje `ciclo`; `plan` no existe en el gateway, así que la ETA «tarde» de la app no aplica con él.
+- **Verificación extremo a extremo** (planta virtual y gateway como procesos aparte, puertos por defecto): `estado_inicial` con las 24 bases con ciclo y 17
+  variables; `muestras` de las 17 variables (OPC UA + MQTT); eventos `ciclo`; `estimacion` con `p/p10/p90` numéricos; alarmas `SENSOR_CONGELADO` (`termopar_congelado`),
+  `VENTILADOR_DETENIDO` y `ATMOSFERA` (`punto_rocio_alto`) por stdin de la planta; `POST /ingesta` visible en el WebSocket y en `GET :8788/historial`.
+- **Limitaciones:** el gemelo no asimila `T_carga` (solo contrasta); sin TLS ni límite de frecuencia en la ingesta; el ejemplo ESP32 no se compiló ni probó en hardware;
+  `Dockerfile`/compose actualizados sin construir la imagen.
+
+## Planta virtual — parte 3 (lanzador, conexiones y documentación)
+
+- **Qué se hizo**
+  - `npm run planta` (`tools/planta.mjs`): arranca la planta virtual y, cuando OPC UA (4840) y MQTT (1883) aceptan conexiones (máximo 30 s),
+    el gateway con la fuente `planta` y `GATEWAY_PLANTA_VELOCIDAD` igual a `--velocidad` (60 por defecto). Prefija `[planta]` y `[gateway]`,
+    reenvía lo que sigue a `--` a la planta y su entrada estándar (comandos `falla`, `listar`, `salir`). SIGINT/SIGTERM o la muerte de uno
+    cierran el otro (SIGTERM, SIGKILL a los 5 s); código de salida 1 si fue un error. Si falta `node_modules` o un puerto de
+    `config/puertos.json` está ocupado, avisa cuál y termina sin tocar procesos ajenos.
+  - Scripts `planta:instalar` (`npm install --prefix gateway && npm install --prefix tools/planta-virtual`) y `test:planta`.
+    `node --test` con directorios no funciona en Node 22.12 (intenta ejecutar el directorio como archivo y se cuelga), así que
+    `test:planta` entra a cada carpeta.
+  - `tools/planta.test.mjs`: 4 pruebas `node:test` de las funciones puras (banderas, variables del gateway, URLs de la tabla).
+  - `docs/10_conexiones.md`: tabla de puertos, arquitectura de referencia (propuesta, no datos de Ternium), variables canónicas por protocolo
+    en la planta virtual, variables para OPC UA / MQTT Sparkplug / PI Web API, ejemplo del ESP32, pasos de WSL y Windows, referencias.
+  - `README.md` (sección «Datos en vivo») y `docs/02_arquitectura.md` enlazan a la guía.
+- **Verificación manual** (procesos reales, puertos por defecto):
+  - `npm run planta` arranca; el WebSocket 8787 envía `estado_inicial` con 24 bases.
+  - Ctrl+C (SIGINT al grupo de procesos): ambos cierran, código 0, puertos 4840, 1883, 8787 y 8788 libres.
+  - Puerto 1883 ocupado por un proceso ajeno: avisa «El puerto 1883 (MQTT…) ya está en uso» y sale con código 1 sin matar nada (el servidor ajeno de la prueba siguió hasta que lo cerré yo).
+  - `npm run planta -- --velocidad 600 --falla B07:h2_bajo`: las banderas llegan a la planta y el gateway informa planta a x600; un `falla`
+    y un `listar` escritos por stdin llegan a la planta; `salir` cierra ambos con código 0.
+  - SIGKILL a la planta: el gateway se cierra y el lanzador sale con código 1.
+- **Pruebas:** `gateway` 89/89, `tools/planta-virtual` 24/24, `tools/planta.test.mjs` 4/4.
+- **Supuestos y decisiones (todo EJEMPLO):**
+  - El lanzador lee las banderas `--velocidad`, `--host`, `--puerto-opcua` y `--puerto-mqtt` y las alinea con el gateway; las variables que ya
+    definas (`GATEWAY_OPCUA_ENDPOINT`, `GATEWAY_MQTT_URL`, `GATEWAY_PLANTA_HOST`) tienen prioridad.
+  - Antes de arrancar comprueba los puertos en 127.0.0.1 y en el host de la planta; no cambia ningún otro puerto.
+- **Limitaciones (no verificado):**
+  - No se probó el tiempo de espera de 30 s (la planta siempre estuvo lista) ni el mensaje de dependencias faltantes (no se borró `node_modules`).
+  - La mezcla de `--host 0.0.0.0` con el gateway se razonó, no se probó desde otra máquina.
+  - Los pasos de WSL/Windows en `docs/10_conexiones.md` están marcados como «hasta donde sabemos»; no se probaron.
+  - Las referencias: IBA devolvió 403 y la patente USPTO es un PDF escaneado sin texto; el PDF de Sparkplug redirige a la página del proyecto y no se siguió.
+    Solo se resumió el white paper de HiveMQ.
+  - El gateway imprime «velocidad x1» en su cabecera (es `GATEWAY_VELOCIDAD`, no la de la planta); es un detalle de texto, no de comportamiento.
+- **Resumen de las tres partes:** (1) planta virtual con OPC UA y MQTT Sparkplug B; (2) gateway con fuente `planta`, ciclo por MQTT, ingesta HTTP,
+  gemelo y puertos desde `config/puertos.json`; (3) lanzador `npm run planta` y documentación de conexiones.
+- **Hallazgo de QA corregido (0ca454a):** la app descartaba las alarmas activas que llegaban en `estado_inicial`; ahora se cargan al conectar.

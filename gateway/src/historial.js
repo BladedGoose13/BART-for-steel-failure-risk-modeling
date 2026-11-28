@@ -1,5 +1,5 @@
 // REST de historial (SOLO LECTURA): GET /historial?base=B07&desde=<ISO|ms>&hasta=<ISO|ms>&variable=T_gas_pv&limite=500
-// Respuesta: { base, variable?, puntos: [{ t, variable, v, q }] }  (t en ISO, puntos en orden cronológico).
+// Respuesta: { base, variable?, puntos: [{ t, variable, v, q, o? }] }   (o = origen, solo para lecturas de POST /ingesta)  (t en ISO, puntos en orden cronológico).
 // Se registra en el servidor con el hook `rutas` (ver servidor.js). Cualquier método distinto de GET responde 405.
 // CORS: solo si GATEWAY_CORS_ORIGEN tiene orígenes (lista separada por comas); sin la variable no se envía ninguna cabecera CORS.
 
@@ -82,7 +82,7 @@ export function crearRutaHistorial({ cors = '' } = {}) {
 
     const { base, variable, desde, hasta, limite } = v.parametros;
     const filas = await ctx.almacen.consultar({ base, variable, desde, hasta, limite });
-    const cuerpo = { base, ...(variable ? { variable } : {}), puntos: filas.map((f) => ({ t: iso(f.t), variable: f.variable, v: f.valor, q: f.calidad })) };
+    const cuerpo = { base, ...(variable ? { variable } : {}), puntos: filas.map((f) => ({ t: iso(f.t), variable: f.variable, v: f.valor, q: f.calidad, ...(f.origen ? { o: f.origen } : {}) })) };
     json(res, 200, cuerpo, cabecerasCors(origen));
     return true;
   };

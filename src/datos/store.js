@@ -20,7 +20,18 @@ export function crearStore({ hzUI = 2, maxSerie = MAX_SERIE } = {}) {
     switch (m.tipo) {
       case 'estado_inicial':
         bases = {}; alarmasActivas = new Map();
-        for (const b of m.bases) Object.assign(base(b.base), { horno: b.horno, nave: b.nave, ciclo: b.ciclo, valores: Object.fromEntries(Object.entries(b.valores || {}).map(([k, o]) => [k, { ...o, t: m.t }])), carga: b.carga || [], receta: b.receta || null, plan: b.plan || null, fase: b.fase || null });
+        for (const b of m.bases) {
+          // El gateway manda el ciclo como objeto { id, fase, receta, carga } (docs/02); la demo lo manda plano (ciclo = id)
+          const c = b.ciclo && typeof b.ciclo === 'object' ? b.ciclo : null;
+          Object.assign(base(b.base), { horno: b.horno, nave: b.nave, ciclo: c ? c.id : b.ciclo, valores: Object.fromEntries(Object.entries(b.valores || {}).map(([k, o]) => [k, { ...o, t: m.t }])), carga: b.carga || c?.carga || [], receta: b.receta || c?.receta || null, plan: b.plan || null, fase: b.fase || c?.fase || null });
+          // Alarmas que ya estaban activas al conectar (el gateway las manda por base en `estado_inicial`)
+          for (const a of b.alarmas || []) {
+            const msg = { tipo: 'alarma', base: b.base, activa: true, t: a.t || m.t, codigo: a.codigo, severidad: a.severidad, variable: a.variable, mensaje: a.mensaje };
+            alarmasActivas.set(`${b.base}|${a.codigo}|${a.variable || ''}`, msg); base(b.base).alarmas[a.codigo] = msg;
+            const texto = `${a.codigo} activa`;
+            if (!registro.some((r) => r.tipo === 'alarma' && r.base === b.base && r.texto === texto && r.t === msg.t && r.mensaje === a.mensaje)) registro.unshift({ t: msg.t, base: b.base, tipo: 'alarma', texto, severidad: a.severidad, mensaje: a.mensaje });
+          }
+        }
         break;
       case 'muestras': {
         const b = base(m.base);

@@ -1,0 +1,1773 @@
+{
+  "ejemplo": true,
+  "planta_virtual": true,
+  "_nota": "EJEMPLO. Planta virtual simulada (tools/planta-virtual): NO son tags de Ternium. Generado por tools/planta-virtual/generar_tags.mjs; no editar a mano. Solo lectura.",
+  "_campos": "opcua = nodeId (control y proceso) · mqtt = métrica Sparkplug '<dispositivo>/<métrica>' (atmósfera, estados, T_carga del perfilador, nodo Perfilador1). Cada variable va por UN protocolo; con GATEWAY_FUENTE=opcua solo llegan las de opcua, con mqtt solo las de mqtt.",
+  "fuente": "opcua",
+  "opcua": {
+    "endpoint": "opc.tcp://localhost:4840",
+    "intervaloMuestreoMs": 2000
+  },
+  "mqtt": {
+    "url": "mqtt://localhost:1883",
+    "grupo": "Recocido",
+    "nodo": [
+      "Nave1",
+      "Perfilador1"
+    ]
+  },
+  "bases": {
+    "B01": {
+      "horno": "h2",
+      "gas": "H2",
+      "nave": "Nave 1",
+      "variables": {
+        "T_gas_sp": {
+          "opcua": "ns=2;s=Recocido.B01.TC_Control.SP",
+          "unidad": "°C"
+        },
+        "T_gas_pv": {
+          "opcua": "ns=2;s=Recocido.B01.TC_Control.PV",
+          "unidad": "°C"
+        },
+        "T_campana_int": {
+          "opcua": "ns=2;s=Recocido.B01.TC_Campana.PV",
+          "unidad": "°C"
+        },
+        "T_calentamiento": {
+          "opcua": "ns=2;s=Recocido.B01.TC_Calentamiento.PV",
+          "unidad": "°C"
+        },
+        "quemadores_pct": {
+          "opcua": "ns=2;s=Recocido.B01.Quemadores.Potencia",
+          "unidad": "%"
+        },
+        "vent_rpm": {
+          "opcua": "ns=2;s=Recocido.B01.Ventilador.Velocidad",
+          "unidad": "rpm"
+        },
+        "vent_A": {
+          "opcua": "ns=2;s=Recocido.B01.Ventilador.Corriente",
+          "unidad": "A"
+        },
+        "presion_campana": {
+          "opcua": "ns=2;s=Recocido.B01.Campana.Presion",
+          "unidad": "mbar"
+        },
+        "H2_pct": {
+          "mqtt": "B01/Atmosfera/H2",
+          "unidad": "%"
+        },
+        "flujo_H2": {
+          "mqtt": "B01/Atmosfera/FlujoH2",
+          "unidad": "Nm³/h"
+        },
+        "flujo_N2": {
+          "mqtt": "B01/Atmosfera/FlujoN2",
+          "unidad": "Nm³/h"
+        },
+        "punto_rocio": {
+          "mqtt": "B01/Atmosfera/PuntoRocio",
+          "unidad": "°C"
+        },
+        "O2_ppm": {
+          "mqtt": "B01/Atmosfera/O2",
+          "unidad": "ppm"
+        },
+        "campana_calentamiento": {
+          "mqtt": "B01/Estados/CampanaCalentamiento"
+        },
+        "campana_enfriamiento": {
+          "mqtt": "B01/Estados/CampanaEnfriamiento"
+        },
+        "enfriamiento_agua": {
+          "mqtt": "B01/Estados/EnfriamientoAgua",
+          "unidad": "m³/h"
+        },
+        "T_carga": {
+          "mqtt": "B01/TC_Carga/PuntoFrio",
+          "unidad": "°C"
+        }
+      }
+    },
+    "B02": {
+      "horno": "hnxAlta",
+      "gas": "HNx",
+      "nave": "Nave 2",
+      "variables": {
+        "T_gas_sp": {
+          "opcua": "ns=2;s=Recocido.B02.TC_Control.SP",
+          "unidad": "°C"
+        },
+        "T_gas_pv": {
+          "opcua": "ns=2;s=Recocido.B02.TC_Control.PV",
+          "unidad": "°C"
+        },
+        "T_campana_int": {
+          "opcua": "ns=2;s=Recocido.B02.TC_Campana.PV",
+          "unidad": "°C"
+        },
+        "T_calentamiento": {
+          "opcua": "ns=2;s=Recocido.B02.TC_Calentamiento.PV",
+          "unidad": "°C"
+        },
+        "quemadores_pct": {
+          "opcua": "ns=2;s=Recocido.B02.Quemadores.Potencia",
+          "unidad": "%"
+        },
+        "vent_rpm": {
+          "opcua": "ns=2;s=Recocido.B02.Ventilador.Velocidad",
+          "unidad": "rpm"
+        },
+        "vent_A": {
+          "opcua": "ns=2;s=Recocido.B02.Ventilador.Corriente",
+          "unidad": "A"
+        },
+        "presion_campana": {
+          "opcua": "ns=2;s=Recocido.B02.Campana.Presion",
+          "unidad": "mbar"
+        },
+        "H2_pct": {
+          "mqtt": "B02/Atmosfera/H2",
+          "unidad": "%"
+        },
+        "flujo_H2": {
+          "mqtt": "B02/Atmosfera/FlujoH2",
+          "unidad": "Nm³/h"
+        },
+        "flujo_N2": {
+          "mqtt": "B02/Atmosfera/FlujoN2",
+          "unidad": "Nm³/h"
+        },
+        "punto_rocio": {
+          "mqtt": "B02/Atmosfera/PuntoRocio",
+          "unidad": "°C"
+        },
+        "O2_ppm": {
+          "mqtt": "B02/Atmosfera/O2",
+          "unidad": "ppm"
+        },
+        "campana_calentamiento": {
+          "mqtt": "B02/Estados/CampanaCalentamiento"
+        },
+        "campana_enfriamiento": {
+          "mqtt": "B02/Estados/CampanaEnfriamiento"
+        },
+        "enfriamiento_agua": {
+          "mqtt": "B02/Estados/EnfriamientoAgua",
+          "unidad": "m³/h"
+        },
+        "T_carga": {
+          "mqtt": "B02/TC_Carga/PuntoFrio",
+          "unidad": "°C"
+        }
+      }
+    },
+    "B03": {
+      "horno": "hnx",
+      "gas": "HNx",
+      "nave": "Nave 3",
+      "variables": {
+        "T_gas_sp": {
+          "opcua": "ns=2;s=Recocido.B03.TC_Control.SP",
+          "unidad": "°C"
+        },
+        "T_gas_pv": {
+          "opcua": "ns=2;s=Recocido.B03.TC_Control.PV",
+          "unidad": "°C"
+        },
+        "T_campana_int": {
+          "opcua": "ns=2;s=Recocido.B03.TC_Campana.PV",
+          "unidad": "°C"
+        },
+        "T_calentamiento": {
+          "opcua": "ns=2;s=Recocido.B03.TC_Calentamiento.PV",
+          "unidad": "°C"
+        },
+        "quemadores_pct": {
+          "opcua": "ns=2;s=Recocido.B03.Quemadores.Potencia",
+          "unidad": "%"
+        },
+        "vent_rpm": {
+          "opcua": "ns=2;s=Recocido.B03.Ventilador.Velocidad",
+          "unidad": "rpm"
+        },
+        "vent_A": {
+          "opcua": "ns=2;s=Recocido.B03.Ventilador.Corriente",
+          "unidad": "A"
+        },
+        "presion_campana": {
+          "opcua": "ns=2;s=Recocido.B03.Campana.Presion",
+          "unidad": "mbar"
+        },
+        "H2_pct": {
+          "mqtt": "B03/Atmosfera/H2",
+          "unidad": "%"
+        },
+        "flujo_H2": {
+          "mqtt": "B03/Atmosfera/FlujoH2",
+          "unidad": "Nm³/h"
+        },
+        "flujo_N2": {
+          "mqtt": "B03/Atmosfera/FlujoN2",
+          "unidad": "Nm³/h"
+        },
+        "punto_rocio": {
+          "mqtt": "B03/Atmosfera/PuntoRocio",
+          "unidad": "°C"
+        },
+        "O2_ppm": {
+          "mqtt": "B03/Atmosfera/O2",
+          "unidad": "ppm"
+        },
+        "campana_calentamiento": {
+          "mqtt": "B03/Estados/CampanaCalentamiento"
+        },
+        "campana_enfriamiento": {
+          "mqtt": "B03/Estados/CampanaEnfriamiento"
+        },
+        "enfriamiento_agua": {
+          "mqtt": "B03/Estados/EnfriamientoAgua",
+          "unidad": "m³/h"
+        },
+        "T_carga": {
+          "mqtt": "B03/TC_Carga/PuntoFrio",
+          "unidad": "°C"
+        }
+      }
+    },
+    "B04": {
+      "horno": "h2",
+      "gas": "H2",
+      "nave": "Nave 1",
+      "variables": {
+        "T_gas_sp": {
+          "opcua": "ns=2;s=Recocido.B04.TC_Control.SP",
+          "unidad": "°C"
+        },
+        "T_gas_pv": {
+          "opcua": "ns=2;s=Recocido.B04.TC_Control.PV",
+          "unidad": "°C"
+        },
+        "T_campana_int": {
+          "opcua": "ns=2;s=Recocido.B04.TC_Campana.PV",
+          "unidad": "°C"
+        },
+        "T_calentamiento": {
+          "opcua": "ns=2;s=Recocido.B04.TC_Calentamiento.PV",
+          "unidad": "°C"
+        },
+        "quemadores_pct": {
+          "opcua": "ns=2;s=Recocido.B04.Quemadores.Potencia",
+          "unidad": "%"
+        },
+        "vent_rpm": {
+          "opcua": "ns=2;s=Recocido.B04.Ventilador.Velocidad",
+          "unidad": "rpm"
+        },
+        "vent_A": {
+          "opcua": "ns=2;s=Recocido.B04.Ventilador.Corriente",
+          "unidad": "A"
+        },
+        "presion_campana": {
+          "opcua": "ns=2;s=Recocido.B04.Campana.Presion",
+          "unidad": "mbar"
+        },
+        "H2_pct": {
+          "mqtt": "B04/Atmosfera/H2",
+          "unidad": "%"
+        },
+        "flujo_H2": {
+          "mqtt": "B04/Atmosfera/FlujoH2",
+          "unidad": "Nm³/h"
+        },
+        "flujo_N2": {
+          "mqtt": "B04/Atmosfera/FlujoN2",
+          "unidad": "Nm³/h"
+        },
+        "punto_rocio": {
+          "mqtt": "B04/Atmosfera/PuntoRocio",
+          "unidad": "°C"
+        },
+        "O2_ppm": {
+          "mqtt": "B04/Atmosfera/O2",
+          "unidad": "ppm"
+        },
+        "campana_calentamiento": {
+          "mqtt": "B04/Estados/CampanaCalentamiento"
+        },
+        "campana_enfriamiento": {
+          "mqtt": "B04/Estados/CampanaEnfriamiento"
+        },
+        "enfriamiento_agua": {
+          "mqtt": "B04/Estados/EnfriamientoAgua",
+          "unidad": "m³/h"
+        },
+        "T_carga": {
+          "mqtt": "B04/TC_Carga/PuntoFrio",
+          "unidad": "°C"
+        }
+      }
+    },
+    "B05": {
+      "horno": "hnxAlta",
+      "gas": "HNx",
+      "nave": "Nave 2",
+      "variables": {
+        "T_gas_sp": {
+          "opcua": "ns=2;s=Recocido.B05.TC_Control.SP",
+          "unidad": "°C"
+        },
+        "T_gas_pv": {
+          "opcua": "ns=2;s=Recocido.B05.TC_Control.PV",
+          "unidad": "°C"
+        },
+        "T_campana_int": {
+          "opcua": "ns=2;s=Recocido.B05.TC_Campana.PV",
+          "unidad": "°C"
+        },
+        "T_calentamiento": {
+          "opcua": "ns=2;s=Recocido.B05.TC_Calentamiento.PV",
+          "unidad": "°C"
+        },
+        "quemadores_pct": {
+          "opcua": "ns=2;s=Recocido.B05.Quemadores.Potencia",
+          "unidad": "%"
+        },
+        "vent_rpm": {
+          "opcua": "ns=2;s=Recocido.B05.Ventilador.Velocidad",
+          "unidad": "rpm"
+        },
+        "vent_A": {
+          "opcua": "ns=2;s=Recocido.B05.Ventilador.Corriente",
+          "unidad": "A"
+        },
+        "presion_campana": {
+          "opcua": "ns=2;s=Recocido.B05.Campana.Presion",
+          "unidad": "mbar"
+        },
+        "H2_pct": {
+          "mqtt": "B05/Atmosfera/H2",
+          "unidad": "%"
+        },
+        "flujo_H2": {
+          "mqtt": "B05/Atmosfera/FlujoH2",
+          "unidad": "Nm³/h"
+        },
+        "flujo_N2": {
+          "mqtt": "B05/Atmosfera/FlujoN2",
+          "unidad": "Nm³/h"
+        },
+        "punto_rocio": {
+          "mqtt": "B05/Atmosfera/PuntoRocio",
+          "unidad": "°C"
+        },
+        "O2_ppm": {
+          "mqtt": "B05/Atmosfera/O2",
+          "unidad": "ppm"
+        },
+        "campana_calentamiento": {
+          "mqtt": "B05/Estados/CampanaCalentamiento"
+        },
+        "campana_enfriamiento": {
+          "mqtt": "B05/Estados/CampanaEnfriamiento"
+        },
+        "enfriamiento_agua": {
+          "mqtt": "B05/Estados/EnfriamientoAgua",
+          "unidad": "m³/h"
+        },
+        "T_carga": {
+          "mqtt": "B05/TC_Carga/PuntoFrio",
+          "unidad": "°C"
+        }
+      }
+    },
+    "B06": {
+      "horno": "hnx",
+      "gas": "HNx",
+      "nave": "Nave 3",
+      "variables": {
+        "T_gas_sp": {
+          "opcua": "ns=2;s=Recocido.B06.TC_Control.SP",
+          "unidad": "°C"
+        },
+        "T_gas_pv": {
+          "opcua": "ns=2;s=Recocido.B06.TC_Control.PV",
+          "unidad": "°C"
+        },
+        "T_campana_int": {
+          "opcua": "ns=2;s=Recocido.B06.TC_Campana.PV",
+          "unidad": "°C"
+        },
+        "T_calentamiento": {
+          "opcua": "ns=2;s=Recocido.B06.TC_Calentamiento.PV",
+          "unidad": "°C"
+        },
+        "quemadores_pct": {
+          "opcua": "ns=2;s=Recocido.B06.Quemadores.Potencia",
+          "unidad": "%"
+        },
+        "vent_rpm": {
+          "opcua": "ns=2;s=Recocido.B06.Ventilador.Velocidad",
+          "unidad": "rpm"
+        },
+        "vent_A": {
+          "opcua": "ns=2;s=Recocido.B06.Ventilador.Corriente",
+          "unidad": "A"
+        },
+        "presion_campana": {
+          "opcua": "ns=2;s=Recocido.B06.Campana.Presion",
+          "unidad": "mbar"
+        },
+        "H2_pct": {
+          "mqtt": "B06/Atmosfera/H2",
+          "unidad": "%"
+        },
+        "flujo_H2": {
+          "mqtt": "B06/Atmosfera/FlujoH2",
+          "unidad": "Nm³/h"
+        },
+        "flujo_N2": {
+          "mqtt": "B06/Atmosfera/FlujoN2",
+          "unidad": "Nm³/h"
+        },
+        "punto_rocio": {
+          "mqtt": "B06/Atmosfera/PuntoRocio",
+          "unidad": "°C"
+        },
+        "O2_ppm": {
+          "mqtt": "B06/Atmosfera/O2",
+          "unidad": "ppm"
+        },
+        "campana_calentamiento": {
+          "mqtt": "B06/Estados/CampanaCalentamiento"
+        },
+        "campana_enfriamiento": {
+          "mqtt": "B06/Estados/CampanaEnfriamiento"
+        },
+        "enfriamiento_agua": {
+          "mqtt": "B06/Estados/EnfriamientoAgua",
+          "unidad": "m³/h"
+        },
+        "T_carga": {
+          "mqtt": "B06/TC_Carga/PuntoFrio",
+          "unidad": "°C"
+        }
+      }
+    },
+    "B07": {
+      "horno": "h2",
+      "gas": "H2",
+      "nave": "Nave 1",
+      "variables": {
+        "T_gas_sp": {
+          "opcua": "ns=2;s=Recocido.B07.TC_Control.SP",
+          "unidad": "°C"
+        },
+        "T_gas_pv": {
+          "opcua": "ns=2;s=Recocido.B07.TC_Control.PV",
+          "unidad": "°C"
+        },
+        "T_campana_int": {
+          "opcua": "ns=2;s=Recocido.B07.TC_Campana.PV",
+          "unidad": "°C"
+        },
+        "T_calentamiento": {
+          "opcua": "ns=2;s=Recocido.B07.TC_Calentamiento.PV",
+          "unidad": "°C"
+        },
+        "quemadores_pct": {
+          "opcua": "ns=2;s=Recocido.B07.Quemadores.Potencia",
+          "unidad": "%"
+        },
+        "vent_rpm": {
+          "opcua": "ns=2;s=Recocido.B07.Ventilador.Velocidad",
+          "unidad": "rpm"
+        },
+        "vent_A": {
+          "opcua": "ns=2;s=Recocido.B07.Ventilador.Corriente",
+          "unidad": "A"
+        },
+        "presion_campana": {
+          "opcua": "ns=2;s=Recocido.B07.Campana.Presion",
+          "unidad": "mbar"
+        },
+        "H2_pct": {
+          "mqtt": "B07/Atmosfera/H2",
+          "unidad": "%"
+        },
+        "flujo_H2": {
+          "mqtt": "B07/Atmosfera/FlujoH2",
+          "unidad": "Nm³/h"
+        },
+        "flujo_N2": {
+          "mqtt": "B07/Atmosfera/FlujoN2",
+          "unidad": "Nm³/h"
+        },
+        "punto_rocio": {
+          "mqtt": "B07/Atmosfera/PuntoRocio",
+          "unidad": "°C"
+        },
+        "O2_ppm": {
+          "mqtt": "B07/Atmosfera/O2",
+          "unidad": "ppm"
+        },
+        "campana_calentamiento": {
+          "mqtt": "B07/Estados/CampanaCalentamiento"
+        },
+        "campana_enfriamiento": {
+          "mqtt": "B07/Estados/CampanaEnfriamiento"
+        },
+        "enfriamiento_agua": {
+          "mqtt": "B07/Estados/EnfriamientoAgua",
+          "unidad": "m³/h"
+        },
+        "T_carga": {
+          "mqtt": "B07/TC_Carga/PuntoFrio",
+          "unidad": "°C"
+        }
+      }
+    },
+    "B08": {
+      "horno": "hnxAlta",
+      "gas": "HNx",
+      "nave": "Nave 2",
+      "variables": {
+        "T_gas_sp": {
+          "opcua": "ns=2;s=Recocido.B08.TC_Control.SP",
+          "unidad": "°C"
+        },
+        "T_gas_pv": {
+          "opcua": "ns=2;s=Recocido.B08.TC_Control.PV",
+          "unidad": "°C"
+        },
+        "T_campana_int": {
+          "opcua": "ns=2;s=Recocido.B08.TC_Campana.PV",
+          "unidad": "°C"
+        },
+        "T_calentamiento": {
+          "opcua": "ns=2;s=Recocido.B08.TC_Calentamiento.PV",
+          "unidad": "°C"
+        },
+        "quemadores_pct": {
+          "opcua": "ns=2;s=Recocido.B08.Quemadores.Potencia",
+          "unidad": "%"
+        },
+        "vent_rpm": {
+          "opcua": "ns=2;s=Recocido.B08.Ventilador.Velocidad",
+          "unidad": "rpm"
+        },
+        "vent_A": {
+          "opcua": "ns=2;s=Recocido.B08.Ventilador.Corriente",
+          "unidad": "A"
+        },
+        "presion_campana": {
+          "opcua": "ns=2;s=Recocido.B08.Campana.Presion",
+          "unidad": "mbar"
+        },
+        "H2_pct": {
+          "mqtt": "B08/Atmosfera/H2",
+          "unidad": "%"
+        },
+        "flujo_H2": {
+          "mqtt": "B08/Atmosfera/FlujoH2",
+          "unidad": "Nm³/h"
+        },
+        "flujo_N2": {
+          "mqtt": "B08/Atmosfera/FlujoN2",
+          "unidad": "Nm³/h"
+        },
+        "punto_rocio": {
+          "mqtt": "B08/Atmosfera/PuntoRocio",
+          "unidad": "°C"
+        },
+        "O2_ppm": {
+          "mqtt": "B08/Atmosfera/O2",
+          "unidad": "ppm"
+        },
+        "campana_calentamiento": {
+          "mqtt": "B08/Estados/CampanaCalentamiento"
+        },
+        "campana_enfriamiento": {
+          "mqtt": "B08/Estados/CampanaEnfriamiento"
+        },
+        "enfriamiento_agua": {
+          "mqtt": "B08/Estados/EnfriamientoAgua",
+          "unidad": "m³/h"
+        },
+        "T_carga": {
+          "mqtt": "B08/TC_Carga/PuntoFrio",
+          "unidad": "°C"
+        }
+      }
+    },
+    "B09": {
+      "horno": "hnx",
+      "gas": "HNx",
+      "nave": "Nave 3",
+      "variables": {
+        "T_gas_sp": {
+          "opcua": "ns=2;s=Recocido.B09.TC_Control.SP",
+          "unidad": "°C"
+        },
+        "T_gas_pv": {
+          "opcua": "ns=2;s=Recocido.B09.TC_Control.PV",
+          "unidad": "°C"
+        },
+        "T_campana_int": {
+          "opcua": "ns=2;s=Recocido.B09.TC_Campana.PV",
+          "unidad": "°C"
+        },
+        "T_calentamiento": {
+          "opcua": "ns=2;s=Recocido.B09.TC_Calentamiento.PV",
+          "unidad": "°C"
+        },
+        "quemadores_pct": {
+          "opcua": "ns=2;s=Recocido.B09.Quemadores.Potencia",
+          "unidad": "%"
+        },
+        "vent_rpm": {
+          "opcua": "ns=2;s=Recocido.B09.Ventilador.Velocidad",
+          "unidad": "rpm"
+        },
+        "vent_A": {
+          "opcua": "ns=2;s=Recocido.B09.Ventilador.Corriente",
+          "unidad": "A"
+        },
+        "presion_campana": {
+          "opcua": "ns=2;s=Recocido.B09.Campana.Presion",
+          "unidad": "mbar"
+        },
+        "H2_pct": {
+          "mqtt": "B09/Atmosfera/H2",
+          "unidad": "%"
+        },
+        "flujo_H2": {
+          "mqtt": "B09/Atmosfera/FlujoH2",
+          "unidad": "Nm³/h"
+        },
+        "flujo_N2": {
+          "mqtt": "B09/Atmosfera/FlujoN2",
+          "unidad": "Nm³/h"
+        },
+        "punto_rocio": {
+          "mqtt": "B09/Atmosfera/PuntoRocio",
+          "unidad": "°C"
+        },
+        "O2_ppm": {
+          "mqtt": "B09/Atmosfera/O2",
+          "unidad": "ppm"
+        },
+        "campana_calentamiento": {
+          "mqtt": "B09/Estados/CampanaCalentamiento"
+        },
+        "campana_enfriamiento": {
+          "mqtt": "B09/Estados/CampanaEnfriamiento"
+        },
+        "enfriamiento_agua": {
+          "mqtt": "B09/Estados/EnfriamientoAgua",
+          "unidad": "m³/h"
+        },
+        "T_carga": {
+          "mqtt": "B09/TC_Carga/PuntoFrio",
+          "unidad": "°C"
+        }
+      }
+    },
+    "B10": {
+      "horno": "h2",
+      "gas": "H2",
+      "nave": "Nave 1",
+      "variables": {
+        "T_gas_sp": {
+          "opcua": "ns=2;s=Recocido.B10.TC_Control.SP",
+          "unidad": "°C"
+        },
+        "T_gas_pv": {
+          "opcua": "ns=2;s=Recocido.B10.TC_Control.PV",
+          "unidad": "°C"
+        },
+        "T_campana_int": {
+          "opcua": "ns=2;s=Recocido.B10.TC_Campana.PV",
+          "unidad": "°C"
+        },
+        "T_calentamiento": {
+          "opcua": "ns=2;s=Recocido.B10.TC_Calentamiento.PV",
+          "unidad": "°C"
+        },
+        "quemadores_pct": {
+          "opcua": "ns=2;s=Recocido.B10.Quemadores.Potencia",
+          "unidad": "%"
+        },
+        "vent_rpm": {
+          "opcua": "ns=2;s=Recocido.B10.Ventilador.Velocidad",
+          "unidad": "rpm"
+        },
+        "vent_A": {
+          "opcua": "ns=2;s=Recocido.B10.Ventilador.Corriente",
+          "unidad": "A"
+        },
+        "presion_campana": {
+          "opcua": "ns=2;s=Recocido.B10.Campana.Presion",
+          "unidad": "mbar"
+        },
+        "H2_pct": {
+          "mqtt": "B10/Atmosfera/H2",
+          "unidad": "%"
+        },
+        "flujo_H2": {
+          "mqtt": "B10/Atmosfera/FlujoH2",
+          "unidad": "Nm³/h"
+        },
+        "flujo_N2": {
+          "mqtt": "B10/Atmosfera/FlujoN2",
+          "unidad": "Nm³/h"
+        },
+        "punto_rocio": {
+          "mqtt": "B10/Atmosfera/PuntoRocio",
+          "unidad": "°C"
+        },
+        "O2_ppm": {
+          "mqtt": "B10/Atmosfera/O2",
+          "unidad": "ppm"
+        },
+        "campana_calentamiento": {
+          "mqtt": "B10/Estados/CampanaCalentamiento"
+        },
+        "campana_enfriamiento": {
+          "mqtt": "B10/Estados/CampanaEnfriamiento"
+        },
+        "enfriamiento_agua": {
+          "mqtt": "B10/Estados/EnfriamientoAgua",
+          "unidad": "m³/h"
+        },
+        "T_carga": {
+          "mqtt": "B10/TC_Carga/PuntoFrio",
+          "unidad": "°C"
+        }
+      }
+    },
+    "B11": {
+      "horno": "hnxAlta",
+      "gas": "HNx",
+      "nave": "Nave 2",
+      "variables": {
+        "T_gas_sp": {
+          "opcua": "ns=2;s=Recocido.B11.TC_Control.SP",
+          "unidad": "°C"
+        },
+        "T_gas_pv": {
+          "opcua": "ns=2;s=Recocido.B11.TC_Control.PV",
+          "unidad": "°C"
+        },
+        "T_campana_int": {
+          "opcua": "ns=2;s=Recocido.B11.TC_Campana.PV",
+          "unidad": "°C"
+        },
+        "T_calentamiento": {
+          "opcua": "ns=2;s=Recocido.B11.TC_Calentamiento.PV",
+          "unidad": "°C"
+        },
+        "quemadores_pct": {
+          "opcua": "ns=2;s=Recocido.B11.Quemadores.Potencia",
+          "unidad": "%"
+        },
+        "vent_rpm": {
+          "opcua": "ns=2;s=Recocido.B11.Ventilador.Velocidad",
+          "unidad": "rpm"
+        },
+        "vent_A": {
+          "opcua": "ns=2;s=Recocido.B11.Ventilador.Corriente",
+          "unidad": "A"
+        },
+        "presion_campana": {
+          "opcua": "ns=2;s=Recocido.B11.Campana.Presion",
+          "unidad": "mbar"
+        },
+        "H2_pct": {
+          "mqtt": "B11/Atmosfera/H2",
+          "unidad": "%"
+        },
+        "flujo_H2": {
+          "mqtt": "B11/Atmosfera/FlujoH2",
+          "unidad": "Nm³/h"
+        },
+        "flujo_N2": {
+          "mqtt": "B11/Atmosfera/FlujoN2",
+          "unidad": "Nm³/h"
+        },
+        "punto_rocio": {
+          "mqtt": "B11/Atmosfera/PuntoRocio",
+          "unidad": "°C"
+        },
+        "O2_ppm": {
+          "mqtt": "B11/Atmosfera/O2",
+          "unidad": "ppm"
+        },
+        "campana_calentamiento": {
+          "mqtt": "B11/Estados/CampanaCalentamiento"
+        },
+        "campana_enfriamiento": {
+          "mqtt": "B11/Estados/CampanaEnfriamiento"
+        },
+        "enfriamiento_agua": {
+          "mqtt": "B11/Estados/EnfriamientoAgua",
+          "unidad": "m³/h"
+        },
+        "T_carga": {
+          "mqtt": "B11/TC_Carga/PuntoFrio",
+          "unidad": "°C"
+        }
+      }
+    },
+    "B12": {
+      "horno": "hnx",
+      "gas": "HNx",
+      "nave": "Nave 3",
+      "variables": {
+        "T_gas_sp": {
+          "opcua": "ns=2;s=Recocido.B12.TC_Control.SP",
+          "unidad": "°C"
+        },
+        "T_gas_pv": {
+          "opcua": "ns=2;s=Recocido.B12.TC_Control.PV",
+          "unidad": "°C"
+        },
+        "T_campana_int": {
+          "opcua": "ns=2;s=Recocido.B12.TC_Campana.PV",
+          "unidad": "°C"
+        },
+        "T_calentamiento": {
+          "opcua": "ns=2;s=Recocido.B12.TC_Calentamiento.PV",
+          "unidad": "°C"
+        },
+        "quemadores_pct": {
+          "opcua": "ns=2;s=Recocido.B12.Quemadores.Potencia",
+          "unidad": "%"
+        },
+        "vent_rpm": {
+          "opcua": "ns=2;s=Recocido.B12.Ventilador.Velocidad",
+          "unidad": "rpm"
+        },
+        "vent_A": {
+          "opcua": "ns=2;s=Recocido.B12.Ventilador.Corriente",
+          "unidad": "A"
+        },
+        "presion_campana": {
+          "opcua": "ns=2;s=Recocido.B12.Campana.Presion",
+          "unidad": "mbar"
+        },
+        "H2_pct": {
+          "mqtt": "B12/Atmosfera/H2",
+          "unidad": "%"
+        },
+        "flujo_H2": {
+          "mqtt": "B12/Atmosfera/FlujoH2",
+          "unidad": "Nm³/h"
+        },
+        "flujo_N2": {
+          "mqtt": "B12/Atmosfera/FlujoN2",
+          "unidad": "Nm³/h"
+        },
+        "punto_rocio": {
+          "mqtt": "B12/Atmosfera/PuntoRocio",
+          "unidad": "°C"
+        },
+        "O2_ppm": {
+          "mqtt": "B12/Atmosfera/O2",
+          "unidad": "ppm"
+        },
+        "campana_calentamiento": {
+          "mqtt": "B12/Estados/CampanaCalentamiento"
+        },
+        "campana_enfriamiento": {
+          "mqtt": "B12/Estados/CampanaEnfriamiento"
+        },
+        "enfriamiento_agua": {
+          "mqtt": "B12/Estados/EnfriamientoAgua",
+          "unidad": "m³/h"
+        },
+        "T_carga": {
+          "mqtt": "B12/TC_Carga/PuntoFrio",
+          "unidad": "°C"
+        }
+      }
+    },
+    "B13": {
+      "horno": "h2",
+      "gas": "H2",
+      "nave": "Nave 1",
+      "variables": {
+        "T_gas_sp": {
+          "opcua": "ns=2;s=Recocido.B13.TC_Control.SP",
+          "unidad": "°C"
+        },
+        "T_gas_pv": {
+          "opcua": "ns=2;s=Recocido.B13.TC_Control.PV",
+          "unidad": "°C"
+        },
+        "T_campana_int": {
+          "opcua": "ns=2;s=Recocido.B13.TC_Campana.PV",
+          "unidad": "°C"
+        },
+        "T_calentamiento": {
+          "opcua": "ns=2;s=Recocido.B13.TC_Calentamiento.PV",
+          "unidad": "°C"
+        },
+        "quemadores_pct": {
+          "opcua": "ns=2;s=Recocido.B13.Quemadores.Potencia",
+          "unidad": "%"
+        },
+        "vent_rpm": {
+          "opcua": "ns=2;s=Recocido.B13.Ventilador.Velocidad",
+          "unidad": "rpm"
+        },
+        "vent_A": {
+          "opcua": "ns=2;s=Recocido.B13.Ventilador.Corriente",
+          "unidad": "A"
+        },
+        "presion_campana": {
+          "opcua": "ns=2;s=Recocido.B13.Campana.Presion",
+          "unidad": "mbar"
+        },
+        "H2_pct": {
+          "mqtt": "B13/Atmosfera/H2",
+          "unidad": "%"
+        },
+        "flujo_H2": {
+          "mqtt": "B13/Atmosfera/FlujoH2",
+          "unidad": "Nm³/h"
+        },
+        "flujo_N2": {
+          "mqtt": "B13/Atmosfera/FlujoN2",
+          "unidad": "Nm³/h"
+        },
+        "punto_rocio": {
+          "mqtt": "B13/Atmosfera/PuntoRocio",
+          "unidad": "°C"
+        },
+        "O2_ppm": {
+          "mqtt": "B13/Atmosfera/O2",
+          "unidad": "ppm"
+        },
+        "campana_calentamiento": {
+          "mqtt": "B13/Estados/CampanaCalentamiento"
+        },
+        "campana_enfriamiento": {
+          "mqtt": "B13/Estados/CampanaEnfriamiento"
+        },
+        "enfriamiento_agua": {
+          "mqtt": "B13/Estados/EnfriamientoAgua",
+          "unidad": "m³/h"
+        },
+        "T_carga": {
+          "mqtt": "B13/TC_Carga/PuntoFrio",
+          "unidad": "°C"
+        }
+      }
+    },
+    "B14": {
+      "horno": "hnxAlta",
+      "gas": "HNx",
+      "nave": "Nave 2",
+      "variables": {
+        "T_gas_sp": {
+          "opcua": "ns=2;s=Recocido.B14.TC_Control.SP",
+          "unidad": "°C"
+        },
+        "T_gas_pv": {
+          "opcua": "ns=2;s=Recocido.B14.TC_Control.PV",
+          "unidad": "°C"
+        },
+        "T_campana_int": {
+          "opcua": "ns=2;s=Recocido.B14.TC_Campana.PV",
+          "unidad": "°C"
+        },
+        "T_calentamiento": {
+          "opcua": "ns=2;s=Recocido.B14.TC_Calentamiento.PV",
+          "unidad": "°C"
+        },
+        "quemadores_pct": {
+          "opcua": "ns=2;s=Recocido.B14.Quemadores.Potencia",
+          "unidad": "%"
+        },
+        "vent_rpm": {
+          "opcua": "ns=2;s=Recocido.B14.Ventilador.Velocidad",
+          "unidad": "rpm"
+        },
+        "vent_A": {
+          "opcua": "ns=2;s=Recocido.B14.Ventilador.Corriente",
+          "unidad": "A"
+        },
+        "presion_campana": {
+          "opcua": "ns=2;s=Recocido.B14.Campana.Presion",
+          "unidad": "mbar"
+        },
+        "H2_pct": {
+          "mqtt": "B14/Atmosfera/H2",
+          "unidad": "%"
+        },
+        "flujo_H2": {
+          "mqtt": "B14/Atmosfera/FlujoH2",
+          "unidad": "Nm³/h"
+        },
+        "flujo_N2": {
+          "mqtt": "B14/Atmosfera/FlujoN2",
+          "unidad": "Nm³/h"
+        },
+        "punto_rocio": {
+          "mqtt": "B14/Atmosfera/PuntoRocio",
+          "unidad": "°C"
+        },
+        "O2_ppm": {
+          "mqtt": "B14/Atmosfera/O2",
+          "unidad": "ppm"
+        },
+        "campana_calentamiento": {
+          "mqtt": "B14/Estados/CampanaCalentamiento"
+        },
+        "campana_enfriamiento": {
+          "mqtt": "B14/Estados/CampanaEnfriamiento"
+        },
+        "enfriamiento_agua": {
+          "mqtt": "B14/Estados/EnfriamientoAgua",
+          "unidad": "m³/h"
+        },
+        "T_carga": {
+          "mqtt": "B14/TC_Carga/PuntoFrio",
+          "unidad": "°C"
+        }
+      }
+    },
+    "B15": {
+      "horno": "hnx",
+      "gas": "HNx",
+      "nave": "Nave 3",
+      "variables": {
+        "T_gas_sp": {
+          "opcua": "ns=2;s=Recocido.B15.TC_Control.SP",
+          "unidad": "°C"
+        },
+        "T_gas_pv": {
+          "opcua": "ns=2;s=Recocido.B15.TC_Control.PV",
+          "unidad": "°C"
+        },
+        "T_campana_int": {
+          "opcua": "ns=2;s=Recocido.B15.TC_Campana.PV",
+          "unidad": "°C"
+        },
+        "T_calentamiento": {
+          "opcua": "ns=2;s=Recocido.B15.TC_Calentamiento.PV",
+          "unidad": "°C"
+        },
+        "quemadores_pct": {
+          "opcua": "ns=2;s=Recocido.B15.Quemadores.Potencia",
+          "unidad": "%"
+        },
+        "vent_rpm": {
+          "opcua": "ns=2;s=Recocido.B15.Ventilador.Velocidad",
+          "unidad": "rpm"
+        },
+        "vent_A": {
+          "opcua": "ns=2;s=Recocido.B15.Ventilador.Corriente",
+          "unidad": "A"
+        },
+        "presion_campana": {
+          "opcua": "ns=2;s=Recocido.B15.Campana.Presion",
+          "unidad": "mbar"
+        },
+        "H2_pct": {
+          "mqtt": "B15/Atmosfera/H2",
+          "unidad": "%"
+        },
+        "flujo_H2": {
+          "mqtt": "B15/Atmosfera/FlujoH2",
+          "unidad": "Nm³/h"
+        },
+        "flujo_N2": {
+          "mqtt": "B15/Atmosfera/FlujoN2",
+          "unidad": "Nm³/h"
+        },
+        "punto_rocio": {
+          "mqtt": "B15/Atmosfera/PuntoRocio",
+          "unidad": "°C"
+        },
+        "O2_ppm": {
+          "mqtt": "B15/Atmosfera/O2",
+          "unidad": "ppm"
+        },
+        "campana_calentamiento": {
+          "mqtt": "B15/Estados/CampanaCalentamiento"
+        },
+        "campana_enfriamiento": {
+          "mqtt": "B15/Estados/CampanaEnfriamiento"
+        },
+        "enfriamiento_agua": {
+          "mqtt": "B15/Estados/EnfriamientoAgua",
+          "unidad": "m³/h"
+        },
+        "T_carga": {
+          "mqtt": "B15/TC_Carga/PuntoFrio",
+          "unidad": "°C"
+        }
+      }
+    },
+    "B16": {
+      "horno": "h2",
+      "gas": "H2",
+      "nave": "Nave 1",
+      "variables": {
+        "T_gas_sp": {
+          "opcua": "ns=2;s=Recocido.B16.TC_Control.SP",
+          "unidad": "°C"
+        },
+        "T_gas_pv": {
+          "opcua": "ns=2;s=Recocido.B16.TC_Control.PV",
+          "unidad": "°C"
+        },
+        "T_campana_int": {
+          "opcua": "ns=2;s=Recocido.B16.TC_Campana.PV",
+          "unidad": "°C"
+        },
+        "T_calentamiento": {
+          "opcua": "ns=2;s=Recocido.B16.TC_Calentamiento.PV",
+          "unidad": "°C"
+        },
+        "quemadores_pct": {
+          "opcua": "ns=2;s=Recocido.B16.Quemadores.Potencia",
+          "unidad": "%"
+        },
+        "vent_rpm": {
+          "opcua": "ns=2;s=Recocido.B16.Ventilador.Velocidad",
+          "unidad": "rpm"
+        },
+        "vent_A": {
+          "opcua": "ns=2;s=Recocido.B16.Ventilador.Corriente",
+          "unidad": "A"
+        },
+        "presion_campana": {
+          "opcua": "ns=2;s=Recocido.B16.Campana.Presion",
+          "unidad": "mbar"
+        },
+        "H2_pct": {
+          "mqtt": "B16/Atmosfera/H2",
+          "unidad": "%"
+        },
+        "flujo_H2": {
+          "mqtt": "B16/Atmosfera/FlujoH2",
+          "unidad": "Nm³/h"
+        },
+        "flujo_N2": {
+          "mqtt": "B16/Atmosfera/FlujoN2",
+          "unidad": "Nm³/h"
+        },
+        "punto_rocio": {
+          "mqtt": "B16/Atmosfera/PuntoRocio",
+          "unidad": "°C"
+        },
+        "O2_ppm": {
+          "mqtt": "B16/Atmosfera/O2",
+          "unidad": "ppm"
+        },
+        "campana_calentamiento": {
+          "mqtt": "B16/Estados/CampanaCalentamiento"
+        },
+        "campana_enfriamiento": {
+          "mqtt": "B16/Estados/CampanaEnfriamiento"
+        },
+        "enfriamiento_agua": {
+          "mqtt": "B16/Estados/EnfriamientoAgua",
+          "unidad": "m³/h"
+        },
+        "T_carga": {
+          "mqtt": "B16/TC_Carga/PuntoFrio",
+          "unidad": "°C"
+        }
+      }
+    },
+    "B17": {
+      "horno": "hnxAlta",
+      "gas": "HNx",
+      "nave": "Nave 2",
+      "variables": {
+        "T_gas_sp": {
+          "opcua": "ns=2;s=Recocido.B17.TC_Control.SP",
+          "unidad": "°C"
+        },
+        "T_gas_pv": {
+          "opcua": "ns=2;s=Recocido.B17.TC_Control.PV",
+          "unidad": "°C"
+        },
+        "T_campana_int": {
+          "opcua": "ns=2;s=Recocido.B17.TC_Campana.PV",
+          "unidad": "°C"
+        },
+        "T_calentamiento": {
+          "opcua": "ns=2;s=Recocido.B17.TC_Calentamiento.PV",
+          "unidad": "°C"
+        },
+        "quemadores_pct": {
+          "opcua": "ns=2;s=Recocido.B17.Quemadores.Potencia",
+          "unidad": "%"
+        },
+        "vent_rpm": {
+          "opcua": "ns=2;s=Recocido.B17.Ventilador.Velocidad",
+          "unidad": "rpm"
+        },
+        "vent_A": {
+          "opcua": "ns=2;s=Recocido.B17.Ventilador.Corriente",
+          "unidad": "A"
+        },
+        "presion_campana": {
+          "opcua": "ns=2;s=Recocido.B17.Campana.Presion",
+          "unidad": "mbar"
+        },
+        "H2_pct": {
+          "mqtt": "B17/Atmosfera/H2",
+          "unidad": "%"
+        },
+        "flujo_H2": {
+          "mqtt": "B17/Atmosfera/FlujoH2",
+          "unidad": "Nm³/h"
+        },
+        "flujo_N2": {
+          "mqtt": "B17/Atmosfera/FlujoN2",
+          "unidad": "Nm³/h"
+        },
+        "punto_rocio": {
+          "mqtt": "B17/Atmosfera/PuntoRocio",
+          "unidad": "°C"
+        },
+        "O2_ppm": {
+          "mqtt": "B17/Atmosfera/O2",
+          "unidad": "ppm"
+        },
+        "campana_calentamiento": {
+          "mqtt": "B17/Estados/CampanaCalentamiento"
+        },
+        "campana_enfriamiento": {
+          "mqtt": "B17/Estados/CampanaEnfriamiento"
+        },
+        "enfriamiento_agua": {
+          "mqtt": "B17/Estados/EnfriamientoAgua",
+          "unidad": "m³/h"
+        },
+        "T_carga": {
+          "mqtt": "B17/TC_Carga/PuntoFrio",
+          "unidad": "°C"
+        }
+      }
+    },
+    "B18": {
+      "horno": "hnx",
+      "gas": "HNx",
+      "nave": "Nave 3",
+      "variables": {
+        "T_gas_sp": {
+          "opcua": "ns=2;s=Recocido.B18.TC_Control.SP",
+          "unidad": "°C"
+        },
+        "T_gas_pv": {
+          "opcua": "ns=2;s=Recocido.B18.TC_Control.PV",
+          "unidad": "°C"
+        },
+        "T_campana_int": {
+          "opcua": "ns=2;s=Recocido.B18.TC_Campana.PV",
+          "unidad": "°C"
+        },
+        "T_calentamiento": {
+          "opcua": "ns=2;s=Recocido.B18.TC_Calentamiento.PV",
+          "unidad": "°C"
+        },
+        "quemadores_pct": {
+          "opcua": "ns=2;s=Recocido.B18.Quemadores.Potencia",
+          "unidad": "%"
+        },
+        "vent_rpm": {
+          "opcua": "ns=2;s=Recocido.B18.Ventilador.Velocidad",
+          "unidad": "rpm"
+        },
+        "vent_A": {
+          "opcua": "ns=2;s=Recocido.B18.Ventilador.Corriente",
+          "unidad": "A"
+        },
+        "presion_campana": {
+          "opcua": "ns=2;s=Recocido.B18.Campana.Presion",
+          "unidad": "mbar"
+        },
+        "H2_pct": {
+          "mqtt": "B18/Atmosfera/H2",
+          "unidad": "%"
+        },
+        "flujo_H2": {
+          "mqtt": "B18/Atmosfera/FlujoH2",
+          "unidad": "Nm³/h"
+        },
+        "flujo_N2": {
+          "mqtt": "B18/Atmosfera/FlujoN2",
+          "unidad": "Nm³/h"
+        },
+        "punto_rocio": {
+          "mqtt": "B18/Atmosfera/PuntoRocio",
+          "unidad": "°C"
+        },
+        "O2_ppm": {
+          "mqtt": "B18/Atmosfera/O2",
+          "unidad": "ppm"
+        },
+        "campana_calentamiento": {
+          "mqtt": "B18/Estados/CampanaCalentamiento"
+        },
+        "campana_enfriamiento": {
+          "mqtt": "B18/Estados/CampanaEnfriamiento"
+        },
+        "enfriamiento_agua": {
+          "mqtt": "B18/Estados/EnfriamientoAgua",
+          "unidad": "m³/h"
+        },
+        "T_carga": {
+          "mqtt": "B18/TC_Carga/PuntoFrio",
+          "unidad": "°C"
+        }
+      }
+    },
+    "B19": {
+      "horno": "h2",
+      "gas": "H2",
+      "nave": "Nave 1",
+      "variables": {
+        "T_gas_sp": {
+          "opcua": "ns=2;s=Recocido.B19.TC_Control.SP",
+          "unidad": "°C"
+        },
+        "T_gas_pv": {
+          "opcua": "ns=2;s=Recocido.B19.TC_Control.PV",
+          "unidad": "°C"
+        },
+        "T_campana_int": {
+          "opcua": "ns=2;s=Recocido.B19.TC_Campana.PV",
+          "unidad": "°C"
+        },
+        "T_calentamiento": {
+          "opcua": "ns=2;s=Recocido.B19.TC_Calentamiento.PV",
+          "unidad": "°C"
+        },
+        "quemadores_pct": {
+          "opcua": "ns=2;s=Recocido.B19.Quemadores.Potencia",
+          "unidad": "%"
+        },
+        "vent_rpm": {
+          "opcua": "ns=2;s=Recocido.B19.Ventilador.Velocidad",
+          "unidad": "rpm"
+        },
+        "vent_A": {
+          "opcua": "ns=2;s=Recocido.B19.Ventilador.Corriente",
+          "unidad": "A"
+        },
+        "presion_campana": {
+          "opcua": "ns=2;s=Recocido.B19.Campana.Presion",
+          "unidad": "mbar"
+        },
+        "H2_pct": {
+          "mqtt": "B19/Atmosfera/H2",
+          "unidad": "%"
+        },
+        "flujo_H2": {
+          "mqtt": "B19/Atmosfera/FlujoH2",
+          "unidad": "Nm³/h"
+        },
+        "flujo_N2": {
+          "mqtt": "B19/Atmosfera/FlujoN2",
+          "unidad": "Nm³/h"
+        },
+        "punto_rocio": {
+          "mqtt": "B19/Atmosfera/PuntoRocio",
+          "unidad": "°C"
+        },
+        "O2_ppm": {
+          "mqtt": "B19/Atmosfera/O2",
+          "unidad": "ppm"
+        },
+        "campana_calentamiento": {
+          "mqtt": "B19/Estados/CampanaCalentamiento"
+        },
+        "campana_enfriamiento": {
+          "mqtt": "B19/Estados/CampanaEnfriamiento"
+        },
+        "enfriamiento_agua": {
+          "mqtt": "B19/Estados/EnfriamientoAgua",
+          "unidad": "m³/h"
+        },
+        "T_carga": {
+          "mqtt": "B19/TC_Carga/PuntoFrio",
+          "unidad": "°C"
+        }
+      }
+    },
+    "B20": {
+      "horno": "hnxAlta",
+      "gas": "HNx",
+      "nave": "Nave 2",
+      "variables": {
+        "T_gas_sp": {
+          "opcua": "ns=2;s=Recocido.B20.TC_Control.SP",
+          "unidad": "°C"
+        },
+        "T_gas_pv": {
+          "opcua": "ns=2;s=Recocido.B20.TC_Control.PV",
+          "unidad": "°C"
+        },
+        "T_campana_int": {
+          "opcua": "ns=2;s=Recocido.B20.TC_Campana.PV",
+          "unidad": "°C"
+        },
+        "T_calentamiento": {
+          "opcua": "ns=2;s=Recocido.B20.TC_Calentamiento.PV",
+          "unidad": "°C"
+        },
+        "quemadores_pct": {
+          "opcua": "ns=2;s=Recocido.B20.Quemadores.Potencia",
+          "unidad": "%"
+        },
+        "vent_rpm": {
+          "opcua": "ns=2;s=Recocido.B20.Ventilador.Velocidad",
+          "unidad": "rpm"
+        },
+        "vent_A": {
+          "opcua": "ns=2;s=Recocido.B20.Ventilador.Corriente",
+          "unidad": "A"
+        },
+        "presion_campana": {
+          "opcua": "ns=2;s=Recocido.B20.Campana.Presion",
+          "unidad": "mbar"
+        },
+        "H2_pct": {
+          "mqtt": "B20/Atmosfera/H2",
+          "unidad": "%"
+        },
+        "flujo_H2": {
+          "mqtt": "B20/Atmosfera/FlujoH2",
+          "unidad": "Nm³/h"
+        },
+        "flujo_N2": {
+          "mqtt": "B20/Atmosfera/FlujoN2",
+          "unidad": "Nm³/h"
+        },
+        "punto_rocio": {
+          "mqtt": "B20/Atmosfera/PuntoRocio",
+          "unidad": "°C"
+        },
+        "O2_ppm": {
+          "mqtt": "B20/Atmosfera/O2",
+          "unidad": "ppm"
+        },
+        "campana_calentamiento": {
+          "mqtt": "B20/Estados/CampanaCalentamiento"
+        },
+        "campana_enfriamiento": {
+          "mqtt": "B20/Estados/CampanaEnfriamiento"
+        },
+        "enfriamiento_agua": {
+          "mqtt": "B20/Estados/EnfriamientoAgua",
+          "unidad": "m³/h"
+        },
+        "T_carga": {
+          "mqtt": "B20/TC_Carga/PuntoFrio",
+          "unidad": "°C"
+        }
+      }
+    },
+    "B21": {
+      "horno": "hnx",
+      "gas": "HNx",
+      "nave": "Nave 3",
+      "variables": {
+        "T_gas_sp": {
+          "opcua": "ns=2;s=Recocido.B21.TC_Control.SP",
+          "unidad": "°C"
+        },
+        "T_gas_pv": {
+          "opcua": "ns=2;s=Recocido.B21.TC_Control.PV",
+          "unidad": "°C"
+        },
+        "T_campana_int": {
+          "opcua": "ns=2;s=Recocido.B21.TC_Campana.PV",
+          "unidad": "°C"
+        },
+        "T_calentamiento": {
+          "opcua": "ns=2;s=Recocido.B21.TC_Calentamiento.PV",
+          "unidad": "°C"
+        },
+        "quemadores_pct": {
+          "opcua": "ns=2;s=Recocido.B21.Quemadores.Potencia",
+          "unidad": "%"
+        },
+        "vent_rpm": {
+          "opcua": "ns=2;s=Recocido.B21.Ventilador.Velocidad",
+          "unidad": "rpm"
+        },
+        "vent_A": {
+          "opcua": "ns=2;s=Recocido.B21.Ventilador.Corriente",
+          "unidad": "A"
+        },
+        "presion_campana": {
+          "opcua": "ns=2;s=Recocido.B21.Campana.Presion",
+          "unidad": "mbar"
+        },
+        "H2_pct": {
+          "mqtt": "B21/Atmosfera/H2",
+          "unidad": "%"
+        },
+        "flujo_H2": {
+          "mqtt": "B21/Atmosfera/FlujoH2",
+          "unidad": "Nm³/h"
+        },
+        "flujo_N2": {
+          "mqtt": "B21/Atmosfera/FlujoN2",
+          "unidad": "Nm³/h"
+        },
+        "punto_rocio": {
+          "mqtt": "B21/Atmosfera/PuntoRocio",
+          "unidad": "°C"
+        },
+        "O2_ppm": {
+          "mqtt": "B21/Atmosfera/O2",
+          "unidad": "ppm"
+        },
+        "campana_calentamiento": {
+          "mqtt": "B21/Estados/CampanaCalentamiento"
+        },
+        "campana_enfriamiento": {
+          "mqtt": "B21/Estados/CampanaEnfriamiento"
+        },
+        "enfriamiento_agua": {
+          "mqtt": "B21/Estados/EnfriamientoAgua",
+          "unidad": "m³/h"
+        },
+        "T_carga": {
+          "mqtt": "B21/TC_Carga/PuntoFrio",
+          "unidad": "°C"
+        }
+      }
+    },
+    "B22": {
+      "horno": "h2",
+      "gas": "H2",
+      "nave": "Nave 1",
+      "variables": {
+        "T_gas_sp": {
+          "opcua": "ns=2;s=Recocido.B22.TC_Control.SP",
+          "unidad": "°C"
+        },
+        "T_gas_pv": {
+          "opcua": "ns=2;s=Recocido.B22.TC_Control.PV",
+          "unidad": "°C"
+        },
+        "T_campana_int": {
+          "opcua": "ns=2;s=Recocido.B22.TC_Campana.PV",
+          "unidad": "°C"
+        },
+        "T_calentamiento": {
+          "opcua": "ns=2;s=Recocido.B22.TC_Calentamiento.PV",
+          "unidad": "°C"
+        },
+        "quemadores_pct": {
+          "opcua": "ns=2;s=Recocido.B22.Quemadores.Potencia",
+          "unidad": "%"
+        },
+        "vent_rpm": {
+          "opcua": "ns=2;s=Recocido.B22.Ventilador.Velocidad",
+          "unidad": "rpm"
+        },
+        "vent_A": {
+          "opcua": "ns=2;s=Recocido.B22.Ventilador.Corriente",
+          "unidad": "A"
+        },
+        "presion_campana": {
+          "opcua": "ns=2;s=Recocido.B22.Campana.Presion",
+          "unidad": "mbar"
+        },
+        "H2_pct": {
+          "mqtt": "B22/Atmosfera/H2",
+          "unidad": "%"
+        },
+        "flujo_H2": {
+          "mqtt": "B22/Atmosfera/FlujoH2",
+          "unidad": "Nm³/h"
+        },
+        "flujo_N2": {
+          "mqtt": "B22/Atmosfera/FlujoN2",
+          "unidad": "Nm³/h"
+        },
+        "punto_rocio": {
+          "mqtt": "B22/Atmosfera/PuntoRocio",
+          "unidad": "°C"
+        },
+        "O2_ppm": {
+          "mqtt": "B22/Atmosfera/O2",
+          "unidad": "ppm"
+        },
+        "campana_calentamiento": {
+          "mqtt": "B22/Estados/CampanaCalentamiento"
+        },
+        "campana_enfriamiento": {
+          "mqtt": "B22/Estados/CampanaEnfriamiento"
+        },
+        "enfriamiento_agua": {
+          "mqtt": "B22/Estados/EnfriamientoAgua",
+          "unidad": "m³/h"
+        },
+        "T_carga": {
+          "mqtt": "B22/TC_Carga/PuntoFrio",
+          "unidad": "°C"
+        }
+      }
+    },
+    "B23": {
+      "horno": "hnxAlta",
+      "gas": "HNx",
+      "nave": "Nave 2",
+      "variables": {
+        "T_gas_sp": {
+          "opcua": "ns=2;s=Recocido.B23.TC_Control.SP",
+          "unidad": "°C"
+        },
+        "T_gas_pv": {
+          "opcua": "ns=2;s=Recocido.B23.TC_Control.PV",
+          "unidad": "°C"
+        },
+        "T_campana_int": {
+          "opcua": "ns=2;s=Recocido.B23.TC_Campana.PV",
+          "unidad": "°C"
+        },
+        "T_calentamiento": {
+          "opcua": "ns=2;s=Recocido.B23.TC_Calentamiento.PV",
+          "unidad": "°C"
+        },
+        "quemadores_pct": {
+          "opcua": "ns=2;s=Recocido.B23.Quemadores.Potencia",
+          "unidad": "%"
+        },
+        "vent_rpm": {
+          "opcua": "ns=2;s=Recocido.B23.Ventilador.Velocidad",
+          "unidad": "rpm"
+        },
+        "vent_A": {
+          "opcua": "ns=2;s=Recocido.B23.Ventilador.Corriente",
+          "unidad": "A"
+        },
+        "presion_campana": {
+          "opcua": "ns=2;s=Recocido.B23.Campana.Presion",
+          "unidad": "mbar"
+        },
+        "H2_pct": {
+          "mqtt": "B23/Atmosfera/H2",
+          "unidad": "%"
+        },
+        "flujo_H2": {
+          "mqtt": "B23/Atmosfera/FlujoH2",
+          "unidad": "Nm³/h"
+        },
+        "flujo_N2": {
+          "mqtt": "B23/Atmosfera/FlujoN2",
+          "unidad": "Nm³/h"
+        },
+        "punto_rocio": {
+          "mqtt": "B23/Atmosfera/PuntoRocio",
+          "unidad": "°C"
+        },
+        "O2_ppm": {
+          "mqtt": "B23/Atmosfera/O2",
+          "unidad": "ppm"
+        },
+        "campana_calentamiento": {
+          "mqtt": "B23/Estados/CampanaCalentamiento"
+        },
+        "campana_enfriamiento": {
+          "mqtt": "B23/Estados/CampanaEnfriamiento"
+        },
+        "enfriamiento_agua": {
+          "mqtt": "B23/Estados/EnfriamientoAgua",
+          "unidad": "m³/h"
+        },
+        "T_carga": {
+          "mqtt": "B23/TC_Carga/PuntoFrio",
+          "unidad": "°C"
+        }
+      }
+    },
+    "B24": {
+      "horno": "hnx",
+      "gas": "HNx",
+      "nave": "Nave 3",
+      "variables": {
+        "T_gas_sp": {
+          "opcua": "ns=2;s=Recocido.B24.TC_Control.SP",
+          "unidad": "°C"
+        },
+        "T_gas_pv": {
+          "opcua": "ns=2;s=Recocido.B24.TC_Control.PV",
+          "unidad": "°C"
+        },
+        "T_campana_int": {
+          "opcua": "ns=2;s=Recocido.B24.TC_Campana.PV",
+          "unidad": "°C"
+        },
+        "T_calentamiento": {
+          "opcua": "ns=2;s=Recocido.B24.TC_Calentamiento.PV",
+          "unidad": "°C"
+        },
+        "quemadores_pct": {
+          "opcua": "ns=2;s=Recocido.B24.Quemadores.Potencia",
+          "unidad": "%"
+        },
+        "vent_rpm": {
+          "opcua": "ns=2;s=Recocido.B24.Ventilador.Velocidad",
+          "unidad": "rpm"
+        },
+        "vent_A": {
+          "opcua": "ns=2;s=Recocido.B24.Ventilador.Corriente",
+          "unidad": "A"
+        },
+        "presion_campana": {
+          "opcua": "ns=2;s=Recocido.B24.Campana.Presion",
+          "unidad": "mbar"
+        },
+        "H2_pct": {
+          "mqtt": "B24/Atmosfera/H2",
+          "unidad": "%"
+        },
+        "flujo_H2": {
+          "mqtt": "B24/Atmosfera/FlujoH2",
+          "unidad": "Nm³/h"
+        },
+        "flujo_N2": {
+          "mqtt": "B24/Atmosfera/FlujoN2",
+          "unidad": "Nm³/h"
+        },
+        "punto_rocio": {
+          "mqtt": "B24/Atmosfera/PuntoRocio",
+          "unidad": "°C"
+        },
+        "O2_ppm": {
+          "mqtt": "B24/Atmosfera/O2",
+          "unidad": "ppm"
+        },
+        "campana_calentamiento": {
+          "mqtt": "B24/Estados/CampanaCalentamiento"
+        },
+        "campana_enfriamiento": {
+          "mqtt": "B24/Estados/CampanaEnfriamiento"
+        },
+        "enfriamiento_agua": {
+          "mqtt": "B24/Estados/EnfriamientoAgua",
+          "unidad": "m³/h"
+        },
+        "T_carga": {
+          "mqtt": "B24/TC_Carga/PuntoFrio",
+          "unidad": "°C"
+        }
+      }
+    }
+  }
+}

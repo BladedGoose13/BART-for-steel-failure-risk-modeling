@@ -96,7 +96,7 @@ export interface FuenteDatos {
   Ejemplo: `src/modelo_tabla_ejemplo.json` (generado del demo con `tools/generar_tabla_ejemplo.mjs`; marcado
   `ejemplo`). La última celda del notebook exporta la tabla real.
 
-### Gateway (Node.js, on-prem) — por crear en `gateway/`
+### Gateway (Node.js, on-prem) — `gateway/`
 
 - Conectores intercambiables:
   - **OPC UA:** `node-opcua`, una suscripción con varios *monitored items* por base, intervalo de muestreo 1–5 s;
@@ -108,8 +108,12 @@ export interface FuenteDatos {
 - **Mapeo de tags** configurable (`config/tags.ejemplo.json`): tag de Ternium → variable canónica, unidad y factor.
 - Normaliza unidades (°F → °C si hace falta: el Excel de Ternium trae la T de saturación en °F), marca datos
   viejos (sin cambio en > 3× el periodo esperado) y fuera de rango.
-- Publica por **WebSocket** el contrato de abajo; REST para historial (`GET /historial?base=B07&desde=…`).
+- Publica por **WebSocket** (puerto 8787) el contrato de abajo; REST para historial (`GET :8788/historial?base=B07&desde=…`) y
+  `POST :8788/ingesta` para nodos simples por Wi-Fi (puertos en `config/puertos.json`). Detalle en `gateway/README.md`.
+- **Implementado:** fuente `planta` (OPC UA + MQTT Sparkplug B de la planta virtual), ciclo por MQTT, ingesta HTTP y gemelo con la T medida
+  (modelo de propiedades de demostración).
 - **Solo lectura**: nunca escribe en PLC/SCADA. Autenticación con el directorio de Ternium (OIDC/AD).
+- Puertos, arquitectura de referencia en planta, variables de conexión a servidores reales y ESP32: `docs/10_conexiones.md`.
 - Despliegue con Docker Compose: gateway + base de series de tiempo + frontend estático.
 
 ### Contrato de mensajes (WebSocket, JSON)
@@ -123,7 +127,7 @@ export interface FuenteDatos {
   "valores": { "T_gas_pv": { "v": 676.2, "q": "good" }, "T_gas_sp": { "v": 680, "q": "good" }, "vent_rpm": { "v": 1480, "q": "good" } } }
 
 // Eventos del ciclo
-{ "tipo": "ciclo", "base": "B07", "t": "…", "evento": "inicio_saturacion",
+{ "tipo": "ciclo", "base": "B07", "t": "…", "evento": "inicio_saturacion", "fase": "saturacion",   // fase: opcional, la del ciclo tras el evento
   "ciclo": "C-2026-11-28-B07", "receta": { "Tsat": 680, "tSat": 14 },
   "carga": [ { "posicion": 1, "rollo": "M123456", "familia": "CS", "espesor": 0.8, "ancho": 1270, "peso": 22, "reduccion": 65, "destino": "general" } ] }
 // eventos: carga_lista · campana_interior_puesta · purga · campana_calentamiento_puesta · inicio_saturacion ·
@@ -132,6 +136,8 @@ export interface FuenteDatos {
 // Estimaciones del gemelo (si las calcula el gateway; si no, el navegador)
 { "tipo": "estimacion", "base": "B07", "t": "…",
   "rollos": [ { "posicion": 1, "T_frio": 641, "dosis": 0.62, "dosis_req": 0.50, "eta_dosis": "…", "p": 0.004, "p10": 0.001, "p90": 0.011 } ] }
+// El gateway (fuentes reales) la calcula con la T medida; campos opcionales: "degradada", "motivo", "fuente_T", "ejemplo" y, en el
+// rollo 1, "T_carga" y "dif_T_carga" (contraste con el termopar del perfilador). p = media del posterior; p10/p90 = percentiles.
 
 // Alarmas
 { "tipo": "alarma", "base": "B07", "t": "…", "codigo": "SENSOR_CONGELADO", "severidad": "alta",

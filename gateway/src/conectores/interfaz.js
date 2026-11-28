@@ -7,7 +7,7 @@
 export const CALIDADES = ['good', 'uncertain', 'bad'];
 
 export class ConectorBase {
-  constructor() { this._lecturas = []; this._eventos = []; this.conectado = false; }
+  constructor() { this._lecturas = []; this._eventos = []; this._estadosBase = []; this.conectado = false; }
 
   async conectar() { this.conectado = true; }
   async desconectar() { this.conectado = false; }
@@ -16,6 +16,10 @@ export class ConectorBase {
   alRecibir(cb) { this._lecturas.push(cb); return () => { this._lecturas = this._lecturas.filter((f) => f !== cb); }; }
   // cb(evento) por cada evento de ciclo.
   alEvento(cb) { this._eventos.push(cb); return () => { this._eventos = this._eventos.filter((f) => f !== cb); }; }
+
+  // cb({ base, fase, horno?, gas?, t? }): cambio de contexto de una base SIN evento nuevo (p. ej. el estado reconstruido
+  // de un nacimiento Sparkplug): el gateway se lo pasa al normalizador pero no publica un evento `ciclo`.
+  alEstadoBase(cb) { this._estadosBase.push(cb); return () => { this._estadosBase = this._estadosBase.filter((f) => f !== cb); }; }
 
   // Lo llama el gateway en cada paso; los conectores por sondeo/simulados lo implementan.
   sondear() {}
@@ -29,4 +33,5 @@ export class ConectorBase {
     for (const cb of this._lecturas) cb(l);
   }
   emitirEvento(e) { for (const cb of this._eventos) cb(e); }
+  emitirEstadoBase(e) { for (const cb of this._estadosBase) cb(e); }
 }

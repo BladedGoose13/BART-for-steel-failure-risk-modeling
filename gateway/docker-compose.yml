@@ -19,8 +19,10 @@ services:
       - ALL
     environment:
       GATEWAY_HOST: 0.0.0.0                         # dentro del contenedor; el puerto del host se liga abajo a 127.0.0.1
-      GATEWAY_PORT: "8787"
-      GATEWAY_FUENTE: ${GATEWAY_FUENTE:-simulado}   # simulado | opcua | mqtt | piwebapi
+      GATEWAY_PORT: "8787"                          # WebSocket hacia la app
+      GATEWAY_INGESTA_PORT: "8788"                  # POST /ingesta y GET /historial
+      GATEWAY_INGESTA_TOKEN: ${GATEWAY_INGESTA_TOKEN:-}   # opcional (Bearer); vacía = ingesta abierta: solo en red de confianza
+      GATEWAY_FUENTE: ${GATEWAY_FUENTE:-simulado}   # simulado | planta | opcua | mqtt | piwebapi
       GATEWAY_VELOCIDAD: ${GATEWAY_VELOCIDAD:-1}
       GATEWAY_TAGS: ${GATEWAY_TAGS:-}               # vacía: config/tags.ejemplo.json (EJEMPLO)
       GATEWAY_CORS_ORIGEN: ${GATEWAY_CORS_ORIGEN:-} # orígenes del frontend para GET /historial; vacía: sin CORS
@@ -38,6 +40,7 @@ services:
       GATEWAY_PI_TOKEN: ${GATEWAY_PI_TOKEN:-}
     ports:
       - "${GATEWAY_BIND:-127.0.0.1}:${GATEWAY_PUERTO:-8787}:8787"   # solo loopback por defecto: poner un proxy inverso TLS delante
+      - "${GATEWAY_BIND:-127.0.0.1}:${GATEWAY_INGESTA_PUERTO:-8788}:8788"   # ingesta e historial (mismas reglas)
     tmpfs:
       - /tmp
     healthcheck:

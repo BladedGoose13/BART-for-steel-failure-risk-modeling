@@ -51,6 +51,18 @@ en el build como data URI, sobre una pastilla clara porque el archivo tiene fond
 El gateway de ejemplo (WebSocket, OPC UA, MQTT Sparkplug B, PI Web API, historial opcional) está en `gateway/`;
 ver `gateway/README.md`.
 
+### Datos en vivo: `npm run planta`
+
+Arranca la planta virtual (datos simulados, EJEMPLO) y el gateway con la fuente `planta`, en un solo comando:
+
+```bash
+npm run planta:instalar    # una vez: instala las dependencias de gateway/ y tools/planta-virtual/
+npm run planta             # planta virtual + gateway; Ctrl+C cierra ambos
+# en la app: Datos y conexión → Gateway → ws://127.0.0.1:8787
+```
+
+Arquitectura, variables de entorno, puertos y cómo apuntar a servidores reales en `docs/10_conexiones.md`.
+
 ## Estructura
 
 ```
