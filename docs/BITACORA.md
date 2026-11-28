@@ -236,3 +236,21 @@ Una entrada por tarea: fecha y hora, tarea del backlog, qué cambió, decisiones
   chip de regreso a la fila, atrás, simulador intacto con su receta/pila/instante, sin scroll a 1440×900 y 1280×720, móvil y consola).
 - **Pendiente:** el 3D en vivo no usa el PV medido como condición del motor (ver arriba); en móvil la lista de rollos y la ficha van
   bajo el visor como el resto de pestañas, sin una prueba visual propia más allá de la ausencia de scroll horizontal.
+
+## 2026-11-28 — Cierre de la sesión de navegación (navegación, En vivo → 3D, QA y documentación)
+
+- **Qué cambió (esta sesión):**
+  - Navegación en 3 niveles y modo En vivo → Horno 3D (N.1 y N.2 del backlog): hechos en las partes 1 y 2 de esta rama, descritos arriba. Esta entrada solo cierra lo documental y la QA.
+  - **QA:** se revisaron las capturas de `test/capturas/` (generadas por el último `npm run test:e2e`, posteriores al último commit de código) y se anotaron tres pendientes menores en el backlog (Q.1 a Q.3): etiqueta «fuera del historial» traslapada en Optimización a 1280×720; «pr = …» truncado a 1280×720; «Bajando campanas» sobre la escena y «600 720 °C» juntas en móvil 390×844.
+  - **Documentación nueva:** `docs/09_navegacion.md` (estructura, hash, selectores y atajos, modo En vivo → 3D y guía para agregar un proceso o una vista) y `docs/11_ideas.md` (7 ideas con sus referencias, copiadas tal cual).
+  - **CLAUDE.md:** se actualizó el mapa del código (navegacion.js, lateral.jsx, vivo.js, vivopaneles.jsx, pruebas nuevas y `assets/ternium-logo.png`). Se corrigió también la regla del logo, que decía `ternium-logo.svg` opcional; ahora es `assets/ternium-logo.png` incrustado en el build. No se cambió ninguna otra regla.
+  - **README:** sección de capturas nueva, enlaces a `docs/09` y `docs/11`, y la sección de navegación con el modo En vivo → 3D.
+  - **Capturas:** `docs/capturas/v4_horno.png`, `v4_dashboard.png`, `v4_en_vivo_3d.png` y `v4_movil.png`, copiadas de `test/capturas/` (1440×900 y 390×844). Las `final_*` y `v3_*` se conservan.
+  - **Backlog:** tarjetas N.1 y N.2 como hechas, I.1 a I.7 como pendientes y Q.1 a Q.3 como pendientes menores.
+- **Decisiones y supuestos:**
+  - No se modificó código en `src/` ni pruebas; solo documentación, capturas y el mapa de CLAUDE.md.
+  - La versión del paquete (`package.json`, README: v0.3) no se cambió; la documentación nueva no asigna número de versión.
+  - Hoy `VISTAS` es una sola lista para todos los procesos. `docs/09` lo documenta como límite: un proceso con vistas propias necesita convertirla en un mapa por proceso (decisión pendiente).
+  - Los íconos de vista se toman del mapa `ICONOS` de `src/lateral.jsx`; una vista nueva sin ícono rompe el render del menú (documentado en la guía).
+- **Pruebas:** no se volvieron a correr en esta sesión porque no cambió código; las de la última corrida (`npm test` y `npm run test:e2e`) son las que aparecen en las entradas anteriores.
+- **Pendiente:** las ideas I.1 a I.7 y los pendientes Q.1 a Q.3 del backlog; el modo En vivo → 3D sigue con las limitaciones de la entrada anterior (campo 3D con la receta planeada, sin PV medido como condición del motor).
