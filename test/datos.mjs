@@ -79,6 +79,20 @@ ok(A.filter((m) => m.tipo === 'muestras').every((m) => Object.values(m.valores).
   const csv = crearCSV(tablaPlana(hojas));
   ok(csv.charCodeAt(0) === 0xfeff && csv.split('\r\n').length === hojas[1].filas.length + 1 && crearTSV([['a', 'b,c']]) === 'a\tb,c', 'CSV con BOM (una fila por rollo) y TSV');
 }
+// store: estado_inicial del gateway (ciclo como objeto, docs/02) y de la demo (ciclo = id, fase/receta/carga planos)
+{
+  const carga = [{ posicion: 1, rollo: 'M1', familia: 'CS', espesor: 0.8, ancho: 1270, peso: 22, reduccion: 65, destino: 'general' }];
+  const st = crearStore({ hzUI: 1000 });
+  st.alRecibir({ tipo: 'estado_inicial', t: '2026-11-28T09:00:00Z', bases: [
+    { base: 'B07', horno: 'h2', ciclo: { id: 'C-2026-11-28-B07', fase: 'saturacion', inicio: null, receta: { Tsat: 680, tSat: 14 }, carga, t_horas: null }, valores: { T_gas_pv: { v: 680, q: 'good' } } },
+    { base: 'B08', horno: 'hnx', ciclo: null, valores: {} },
+    { base: 'B09', horno: 'h2', ciclo: 'C-2026-11-28-B09', fase: 'calentamiento', receta: { Tsat: 670, tSat: 12 }, carga, valores: {} },
+  ] });
+  await new Promise((r) => setTimeout(r, 20));
+  const b = st.foto().bases;
+  ok(b.B07.ciclo === 'C-2026-11-28-B07' && b.B07.fase === 'saturacion' && b.B07.receta.Tsat === 680 && b.B07.carga.length === 1, 'store: estado_inicial con ciclo como objeto (gateway) rellena id, fase, receta y carga');
+  ok(b.B08.ciclo === null && b.B08.fase === null && b.B09.ciclo === 'C-2026-11-28-B09' && b.B09.fase === 'calentamiento' && b.B09.carga.length === 1, 'store: sin ciclo queda vacío y el formato plano de la demo sigue funcionando');
+}
 // repetición CSV
 {
   const f = parsearCSV('t_iso,base,variable,valor,calidad\n2026-11-01T08:00:00Z,B07,T_gas_pv,412.5,good\n2026-11-01T08:00:00Z,B07,T_gas_sp,420,good\n2026-11-01T08:00:05Z,B07,T_gas_pv,413,uncertain\nbasura');

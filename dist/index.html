@@ -3968,7 +3968,10 @@ void main() {
         case "estado_inicial":
           bases = {};
           alarmasActivas = /* @__PURE__ */ new Map();
-          for (const b of m.bases) Object.assign(base(b.base), { horno: b.horno, nave: b.nave, ciclo: b.ciclo, valores: Object.fromEntries(Object.entries(b.valores || {}).map(([k, o]) => [k, { ...o, t: m.t }])), carga: b.carga || [], receta: b.receta || null, plan: b.plan || null, fase: b.fase || null });
+          for (const b of m.bases) {
+            const c = b.ciclo && typeof b.ciclo === "object" ? b.ciclo : null;
+            Object.assign(base(b.base), { horno: b.horno, nave: b.nave, ciclo: c ? c.id : b.ciclo, valores: Object.fromEntries(Object.entries(b.valores || {}).map(([k, o]) => [k, { ...o, t: m.t }])), carga: b.carga || c?.carga || [], receta: b.receta || c?.receta || null, plan: b.plan || null, fase: b.fase || c?.fase || null });
+          }
           break;
         case "muestras": {
           const b = base(m.base);
