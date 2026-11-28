@@ -791,4 +791,4 @@ svg.mini.critico path { stroke: #ff8a66; }
 .tabla-cuerpo th, .tabla-cuerpo td { padding: 5px 10px; text-align: right; border-bottom: 1px solid var(--linea); white-space: nowrap; }
 .tabla-cuerpo thead th { position: sticky; top: 0; background: var(--gris-200); color: var(--texto-2); font-weight: 600; }
 .tabla-cuerpo th[scope=row], .tabla-cuerpo thead th:first-child { text-align: left; font-weight: 500; }
-.grafica.cinta .ver-tabla { top: auto; bottom: -4px; }
+.grafica.cinta .ver-tabla { right: auto; left: 0; }
