@@ -9,7 +9,10 @@
     "serve": "node tools/servir.mjs",
     "test": "node test/carga.mjs && node test/datos.mjs && node test/modelo_tabla.mjs",
     "test:e2e": "node test/e2e.mjs",
-    "test:escena": "node test/escena/construir.mjs && node test/escena/capturar.mjs"
+    "test:escena": "node test/escena/construir.mjs && node test/escena/capturar.mjs",
+    "planta": "node tools/planta.mjs",
+    "planta:instalar": "npm install --prefix gateway && npm install --prefix tools/planta-virtual",
+    "test:planta": "cd gateway && node --test && cd ../tools/planta-virtual && node --test && cd ../.. && node --test tools/planta.test.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
