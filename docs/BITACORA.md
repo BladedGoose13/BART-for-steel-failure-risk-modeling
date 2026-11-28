@@ -105,3 +105,10 @@ Una entrada por tarea: fecha y hora, tarea del backlog, qué cambió, decisiones
 - Vista `src/datos.jsx`: fuente Demo / Gateway (URL) / Repetición CSV (`conectar('repeticion', { csv })` en `conexion.js`), mapeo de tags (JSON validado, guardado en localStorage), costos y especificaciones por destino editables (`src/datos/config.js`, clave `recocido.config`; vacío = sin límite; restaurar ejemplo), importación de rollos desde CSV o .xlsx (`src/datos/importar.js`, parser propio, sin SheetJS; xlsx con `DecompressionStream`) y plantilla .xlsx.
 - Decisiones: los rollos importados entran a la pila solo hasta donde caben en el horno actual; reducción en fracción (0-1) se toma como %; sin columna de reducción se usa 60 % (ejemplo); familia desconocida pasa a CS con aviso. El mapeo de tags solo se guarda y resume: aún no se envía al gateway (formato por definir con Ternium).
 - Pruebas: `test/datos.mjs` (CSV, xlsx, tags) y pasos nuevos en e2e (persistencia, importación, fuentes, sin scroll, móvil).
+
+## P1.4 Interfaz del modelo de propiedades
+- `predecir(rollo, dosis)` en `src/model.js` con dos implementaciones: demo (JMAK, por defecto; `npm test` da la misma salida que antes) y tabla de consulta del BART. `evaluar` y `optimizarCarga` ya no suponen 200 draws (usan el largo de los draws de la implementación).
+- Selección: `configurarModelo({ tipo, tabla })`, `cargarTablaModelo(url)` y `?tabla=<url>` en la página. Formato en `docs/02_arquitectura.md`. Ejemplo pequeño `src/modelo_tabla_ejemplo.json` (marcado `ejemplo`, generado del demo con `tools/generar_tabla_ejemplo.mjs`, 10 draws por nodo); no se incluye en el build.
+- Supuestos: la tabla fija ancho y peso en la mediana (la rejilla es dosis × espesor × reducción por familia); sigma por propiedad es la media del posterior; fuera de la rejilla se sujeta al borde y fuera del historial se ensanchan los draws (el BART no extrapola).
+- Notebook: última celda exporta `modelo_tabla.json` desde el BART. No se ejecutó (sin datos aquí); revisar nombres de columnas al correrla.
+- Pruebas: `test/modelo_tabla.mjs` (nodos exactos, interpolación, fuera de dominio, errores), añadido a `npm test`.

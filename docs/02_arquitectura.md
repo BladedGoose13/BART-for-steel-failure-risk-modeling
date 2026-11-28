@@ -88,6 +88,13 @@ export interface FuenteDatos {
   3. **Servicio Python** (FastAPI) detrás del gateway para producción.
 - Mantener una interfaz única: `predecir(rollo, dosis) → { draws por propiedad, sigma }`, para cambiar de modelo
   sin tocar la UI.
+- **Implementado (P1.4):** `predecir(rollo, dosis) → { mu: [draws ys, uts, el], sigma: [3] }` en `src/model.js`;
+  `configurarModelo({ tipo: 'demo' | 'tabla', tabla })` elige la implementación (demo por defecto) y
+  `?tabla=<url>` en la página carga una tabla. Formato JSON: `{ ejemplo, version: 1, propiedades, sigma: [3],
+  ejes: { dosis, espesor, reduccion }, familias: { CS: { mu: [id][ie][ir][prop] → [draws] } } }`; interpolación
+  multilineal (log de dosis), sujeta al borde fuera de la rejilla y ensancha los draws fuera del historial.
+  Ejemplo: `src/modelo_tabla_ejemplo.json` (generado del demo con `tools/generar_tabla_ejemplo.mjs`; marcado
+  `ejemplo`). La última celda del notebook exporta la tabla real.
 
 ### Gateway (Node.js, on-prem) — por crear en `gateway/`
 

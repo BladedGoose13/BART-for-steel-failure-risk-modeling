@@ -1,5 +1,5 @@
 // Simulador de recocido en campana: vista del horno (3D) y dashboard del modelo de riesgo.
-import { COSTOS, evaluar, optimizarCarga, rolloCritico, decision } from './model.js';
+import { COSTOS, cargarTablaModelo, evaluar, optimizarCarga, rolloCritico, decision } from './model.js';
 import { gas, T_ENFRIAMIENTO } from './engine.js';
 import { calcular, CANDIDATOS } from './worker.js';
 import { HORNOS, PATIO, MAX_ROLLOS, pila, paraMotor } from './furnace.js';
@@ -10,6 +10,9 @@ import { PlantaEnVivo } from './planta.jsx';
 import { DatosConexion } from './datos.jsx';
 import { cargarConfig, guardarConfig, configActual } from './datos/config.js';
 import { SECTORES } from './model.js';
+
+// Modelo de propiedades: demo por defecto; con ?tabla=<url del JSON> se usa la tabla de consulta del BART (docs/02)
+try { const u = new URLSearchParams(location.search).get('tabla'); if (u) cargarTablaModelo(u).catch((e) => console.warn(e.message)); } catch { /* sin URL */ }
 import { n, hrs, Spinner, Icono, useMedia } from './ui.jsx';
 
 const { useState, useEffect, useRef, useMemo } = React;

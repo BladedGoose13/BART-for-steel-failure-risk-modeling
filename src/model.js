@@ -61,19 +61,81 @@ function Phi(z) {
   return z >= 0 ? 0.5 * (1 + y) : 0.5 * (1 - y);
 }
 
+// ── Interfaz del modelo de propiedades ──────────────────────────────────────────────────────────
+// predecir(rollo, dosis) → { mu: [draws ys, draws uts, draws el], sigma: [3] }   (ver docs/02, "Modelo")
+// Dos implementaciones intercambiables con configurarModelo(): 'demo' (JMAK, por defecto) y 'tabla'
+// (tabla de consulta exportada del BART, ver docs/02 y el notebook).
+function predecirDemo(p, dosis) {
+  const tReq = dosisRequerida(p), extra = 1 + 2.5 * fueraDelHistorial(dosis);
+  const mu = [[], [], []];
+  for (let d = 0; d < N_DRAWS; d++) {
+    const m = medias(p, dosis, tReq * Math.exp(SD_CINETICA * extra * Z[4 * d]));
+    for (let k = 0; k < 3; k++) mu[k].push(m[k] + SD_EPISTEMICO[k] * extra * Z[4 * d + 1 + k]);
+  }
+  return { mu, sigma: SD_ALEATORIO };
+}
+
+// Formato de la tabla (JSON):
+// { ejemplo: bool, version: 1, ejes: { dosis: [...], espesor: [...], reduccion: [...] }, sigma: [3],
+//   familias: { CS: { mu: [id][ie][ir][prop] → [draws...] }, ... } }
+// Rejilla regular por familia; interpolación multilineal en dosis (log), espesor y reducción; los draws se
+// interpolan índice a índice (cada draw es un modelo plausible). Fuera de la rejilla se sujeta al borde.
+const posicion = (eje, x) => {   // → [índice inferior, fracción hacia el siguiente]
+  const n = eje.length;
+  if (n < 2 || x <= eje[0]) return [0, 0];
+  if (x >= eje[n - 1]) return [n - 2, 1];
+  let i = 0; while (eje[i + 1] < x) i++;
+  return [i, (x - eje[i]) / (eje[i + 1] - eje[i])];
+};
+function predecirTabla(tabla, p, dosis) {
+  const fam = tabla.familias[p.familia];
+  if (!fam) throw new Error(`La tabla del modelo no tiene la familia ${p.familia}`);
+  const { dosis: ed, espesor: ee, reduccion: er } = tabla.ejes;
+  const ld = ed.map(Math.log);
+  const dc = Math.min(Math.max(dosis, ed[0]), ed[ed.length - 1]);
+  const [i, fd] = posicion(ld, Math.log(dc)), [j, fe] = posicion(ee, p.espesor), [l, fr] = posicion(er, p.reduccion);
+  const K = fam.mu[0][0][0][0].length, mu = [0, 1, 2].map(() => new Float64Array(K));
+  for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) for (let c = 0; c < 2; c++) {
+    const w = (a ? fd : 1 - fd) * (b ? fe : 1 - fe) * (c ? fr : 1 - fr);
+    if (w === 0) continue;
+    const nodo = fam.mu[Math.min(i + a, ed.length - 1)][Math.min(j + b, ee.length - 1)][Math.min(l + c, er.length - 1)];
+    for (let k = 0; k < 3; k++) for (let d = 0; d < K; d++) mu[k][d] += w * nodo[k][d];
+  }
+  // El BART no extrapola: fuera del historial se ensancha la dispersión de los draws alrededor de su media
+  const extra = 1 + 2.5 * fueraDelHistorial(dosis);
+  if (extra > 1) for (let k = 0; k < 3; k++) {
+    const m = mu[k].reduce((x, y) => x + y, 0) / K;
+    for (let d = 0; d < K; d++) mu[k][d] = m + extra * (mu[k][d] - m);
+  }
+  return { mu, sigma: tabla.sigma };
+}
+
+let implementacion = { tipo: 'demo', tabla: null };
+export const modeloActual = () => implementacion.tipo;
+// configurarModelo({ tipo: 'demo' }) | configurarModelo({ tipo: 'tabla', tabla: <objeto JSON> })
+export function configurarModelo({ tipo = 'demo', tabla = null } = {}) {
+  if (tipo === 'tabla' && !(tabla && tabla.ejes && tabla.familias && tabla.sigma)) throw new Error('Tabla del modelo inválida');
+  if (tipo !== 'demo' && tipo !== 'tabla') throw new Error(`Modelo desconocido: ${tipo}`);
+  implementacion = { tipo, tabla };
+}
+// Carga la tabla desde una URL (JSON) y activa la implementación 'tabla'
+export async function cargarTablaModelo(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`No se pudo leer la tabla del modelo (${r.status})`);
+  configurarModelo({ tipo: 'tabla', tabla: await r.json() });
+}
+export const predecir = (p, dosis) => implementacion.tipo === 'tabla' ? predecirTabla(implementacion.tabla, p, dosis) : predecirDemo(p, dosis);
+
 // Predicción con incertidumbre y riesgo de salir de spec para un sector
 const DOMINIOS = [[15, 100], [35, 110], [0, 50]];
 export function evaluar(p, dosis, sector, { curvas = false } = {}) {
   const lim = SECTORES[sector], tReq = dosisRequerida(p);
-  const extra = 1 + 2.5 * fueraDelHistorial(dosis);
-  const pDraw = new Float64Array(N_DRAWS), mu = [[], [], []];
-  for (let d = 0; d < N_DRAWS; d++) {
-    const m = medias(p, dosis, tReq * Math.exp(SD_CINETICA * extra * Z[4 * d]));
+  const { mu, sigma } = predecir(p, dosis), N = mu[0].length;
+  const pDraw = new Float64Array(N);
+  for (let d = 0; d < N; d++) {
     let pasa = 1;
     for (let k = 0; k < 3; k++) {
-      const v = m[k] + SD_EPISTEMICO[k] * extra * Z[4 * d + 1 + k];
-      mu[k].push(v);
-      const s = SD_ALEATORIO[k];
+      const v = mu[k][d], s = sigma[k];
       pasa *= 1 - (Phi((lim.lo[k] - v) / s) + (1 - Phi((lim.hi[k] - v) / s)));
     }
     pDraw[d] = 1 - pasa;
@@ -82,8 +144,8 @@ export function evaluar(p, dosis, sector, { curvas = false } = {}) {
   const props = PROPIEDADES.map((pr, k) => {
     const v = Float64Array.from(mu[k]).sort();
     const media = v.reduce((a, b) => a + b, 0) / v.length;
-    const sTot = Math.sqrt(SD_ALEATORIO[k] ** 2 + (v[Math.floor(0.84 * v.length)] - v[Math.floor(0.16 * v.length)]) ** 2 / 4);
-    const s = SD_ALEATORIO[k], salida = { ...pr, media, p10: media - 1.2816 * sTot, p90: media + 1.2816 * sTot, lo: lim.lo[k], hi: lim.hi[k] };
+    const sTot = Math.sqrt(sigma[k] ** 2 + (v[Math.floor(0.84 * v.length)] - v[Math.floor(0.16 * v.length)]) ** 2 / 4);
+    const s = sigma[k], salida = { ...pr, media, p10: media - 1.2816 * sTot, p90: media + 1.2816 * sTot, lo: lim.lo[k], hi: lim.hi[k] };
     if (curvas) {   // densidad predictiva: mezcla de normales, una por draw del posterior
       const [a, b] = DOMINIOS[k], N = 120, curva = new Float64Array(N);
       let pf = 0;
@@ -97,8 +159,8 @@ export function evaluar(p, dosis, sector, { curvas = false } = {}) {
     return salida;
   });
   return {
-    p: pDraw.reduce((a, b) => a + b, 0) / N_DRAWS,
-    p10: orden[Math.floor(0.1 * N_DRAWS)], p50: orden[Math.floor(0.5 * N_DRAWS)], p90: orden[Math.floor(0.9 * N_DRAWS)], pDraws: pDraw,
+    p: pDraw.reduce((a, b) => a + b, 0) / N,
+    p10: orden[Math.floor(0.1 * N)], p50: orden[Math.floor(0.5 * N)], p90: orden[Math.floor(0.9 * N)], pDraws: pDraw,
     props, tReq, margen: dosis / tReq,
     recristalizado: 1 - Math.exp(-3 * Math.pow(Math.max(dosis, 0) / tReq, 1.5)),
     fuera: !dentroDelHistorial(dosis),
@@ -129,8 +191,8 @@ export function optimizarCarga(rollos, candidatos, dosis, c = COSTOS) {
   // Solo se recomienda donde todos los rollos quedan dentro del historial; si no hay, se avisa
   const enHistorial = filas.filter((f) => f.dentro), validos = enHistorial.length ? enHistorial : filas;
   const opt = validos.reduce((a, b) => (b.total < a.total ? b : a));
-  const tDraws = new Float64Array(N_DRAWS);
-  for (let d = 0; d < N_DRAWS; d++) {
+  const ND = validos[0].evs[0].pDraws.length, tDraws = new Float64Array(ND);
+  for (let d = 0; d < ND; d++) {
     let mejor = Infinity;
     for (const f of validos) {
       let cst = c.hora * f.t;
@@ -140,7 +202,7 @@ export function optimizarCarga(rollos, candidatos, dosis, c = COSTOS) {
   }
   const orden = Float64Array.from(tDraws).sort();
   const ventana = enHistorial.length ? [enHistorial[0].t, enHistorial[enHistorial.length - 1].t] : null;
-  return { filas, opt, tDraws, ventana, tP10: orden[Math.floor(0.1 * N_DRAWS)], tP50: orden[Math.floor(0.5 * N_DRAWS)], tP90: orden[Math.floor(0.9 * N_DRAWS)] };
+  return { filas, opt, tDraws, ventana, tP10: orden[Math.floor(0.1 * ND)], tP50: orden[Math.floor(0.5 * ND)], tP90: orden[Math.floor(0.9 * ND)] };
 }
 
 // El rollo que manda: el de mayor P90 de falla; si todos están limpios, el de menor margen de dosis

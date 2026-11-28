@@ -41,7 +41,7 @@
   3D y de Planta en vivo; GitHub Action para publicar `dist/` en Pages. Mismo comportamiento, pruebas verdes.
 - [x] **P1.3 Datos y conexión:** elegir fuente, URL del gateway, cargar mapeo de tags, editar costos y
   especificaciones por destino (persistir en `localStorage`), importar rollos desde Excel/CSV (SheetJS).
-- [ ] **P1.4 Interfaz del modelo de propiedades** `predecir(rollo, dosis)` con dos implementaciones: demo (JMAK
+- [x] **P1.4 Interfaz del modelo de propiedades** `predecir(rollo, dosis)` con dos implementaciones: demo (JMAK
   actual) y **tabla de consulta del BART** (JSON exportado desde el notebook; agregar al notebook la celda que lo
   exporta). Ver `docs/02_arquitectura.md` → Modelo.
 - [ ] **P1.5 Pantalla de carga** con el estilo de la v2 (registro de pasos, sin milisegundos) y una animación
