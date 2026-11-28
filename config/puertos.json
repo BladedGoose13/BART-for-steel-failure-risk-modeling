@@ -1,0 +1,1 @@
+{ "ejemplo": true, "opcua": 4840, "mqtt": 1883, "mqttTls": 8883, "ingesta": 8788, "websocket": 8787, "app": 8765, "pi": 443 }

@@ -1,0 +1,19 @@
+{
+  "name": "planta-virtual-recocido",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Planta virtual de recocido en campana (EJEMPLO): 24 bases simuladas que publican por OPC UA y MQTT Sparkplug B. Solo para probar el gateway.",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node index.js",
+    "tags": "node generar_tags.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "aedes": "^1.2.0",
+    "mqtt": "^5.16.1",
+    "node-opcua": "^2.182.2",
+    "sparkplug-payload": "^1.0.3"
+  }
+}
