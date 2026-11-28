@@ -23,7 +23,8 @@ await pg.mouse.move(bb.x + 20, bb.y + 10); await pg.mouse.down(); await pg.mouse
 await pg.waitForTimeout(400);
 revisar((await pg.$$('.barra')).length === 3, 'arrastrar fuera retira el rollo');
 
-// Arrastrar una ficha del patio a la pila (BUG CONOCIDO: hoy no agrega; tocar sí agrega)
+// Arrastrar una ficha del patio a la pila (el ratón de Playwright no desplaza solo: la ficha debe estar visible)
+await (await pg.$$('.ficha'))[4].scrollIntoViewIfNeeded();
 const f = await (await pg.$$('.ficha'))[4].boundingBox(), m = await (await pg.$('.marco-pila')).boundingBox();
 await pg.mouse.move(f.x + 10, f.y + 10); await pg.mouse.down();
 for (let i = 1; i <= 12; i++) await pg.mouse.move(f.x + 10 + ((m.x + 140 - f.x - 10) * i) / 12, f.y + 10 + ((m.y + 60 - f.y - 10) * i) / 12);
