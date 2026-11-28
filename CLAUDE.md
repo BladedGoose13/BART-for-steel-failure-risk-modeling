@@ -94,3 +94,7 @@ npx playwright install chromium   # si Playwright no encuentra navegador
 2. `npm run build` sin errores; `npm test` y `npm run test:e2e` pasan; cero errores de consola.
 3. Revisaste las capturas a 1440×900, 1280×720 y 390×844: sin scroll en escritorio, sin traslapes, texto legible.
 4. Anotaste en `docs/BITACORA.md` qué cambió y cualquier supuesto nuevo.
+
+## Git remoto
+- `origin` es GitHub (BladedGoose13/BART-for-steel-failure-risk-modeling). Al terminar cada parte: `git push -u origin <tu-rama>`.
+  Nunca a `main`, nunca con `--force`.
