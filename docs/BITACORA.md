@@ -112,3 +112,10 @@ Una entrada por tarea: fecha y hora, tarea del backlog, qué cambió, decisiones
 - Supuestos: la tabla fija ancho y peso en la mediana (la rejilla es dosis × espesor × reducción por familia); sigma por propiedad es la media del posterior; fuera de la rejilla se sujeta al borde y fuera del historial se ensanchan los draws (el BART no extrapola).
 - Notebook: última celda exporta `modelo_tabla.json` desde el BART. No se ejecutó (sin datos aquí); revisar nombres de columnas al correrla.
 - Pruebas: `test/modelo_tabla.mjs` (nodos exactos, interpolación, fuera de dominio, errores), añadido a `npm test`.
+
+## P1.5 Pantalla de carga
+- Pantalla de arranque en el HTML de `build.mjs` (CSS y marcado inline, antes de React): anillos del rollo que se calientan del gris al naranja (`arr-calentar`), título y registro de pasos con hora `HH:MM:SS` (sin milisegundos). Aparece en el primer render.
+- Pasos: «Cargando la interfaz» (inline), «Interfaz montada: simulando N rollos y M tiempos de saturación» (al montar la app) y «Simulación lista»; al terminar la simulación inicial (`listo`) la pantalla se desvanece y se quita. Hook `window.arranque.paso/listo` en `src/app.jsx`.
+- Medido en Chromium local: la pantalla se retira a ~1.2 s con la demo.
+- Decisiones: se conservó el overlay React `.carga` (su `detached` lo usa el e2e); la pantalla de arranque lo cubre hasta que la simulación termina. Animación desactivada con `prefers-reduced-motion`.
+- Pendiente: el 404 en consola viene de un recurso ausente (el logo de Ternium no existe); el e2e ya lo filtra.

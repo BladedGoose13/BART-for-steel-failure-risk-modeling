@@ -44,7 +44,7 @@
 - [x] **P1.4 Interfaz del modelo de propiedades** `predecir(rollo, dosis)` con dos implementaciones: demo (JMAK
   actual) y **tabla de consulta del BART** (JSON exportado desde el notebook; agregar al notebook la celda que lo
   exporta). Ver `docs/02_arquitectura.md` → Modelo.
-- [ ] **P1.5 Pantalla de carga** con el estilo de la v2 (registro de pasos, sin milisegundos) y una animación
+- [x] **P1.5 Pantalla de carga** con el estilo de la v2 (registro de pasos, sin milisegundos) y una animación
   del rollo calentándose; aparece < 2 s.
 - [ ] **P1.6 Accesibilidad:** pila operable con teclado (mover arriba/abajo, quitar), tabla alternativa para cada
   gráfica, foco visible, `aria-live` para avisos y alarmas.

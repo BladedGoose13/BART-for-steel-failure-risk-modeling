@@ -210,6 +210,9 @@ function App() {
       ) },
   ] : null;
   const listo = !!completo || !rollos.length;
+  // Pantalla de arranque de index.html: registra pasos y la retira cuando termina la simulación inicial
+  useEffect(() => { window.arranque?.paso(`Interfaz montada: simulando ${rollos.length} rollos y ${CANDIDATOS.length} tiempos de saturación`); }, []);
+  useEffect(() => { if (listo) { window.arranque?.paso('Simulación lista'); window.arranque?.listo(); } }, [listo]);
   return (
     <>
       {!listo && (
