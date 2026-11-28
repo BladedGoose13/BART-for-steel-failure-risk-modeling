@@ -22,6 +22,9 @@
 - **URL:** el hash guarda proceso/vista/pestaña (`#/recocido/dashboard/termico`). Se lee al cargar, reacciona a
   atrás/adelante y a ediciones a mano; un valor inválido cae al de por defecto (`#/recocido/horno/carga`). Lógica en
   `src/navegacion.js`.
+- **En vivo → Horno 3D:** clic en el id de una base o en un rollo de la tabla de En vivo abre Horno 3D en modo en vivo
+  (carga y tiempo del store, solo lectura). Un chip «En vivo · Bxx» junto a las pestañas regresa a la fila. Lo medido va con color; el
+  resto del ciclo, proyectado con la receta de la base, va atenuado y rayado en la pista, con la marca «ahora». El simulador queda intacto.
 - Atajos de teclado: `1–3` vistas, `[` colapsa/expande la barra, espacio reproduce el ciclo, `←/→` en la fila de
   pestañas cambia de pestaña.
 - Móvil (< 860 px): cabecera con logo, proceso y punto de conexión; barra inferior con las 3 vistas; la fila de

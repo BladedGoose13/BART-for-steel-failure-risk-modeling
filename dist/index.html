@@ -752,6 +752,37 @@ svg.mini.critico path { stroke: #ff8a66; }
   .grafica:has(.leyenda) .ver-tabla { top: -20px; }
 }
 
+/* En vivo → Horno 3D (modo en vivo): chip de regreso, paneles de solo lectura y la marca «ahora» del reproductor */
+.pv-ver3d { border: 0; background: none; padding: 0; color: inherit; font: inherit; cursor: pointer; }
+.pv-ver3d:hover b { color: var(--acento); text-decoration: underline; }
+.pv-sub { cursor: pointer; }
+.pv-sub:hover td { background: var(--gris-100); }
+.pv-sub.foco td { background: rgba(255,153,0,.12); }
+.pv-sub.foco td:first-child { box-shadow: inset 2px 0 0 var(--acento); }
+.chip-vivo { display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255,153,0,.45); background: var(--acento-suave); color: var(--texto); font: 500 12.5px var(--sans); cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s; }
+.chip-vivo:hover { border-color: var(--acento); background: rgba(255,153,0,.22); }
+.vivo-cab .hp-titulo { margin-top: 2px; }
+.vivo-med { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 8px; margin: 10px 0 4px; padding-bottom: 10px; border-bottom: 1px solid var(--linea); }
+.vivo-med dt { font-size: 11px; color: var(--texto-4); white-space: nowrap; }
+.vivo-med dd { margin: 2px 0 0; font-size: 14px; white-space: nowrap; }
+.vivo-med small { font-size: 11px; color: var(--texto-3); margin-left: 2px; }
+.vivo-lista { margin-top: 10px; }
+.opcion-rollo.sel { border-color: var(--acento); background: rgba(255,153,0,.06); }
+.opcion-rollo .dosis { flex: none; }
+.vivo-datos { margin: 10px 0 0; display: grid; gap: 0; }
+.vivo-datos > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 28px; border-bottom: 1px solid var(--linea); font-size: 12.5px; }
+.vivo-datos dt { color: var(--texto-3); white-space: nowrap; }
+.vivo-datos dd { margin: 0; display: inline-flex; align-items: center; gap: 8px; text-align: right; min-width: 0; }
+.vivo-datos .badge { font-size: 10.5px; }
+.vivo-nota { margin: 10px 0 0; font-size: 12px; line-height: 1.45; }
+.vivo-rollo .hp-titulo { margin-top: 14px; }
+.pista .proyeccion { position: absolute; right: 0; top: 9px; height: 6px; pointer-events: none; background: repeating-linear-gradient(135deg, rgba(125,132,135,.38) 0 2px, transparent 2px 5px); }
+.pista .marca-ahora { position: absolute; top: -8px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; pointer-events: none; font: 500 10px var(--mono); color: var(--texto-2); }
+.pista .marca-ahora i { width: 1px; height: 14px; background: var(--texto-2); }
+.icono.ahora { width: auto; padding: 0 10px; font: 500 12px var(--sans); }
+.icono.ahora[aria-pressed=true] { color: var(--acento); border-color: rgba(255,153,0,.45); background: var(--acento-suave); }
+.vivo-cab .corto { display: none; }
+
 
 #arranque { position: fixed; inset: 0; z-index: 100; background: var(--fondo); display: grid; place-items: center; transition: opacity .5s var(--curva); }
 #arranque.sale { opacity: 0; pointer-events: none; }
@@ -1008,8 +1039,8 @@ svg.mini.critico path { stroke: #ff8a66; }
     if (mapa.size > 24) mapa.delete(mapa.keys().next().value);
     return v;
   }
-  function calcular(rollos, avisar) {
-    const total = 2 * rollos.length;
+  function calcular(rollos, avisar, { soloSims = false } = {}) {
+    const total = (soloSims ? 1 : 2) * rollos.length;
     let hecho = 0;
     const sims = rollos.map((p) => {
       const s = recordar(cacheSim, JSON.stringify(p), () => simular(p));
@@ -1017,6 +1048,7 @@ svg.mini.critico path { stroke: #ff8a66; }
       return s;
     });
     avisar({ tipo: "sims", sims });
+    if (soloSims) return;
     const barridos = rollos.map((p) => {
       const b = recordar(cacheBarrido, JSON.stringify({ ...p, tSat: 0 }), () => barrerSaturacion(p, CANDIDATOS));
       avisar({ tipo: "progreso", hecho: ++hecho, total });
@@ -1025,7 +1057,7 @@ svg.mini.critico path { stroke: #ff8a66; }
     avisar({ tipo: "barridos", barridos, candidatos: CANDIDATOS });
   }
   if (typeof self !== "undefined" && typeof window === "undefined") {
-    self.onmessage = (e) => calcular(e.data.rollos, (msg) => self.postMessage({ id: e.data.id, ...msg }));
+    self.onmessage = (e) => calcular(e.data.rollos, (msg) => self.postMessage({ id: e.data.id, ...msg }), { soloSims: !!e.data.soloSims });
   }
 })();
 
@@ -2163,8 +2195,8 @@ Error generating stack: `+a.message+`
     if (mapa.size > 24) mapa.delete(mapa.keys().next().value);
     return v;
   }
-  function calcular(rollos, avisar2) {
-    const total = 2 * rollos.length;
+  function calcular(rollos, avisar2, { soloSims = false } = {}) {
+    const total = (soloSims ? 1 : 2) * rollos.length;
     let hecho = 0;
     const sims = rollos.map((p) => {
       const s = recordar(cacheSim, JSON.stringify(p), () => simular(p));
@@ -2172,6 +2204,7 @@ Error generating stack: `+a.message+`
       return s;
     });
     avisar2({ tipo: "sims", sims });
+    if (soloSims) return;
     const barridos = rollos.map((p) => {
       const b = recordar(cacheBarrido, JSON.stringify({ ...p, tSat: 0 }), () => barrerSaturacion(p, CANDIDATOS));
       avisar2({ tipo: "progreso", hecho: ++hecho, total });
@@ -2180,7 +2213,7 @@ Error generating stack: `+a.message+`
     avisar2({ tipo: "barridos", barridos, candidatos: CANDIDATOS });
   }
   if (typeof self !== "undefined" && typeof window === "undefined") {
-    self.onmessage = (e) => calcular(e.data.rollos, (msg) => self.postMessage({ id: e.data.id, ...msg }));
+    self.onmessage = (e) => calcular(e.data.rollos, (msg) => self.postMessage({ id: e.data.id, ...msg }), { soloSims: !!e.data.soloSims });
   }
 
   // src/furnace.js
@@ -2371,7 +2404,7 @@ void main() {
 }`;
   var FS_CAMPO = `${CAB}${COMUN}
 in vec3 vPos; in vec3 vN; in vec2 vRZ; in float vPlano; in float vTh;
-uniform sampler2D uCampo; uniform sampler2D uMapa; uniform vec2 uTam; uniform float uEspiras; uniform float uResalte;
+uniform sampler2D uCampo; uniform sampler2D uMapa; uniform vec2 uTam; uniform float uEspiras; uniform float uResalte; uniform float uAtenuar;
 out vec4 o;
 void main() {
   vec2 uv = (vRZ * (uTam - 1.) + .5) / uTam;
@@ -2385,6 +2418,7 @@ void main() {
   float fr = pow(1. - max(dot(n, vd), 0.), 4.);
   col += fr * .05;
   col = mix(col, vec3(1., .6, 0.), uResalte * (.1 + .6 * fr));
+  col = mix(col, vec3(dot(col, vec3(.3, .59, .11))) * .5, .72 * uAtenuar);   // proyección (aún no medida): tono atenuado
   o = vec4(niebla(col, vPos), 1.);
 }`;
   var FS_SOLIDO = `${CAB}${COMUN}
@@ -2720,7 +2754,11 @@ void main() {
       capas: { campanas: true, gas: true, corte: true },
       proceso: { tR: 7, tS: 14, tEnd: 33, Tsat: 680, abierto: true },
       tiempo: () => 0,
-      autoGiro: false
+      autoGiro: false,
+      foco: null,
+      // id del rollo que la cámara enfoca (modo en vivo); null = encuadre de toda la carga
+      proyeccion: null
+      // () => true cuando el tiempo mostrado es proyección (se dibuja atenuado)
     };
     let campanas = null;
     function hacerCampanas(alturaMax) {
@@ -2901,7 +2939,7 @@ void main() {
     const porId = /* @__PURE__ */ new Map();
     let placas = [];
     const levante = { int: 1, cal: 1, enf: 1 };
-    let giroVent = 0, velVent = 0, fuego = 0, aire = 0, tGas = 0;
+    let giroVent = 0, velVent = 0, fuego = 0, aire = 0, tGas = 0, atenuar = 0;
     const semilla = /* @__PURE__ */ (() => {
       let a = 1234567;
       return () => {
@@ -3139,6 +3177,7 @@ void main() {
       fuego += (objFuego - fuego) * (1 - Math.exp(-dt / 0.35));
       const objAire = levante.enf < 0.5 ? Math.max(0.25, Math.min(1, (tGas - 40) / Math.max(1, p.Tsat - 40))) : 0;
       aire += (objAire - aire) * (1 - Math.exp(-dt / 0.35));
+      atenuar += ((estado.proyeccion && estado.proyeccion() ? 1 : 0) - atenuar) * (1 - Math.exp(-dt / 0.2));
       if (cam.objetivo) {
         const k = 1 - Math.exp(-dt / 0.18);
         for (const c of ["az", "pitch", "zoom"]) cam[c] += (cam.objetivo[c] - cam[c]) * k;
@@ -3154,7 +3193,12 @@ void main() {
       const medio = (arriba + 0.3 + H_BASE) / 2 + 0.15;
       const distAlto = medio / Math.tan(FOV / 2) + 1.2;
       const distAncho = (R_BASE + 0.3) / (Math.tan(FOV / 2) * (W / H)) + 1.6;
-      const objDist = Math.max(distAlto, distAncho), objTy = (arriba - H_BASE) / 2 - 0.1;
+      let objDist = Math.max(distAlto, distAncho), objTy = (arriba - H_BASE) / 2 - 0.1;
+      const enfocado = estado.foco && vista.find((v) => v.id === estado.foco);
+      if (enfocado) {
+        objTy = enfocado.y0 + enfocado.H / 2;
+        objDist = Math.max(distAncho * 0.78, Math.max(enfocado.H, 1.2) / Math.tan(FOV / 2) + 2.4);
+      }
       const kc = 1 - Math.exp(-dt / 0.5);
       cam.dist += (objDist - cam.dist) * kc;
       cam.ty += (objTy - cam.ty) * kc;
@@ -3227,6 +3271,7 @@ void main() {
         gl.uniform2f(u.uTam, nr, nz);
         gl.uniform1f(u.uEspiras, Math.min(v.espiras || 40, 46));
         gl.uniform1f(u.uResalte, v.resalte);
+        gl.uniform1f(u.uAtenuar, atenuar);
         gl.bindVertexArray(malla.vao);
         dibujarAnillo(u, malla, v.H, v.y0, v.Ri, v.Ro);
       }
@@ -3591,15 +3636,17 @@ void main() {
     placa: ["Placa convectora", "Separa los rollos y deja pasar el gas entre ellos."],
     base: ["Base y ventilador", "El ventilador empuja el gas por la placa difusora y lo succiona por los ojos de los rollos."]
   };
-  function Visor({ escenaRef, rollos, sims, horno, receta, vista, setVista, seleccion, setSeleccion, critico, proceso, tAnim, reproduciendo, alternar, buscar, vel, setVel, ocupado }) {
-    const lienzo = useRef2(null), capa = useRef2(null);
+  function Visor({ escenaRef, rollos, sims, horno, receta, vista, setVista, seleccion, setSeleccion, critico, proceso, tAnim, reproduciendo, alternar, buscar, vel, setVel, ocupado, vivo = null }) {
+    const lienzo = useRef2(null), capa = useRef2(null), vivoR = useRef2(vivo), eligeR = useRef2(setSeleccion);
+    vivoR.current = vivo;
+    eligeR.current = setSeleccion;
     const [pase, setPase] = useState2(null), [sinGL, setSinGL] = useState2(false), [, setLista] = useState2(false);
     const lecturaT = useRef2(null), lecturaF = useRef2(null), avance = useRef2(null), rango = useRef2(null);
     const H = HORNOS[horno];
     useEffect2(() => {
       let e2 = null;
       try {
-        e2 = crearEscena(lienzo.current, capa.current, { alPasar: setPase, alElegir: setSeleccion });
+        e2 = crearEscena(lienzo.current, capa.current, { alPasar: setPase, alElegir: (id) => eligeR.current(id) });
       } catch (err) {
         console.error(err);
       }
@@ -3627,13 +3674,16 @@ void main() {
       e.estado.autoGiro = vista.giro;
       e.estado.proceso = proceso;
       e.estado.tiempo = () => tAnim.current;
+      e.estado.foco = vivo ? seleccion : null;
+      e.estado.proyeccion = vivo ? () => tAnim.current > vivo.tAhora + 0.02 : null;
     }
     useEffect2(() => {
       let raf;
       const f = () => {
         const t2 = tAnim.current, fase = FASES(proceso).find(([, , b]) => t2 <= b + 1e-6) || FASES(proceso)[2];
         if (lecturaT.current) lecturaT.current.textContent = n(t2, 1);
-        if (lecturaF.current) lecturaF.current.textContent = e && e.estado.cerrado === false && t2 === 0 ? "Cerrando campanas" : t2 <= 0 && !reproduciendo ? "Carga abierta" : t2 >= proceso.tEnd - 0.01 ? "Ciclo terminado" : fase[0];
+        const v = vivoR.current, previo = v && t2 > 1e-3 && t2 < proceso.tEnd - 0.01 ? t2 > v.tAhora + 0.02 ? "Proyección · " : "Medido · " : "";
+        if (lecturaF.current) lecturaF.current.textContent = e && e.estado.cerrado === false && t2 === 0 ? "Cerrando campanas" : t2 <= 0 && !reproduciendo ? "Carga abierta" : t2 >= proceso.tEnd - 0.01 ? "Ciclo terminado" : previo + fase[0];
         if (avance.current) avance.current.style.width = `${Math.min(t2, proceso.tEnd) / proceso.tEnd * 100}%`;
         if (rango.current && document.activeElement !== rango.current) rango.current.value = t2;
         raf = requestAnimationFrame(f);
@@ -3654,7 +3704,7 @@ void main() {
     if (pase) {
       if (pase.tipo === "rollo") {
         const k = rollos.findIndex((r2) => r2.id === pase.id), r = rollos[k], s = r && sims[r.id];
-        if (r) tip = { titulo: `Posición ${k + 1} · ${nombreRollo(r)}`, valor: s ? vista.modo === "T" ? `${n(valorEn(s, pase.rn, pase.zn))} °C` : `${n(valorEn(s, pase.rn, pase.zn), 2)} h-eq` : null, nota: "Clic para editar" };
+        if (r) tip = { titulo: `Posición ${k + 1} · ${nombreRollo(r)}`, valor: s ? vista.modo === "T" ? `${n(valorEn(s, pase.rn, pase.zn))} °C` : `${n(valorEn(s, pase.rn, pase.zn), 2)} h-eq` : null, nota: vivo ? "Clic para enfocar" : "Clic para editar" };
       } else {
         const [titulo, nota] = DESC_PARTE[pase.tipo === "campana" ? pase.cual : pase.tipo];
         tip = { titulo, nota };
@@ -3673,7 +3723,7 @@ void main() {
       ["corte", "Corte", Icono.corte],
       ["giro", "Girar solo", Icono.girar]
     ];
-    return /* @__PURE__ */ React.createElement("section", { className: "visor", "aria-label": "Horno de campana en 3D" }, /* @__PURE__ */ React.createElement("canvas", { ref: lienzo, className: "lienzo", role: "img", "aria-label": `Horno ${H.nombre} con ${rollos.length} rollos. Arrastra para girar.` }), /* @__PURE__ */ React.createElement("div", { className: "vineta" }), /* @__PURE__ */ React.createElement("div", { ref: capa, className: "capa-3d" }), /* @__PURE__ */ React.createElement("div", { className: `haz ${ocupado ? "si" : ""}` }), sinGL && /* @__PURE__ */ React.createElement("div", { className: "sin-gl" }, "Este navegador no tiene WebGL2. Prueba con Chrome, Edge, Firefox o Safari recientes."), /* @__PURE__ */ React.createElement("div", { className: "v-sup" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "tabs", role: "tablist", "aria-label": "Campo que se muestra" }, /* @__PURE__ */ React.createElement("button", { role: "tab", "aria-selected": vista.modo === "T", onClick: () => setVista((v) => ({ ...v, modo: "T" })) }, "Temperatura"), /* @__PURE__ */ React.createElement("button", { role: "tab", "aria-selected": vista.modo === "D", onClick: () => setVista((v) => ({ ...v, modo: "D" })) }, "Dosis")), /* @__PURE__ */ React.createElement("div", { className: "escala" }, /* @__PURE__ */ React.createElement("div", { className: "grad", style: { background: `linear-gradient(90deg, ${paradas.join(",")})` } }), /* @__PURE__ */ React.createElement("div", { className: "marcas" }, marcas.map(([v, txt]) => /* @__PURE__ */ React.createElement("span", { key: txt, style: { left: `${100 * posicion2(vista.modo, vista.modo === "T" ? v : Math.log10(v))}%` } }, txt))))), /* @__PURE__ */ React.createElement("div", { className: "herramientas", role: "toolbar", "aria-label": "Vista" }, herramientas.map(([k, txt, Ic]) => /* @__PURE__ */ React.createElement("button", { key: k, className: "icono", "aria-pressed": !!vista[k], title: txt, "aria-label": txt, onClick: () => setVista((v) => ({ ...v, [k]: !v[k] })) }, /* @__PURE__ */ React.createElement(Ic, null))), /* @__PURE__ */ React.createElement("button", { className: "icono", title: "Reiniciar vista", "aria-label": "Reiniciar vista", onClick: () => escenaRef.current && escenaRef.current.reiniciarVista() }, /* @__PURE__ */ React.createElement(Icono.centrar, null)))), vista.gas && t > 0 && t < proceso.tEnd && /* @__PURE__ */ React.createElement("div", { className: "leyenda-gas" }, gases.map(([c, txt]) => /* @__PURE__ */ React.createElement("span", { key: txt }, /* @__PURE__ */ React.createElement("i", { className: c }), txt))), !rollos.length && /* @__PURE__ */ React.createElement("div", { className: "aviso-vacio" }, "Arrastra rollos del patio a la carga"), tip && /* @__PURE__ */ React.createElement("div", { className: "tip-3d", style: { transform: `translate(${Math.min(pase.x + 14, (lienzo.current ? lienzo.current.clientWidth : 9999) - 250)}px, ${pase.y + 14}px)` } }, /* @__PURE__ */ React.createElement("b", null, tip.titulo), tip.valor && /* @__PURE__ */ React.createElement("span", { className: "v" }, tip.valor), /* @__PURE__ */ React.createElement("span", null, tip.nota)), e && !e.estado.cerrado && reproduciendo && /* @__PURE__ */ React.createElement("div", { className: "estado-campanas" }, /* @__PURE__ */ React.createElement(Spinner, null), "Bajando campanas"), /* @__PURE__ */ React.createElement("div", { className: "reproductor" }, /* @__PURE__ */ React.createElement("button", { className: "icono", onClick: alternar, "aria-label": reproduciendo ? "Pausar" : "Reproducir el recocido" }, reproduciendo ? /* @__PURE__ */ React.createElement(Icono.pausa, null) : /* @__PURE__ */ React.createElement(Icono.play, null)), /* @__PURE__ */ React.createElement("button", { className: "icono", onClick: () => buscar(0), "aria-label": "Volver al inicio" }, /* @__PURE__ */ React.createElement(Icono.inicio, null)), /* @__PURE__ */ React.createElement("div", { className: "lectura-t" }, /* @__PURE__ */ React.createElement("b", { ref: lecturaT }, "0.0"), /* @__PURE__ */ React.createElement("small", null, "h"), /* @__PURE__ */ React.createElement("span", { ref: lecturaF })), /* @__PURE__ */ React.createElement("div", { className: "pista" }, /* @__PURE__ */ React.createElement("div", { className: "fases" }, FASES(proceso).map(([f, a, b]) => /* @__PURE__ */ React.createElement("i", { key: f, className: f === "Saturación" ? "sat" : f === "Enfriamiento" ? "enf" : "", style: { width: `${(b - a) / proceso.tEnd * 100}%` }, title: f }))), /* @__PURE__ */ React.createElement("div", { className: "avance", ref: avance }), /* @__PURE__ */ React.createElement("input", { ref: rango, type: "range", min: 0, max: proceso.tEnd, step: 0.05, defaultValue: 0, onChange: (ev) => buscar(+ev.target.value), "aria-label": "Tiempo del ciclo" })), /* @__PURE__ */ React.createElement("button", { className: "icono vel", onClick: () => setVel(vel === 1 ? 2 : vel === 2 ? 4 : 1), "aria-label": "Velocidad de reproducción" }, vel, "×")));
+    return /* @__PURE__ */ React.createElement("section", { className: "visor", "aria-label": "Horno de campana en 3D" }, /* @__PURE__ */ React.createElement("canvas", { ref: lienzo, className: "lienzo", role: "img", "aria-label": `Horno ${H.nombre} con ${rollos.length} rollos. Arrastra para girar.` }), /* @__PURE__ */ React.createElement("div", { className: "vineta" }), /* @__PURE__ */ React.createElement("div", { ref: capa, className: "capa-3d" }), /* @__PURE__ */ React.createElement("div", { className: `haz ${ocupado ? "si" : ""}` }), sinGL && /* @__PURE__ */ React.createElement("div", { className: "sin-gl" }, "Este navegador no tiene WebGL2. Prueba con Chrome, Edge, Firefox o Safari recientes."), /* @__PURE__ */ React.createElement("div", { className: "v-sup" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "tabs", role: "tablist", "aria-label": "Campo que se muestra" }, /* @__PURE__ */ React.createElement("button", { role: "tab", "aria-selected": vista.modo === "T", onClick: () => setVista((v) => ({ ...v, modo: "T" })) }, "Temperatura"), /* @__PURE__ */ React.createElement("button", { role: "tab", "aria-selected": vista.modo === "D", onClick: () => setVista((v) => ({ ...v, modo: "D" })) }, "Dosis")), /* @__PURE__ */ React.createElement("div", { className: "escala" }, /* @__PURE__ */ React.createElement("div", { className: "grad", style: { background: `linear-gradient(90deg, ${paradas.join(",")})` } }), /* @__PURE__ */ React.createElement("div", { className: "marcas" }, marcas.map(([v, txt]) => /* @__PURE__ */ React.createElement("span", { key: txt, style: { left: `${100 * posicion2(vista.modo, vista.modo === "T" ? v : Math.log10(v))}%` } }, txt))))), /* @__PURE__ */ React.createElement("div", { className: "herramientas", role: "toolbar", "aria-label": "Vista" }, herramientas.map(([k, txt, Ic]) => /* @__PURE__ */ React.createElement("button", { key: k, className: "icono", "aria-pressed": !!vista[k], title: txt, "aria-label": txt, onClick: () => setVista((v) => ({ ...v, [k]: !v[k] })) }, /* @__PURE__ */ React.createElement(Ic, null))), /* @__PURE__ */ React.createElement("button", { className: "icono", title: "Reiniciar vista", "aria-label": "Reiniciar vista", onClick: () => escenaRef.current && escenaRef.current.reiniciarVista() }, /* @__PURE__ */ React.createElement(Icono.centrar, null)))), vista.gas && t > 0 && t < proceso.tEnd && /* @__PURE__ */ React.createElement("div", { className: "leyenda-gas" }, gases.map(([c, txt]) => /* @__PURE__ */ React.createElement("span", { key: txt }, /* @__PURE__ */ React.createElement("i", { className: c }), txt))), !rollos.length && /* @__PURE__ */ React.createElement("div", { className: "aviso-vacio" }, vivo ? "Esta base no tiene carga registrada" : "Arrastra rollos del patio a la carga"), tip && /* @__PURE__ */ React.createElement("div", { className: "tip-3d", style: { transform: `translate(${Math.min(pase.x + 14, (lienzo.current ? lienzo.current.clientWidth : 9999) - 250)}px, ${pase.y + 14}px)` } }, /* @__PURE__ */ React.createElement("b", null, tip.titulo), tip.valor && /* @__PURE__ */ React.createElement("span", { className: "v" }, tip.valor), /* @__PURE__ */ React.createElement("span", null, tip.nota)), e && !e.estado.cerrado && reproduciendo && /* @__PURE__ */ React.createElement("div", { className: "estado-campanas" }, /* @__PURE__ */ React.createElement(Spinner, null), "Bajando campanas"), /* @__PURE__ */ React.createElement("div", { className: "reproductor" }, /* @__PURE__ */ React.createElement("button", { className: "icono", onClick: alternar, "aria-label": reproduciendo ? "Pausar" : "Reproducir el recocido" }, reproduciendo ? /* @__PURE__ */ React.createElement(Icono.pausa, null) : /* @__PURE__ */ React.createElement(Icono.play, null)), /* @__PURE__ */ React.createElement("button", { className: "icono", onClick: () => buscar(0), "aria-label": "Volver al inicio" }, /* @__PURE__ */ React.createElement(Icono.inicio, null)), /* @__PURE__ */ React.createElement("div", { className: "lectura-t" }, /* @__PURE__ */ React.createElement("b", { ref: lecturaT }, "0.0"), /* @__PURE__ */ React.createElement("small", null, "h"), /* @__PURE__ */ React.createElement("span", { ref: lecturaF })), /* @__PURE__ */ React.createElement("div", { className: "pista" }, /* @__PURE__ */ React.createElement("div", { className: "fases" }, FASES(proceso).map(([f, a, b]) => /* @__PURE__ */ React.createElement("i", { key: f, className: f === "Saturación" ? "sat" : f === "Enfriamiento" ? "enf" : "", style: { width: `${(b - a) / proceso.tEnd * 100}%` }, title: f }))), vivo && /* @__PURE__ */ React.createElement("div", { className: "proyeccion", style: { left: `${Math.min(100, vivo.tAhora / proceso.tEnd * 100)}%` }, title: "Proyección del modelo con la receta de la base" }), /* @__PURE__ */ React.createElement("div", { className: "avance", ref: avance }), vivo && /* @__PURE__ */ React.createElement("div", { className: "marca-ahora", style: { left: `${Math.min(100, vivo.tAhora / proceso.tEnd * 100)}%` } }, /* @__PURE__ */ React.createElement("span", null, "ahora"), /* @__PURE__ */ React.createElement("i", null)), /* @__PURE__ */ React.createElement("input", { ref: rango, type: "range", min: 0, max: proceso.tEnd, step: 0.05, defaultValue: 0, onChange: (ev) => buscar(+ev.target.value), "aria-label": "Tiempo del ciclo" })), vivo && /* @__PURE__ */ React.createElement("button", { className: "icono ahora", "aria-pressed": vivo.seguir, onClick: vivo.irAhora, "aria-label": "Seguir el instante actual de la planta", title: "Ir al instante actual y seguir lo medido" }, "Ahora"), /* @__PURE__ */ React.createElement("button", { className: "icono vel", onClick: () => setVel(vel === 1 ? 2 : vel === 2 ? 4 : 1), "aria-label": "Velocidad de reproducción" }, vel, "×")));
   }
 
   // src/charts.jsx
@@ -5170,7 +5220,7 @@ void main() {
     if (total <= 1) return null;
     return /* @__PURE__ */ React.createElement("span", { className: "pv-pag", "aria-label": "Páginas" }, /* @__PURE__ */ React.createElement("button", { className: "icono", onClick: () => poner(Math.max(0, pag - 1)), disabled: pag === 0, "aria-label": "Página anterior" }, /* @__PURE__ */ React.createElement(Icono.abajo, { t: 14 })), /* @__PURE__ */ React.createElement("span", { className: "mono" }, pag + 1, "/", total), /* @__PURE__ */ React.createElement("button", { className: "icono", onClick: () => poner(Math.min(total - 1, pag + 1)), disabled: pag === total - 1, "aria-label": "Página siguiente" }, /* @__PURE__ */ React.createElement(Icono.abajo, { t: 14 })));
   }
-  function PlantaEnVivo({ abrirEnSimulador, avisar: avisar2, movil, pestana, ir }) {
+  function PlantaEnVivo({ abrirEnSimulador, abrirVivo, foco, consumirFoco, avisar: avisar2, movil, pestana, ir }) {
     useEffect4(() => {
       asegurarFuente();
     }, []);
@@ -5181,6 +5231,8 @@ void main() {
     const [orden, setOrden] = useState4({ col: "base", dir: 1 });
     const [abiertas, setAbiertas] = useState4(() => /* @__PURE__ */ new Set());
     const [sel, setSel] = useState4(null);
+    const [rolloSel, setRolloSel] = useState4(null);
+    const buscarEn = useRef4(null);
     const [densidadPref, setDensidad] = useState4(null);
     const [pagina, setPagina] = useState4(0);
     const [refCuerpo, altoCuerpo] = useAlto();
@@ -5240,6 +5292,25 @@ void main() {
     useEffect4(() => {
       if (sel && !d.filas.some((f) => f.id === sel)) setSel(null);
     }, [d.filas.length]);
+    useEffect4(() => {
+      if (!foco) return;
+      setSel(foco.base);
+      setRolloSel(foco.posicion);
+      buscarEn.current = foco.base;
+      if (foco.posicion != null) setAbiertas((s) => new Set(s).add(foco.base));
+      consumirFoco();
+    }, [foco]);
+    useEffect4(() => {
+      if (!buscarEn.current) return;
+      const k = paginas.findIndex((p) => p.some((f) => f.id === buscarEn.current));
+      if (k >= 0) {
+        setPagina(k);
+        buscarEn.current = null;
+      }
+    }, [paginas.length, abiertas, d.filas.length, altoCuerpo]);
+    useEffect4(() => {
+      if (!sel) setRolloSel(null);
+    }, [sel]);
     const textoFiltros = [
       filtros.nave !== "todas" && filtros.nave,
       filtros.horno !== "todos" && nombreHorno(filtros.horno),
@@ -5262,13 +5333,16 @@ void main() {
       /* @__PURE__ */ React.createElement("tr", { key: f.id, "data-base": f.id, className: `pv-fila ${sel === f.id ? "sel" : ""}`, onClick: () => setSel(sel === f.id ? null : f.id), "aria-selected": sel === f.id }, cols.map((c) => /* @__PURE__ */ React.createElement("td", { key: c.id, className: `c-${c.id} ${f.marcas[c.id] ? `m-${f.marcas[c.id]}` : ""}`, "data-col": c.id }, c.id === "base" ? /* @__PURE__ */ React.createElement("span", { className: "pv-base" }, /* @__PURE__ */ React.createElement("button", { className: `pv-expandir ${abiertas.has(f.id) ? "abierta" : ""}`, onClick: (e) => {
         e.stopPropagation();
         alternarRollos(f.id);
-      }, "aria-expanded": abiertas.has(f.id), "aria-label": `Rollos de ${f.id}`, disabled: !f.rollos.length }, /* @__PURE__ */ React.createElement(Icono.abajo, { t: 12 })), celda(c.id, f, d.tRef)) : celda(c.id, f, d.tRef)))),
-      ...abiertas.has(f.id) ? f.rollos.map((r) => /* @__PURE__ */ React.createElement(FilaRollo, { key: `${f.id}-${r.posicion}`, r, f, cols, tRef: d.tRef, sel: sel === f.id })) : []
-    ]), !enPagina.length && /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("td", { colSpan: cols.length, className: "tenue pv-ninguna" }, "Ninguna base coincide con los filtros"))))), elegida && /* @__PURE__ */ React.createElement(Detalle, { f: elegida, tRef: d.tRef, cerrar: () => setSel(null), abrir: () => abrirEnSimulador(elegida.b), demo: fuente?.nombre === "demo", avisar: avisar2 }))));
+      }, "aria-expanded": abiertas.has(f.id), "aria-label": `Rollos de ${f.id}`, disabled: !f.rollos.length }, /* @__PURE__ */ React.createElement(Icono.abajo, { t: 12 })), /* @__PURE__ */ React.createElement("button", { className: "pv-ver3d", onClick: (e) => {
+        e.stopPropagation();
+        abrirVivo({ base: f.id, posicion: f.critico ? f.critico.posicion : null });
+      }, title: `Ver ${f.id} en el Horno 3D (modo en vivo)`, "aria-label": `Ver la base ${f.id} en el Horno 3D` }, celda(c.id, f, d.tRef))) : celda(c.id, f, d.tRef)))),
+      ...abiertas.has(f.id) ? f.rollos.map((r) => /* @__PURE__ */ React.createElement(FilaRollo, { key: `${f.id}-${r.posicion}`, r, f, cols, tRef: d.tRef, sel: sel === f.id, foco: sel === f.id && rolloSel === r.posicion, abrir: () => abrirVivo({ base: f.id, posicion: r.posicion, pestana: "rollo" }) })) : []
+    ]), !enPagina.length && /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("td", { colSpan: cols.length, className: "tenue pv-ninguna" }, "Ninguna base coincide con los filtros"))))), elegida && /* @__PURE__ */ React.createElement(Detalle, { f: elegida, tRef: d.tRef, cerrar: () => setSel(null), abrir: () => abrirEnSimulador(elegida.b), ver3d: () => abrirVivo({ base: elegida.id, posicion: elegida.critico ? elegida.critico.posicion : null }), demo: fuente?.nombre === "demo", avisar: avisar2 }))));
   }
-  function FilaRollo({ r, f, cols, tRef, sel }) {
+  function FilaRollo({ r, f, cols, tRef, sel, foco, abrir }) {
     const k = Math.max(1, cols.findIndex((c) => ["tfrio", "dosis"].includes(c.id)));
-    return /* @__PURE__ */ React.createElement("tr", { className: `pv-sub ${sel ? "sel" : ""}`, "data-rollo": r.rollo }, /* @__PURE__ */ React.createElement("td", { colSpan: k, className: "pv-sub-nom" }, /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("b", { className: "mono" }, r.posicion), /* @__PURE__ */ React.createElement("span", { className: "mono" }, r.rollo), /* @__PURE__ */ React.createElement("span", null, r.familia, " ", n(r.espesor, 2), " × ", n(r.ancho)), /* @__PURE__ */ React.createElement("em", null, SECTORES[r.destino]?.nombre || r.destino))), cols.slice(k).map((c) => /* @__PURE__ */ React.createElement("td", { key: c.id, className: `c-${c.id}` }, celdaRollo(c.id, r, f, tRef))));
+    return /* @__PURE__ */ React.createElement("tr", { className: `pv-sub ${sel ? "sel" : ""} ${foco ? "foco" : ""}`, "data-rollo": r.rollo, "data-posicion": r.posicion, onClick: abrir, title: `Ver este rollo en el Horno 3D (modo en vivo)` }, /* @__PURE__ */ React.createElement("td", { colSpan: k, className: "pv-sub-nom" }, /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("b", { className: "mono" }, r.posicion), /* @__PURE__ */ React.createElement("span", { className: "mono" }, r.rollo), /* @__PURE__ */ React.createElement("span", null, r.familia, " ", n(r.espesor, 2), " × ", n(r.ancho)), /* @__PURE__ */ React.createElement("em", null, SECTORES[r.destino]?.nombre || r.destino))), cols.slice(k).map((c) => /* @__PURE__ */ React.createElement("td", { key: c.id, className: `c-${c.id}` }, celdaRollo(c.id, r, f, tRef))));
   }
   function Selector({ etiqueta, valor, cambiar, opciones }) {
     return /* @__PURE__ */ React.createElement("label", { className: "pv-sel", title: etiqueta }, /* @__PURE__ */ React.createElement("select", { "aria-label": etiqueta, value: valor, onChange: (e) => cambiar(e.target.value) }, opciones.map(([v, t]) => /* @__PURE__ */ React.createElement("option", { key: v, value: v }, t))));
@@ -5365,7 +5439,7 @@ void main() {
     }));
   }
   var subtitulo = (f, tRef) => /* @__PURE__ */ React.createElement(React.Fragment, null, f.nave, " · ", nombreHorno(f.horno), f.b.receta && /* @__PURE__ */ React.createElement(React.Fragment, null, " · receta ", n(f.b.receta.Tsat), " °C · ", n(f.b.receta.tSat), " h"), f.finSat && /* @__PURE__ */ React.createElement(React.Fragment, null, " · fin de saturación ", hora(f.finSat, tRef)));
-  function Detalle({ f, tRef, cerrar, abrir, demo, avisar: avisar2 }) {
+  function Detalle({ f, tRef, cerrar, abrir, ver3d, demo, avisar: avisar2 }) {
     const b = f.b;
     const [falla, setFalla] = useState4(FALLAS_DEMO[0][0]);
     const [graf, setGraf] = useState4("T");
@@ -5374,7 +5448,7 @@ void main() {
       addEventListener("keydown", k);
       return () => removeEventListener("keydown", k);
     }, []);
-    return /* @__PURE__ */ React.createElement("aside", { className: "pv-detalle", "aria-label": `Detalle de la base ${f.id}` }, /* @__PURE__ */ React.createElement("div", { className: "pv-det-cab" }, /* @__PURE__ */ React.createElement("h2", null, /* @__PURE__ */ React.createElement("span", { className: "mono" }, f.id), /* @__PURE__ */ React.createElement(Fase, { f: f.fase })), /* @__PURE__ */ React.createElement("button", { className: "boton primario chico", onClick: abrir, disabled: !b.carga?.length || !b.receta, title: "Carga y receta de esta base en la vista Horno 3D" }, /* @__PURE__ */ React.createElement(Icono.horno, { t: 14 }), "Abrir en el simulador"), /* @__PURE__ */ React.createElement("button", { className: "icono", onClick: cerrar, "aria-label": "Cerrar detalle", title: "Cerrar (Esc)" }, /* @__PURE__ */ React.createElement(Icono.cerrar, { t: 14 }))), /* @__PURE__ */ React.createElement("p", { className: "pv-det-sub tenue" }, subtitulo(f, tRef)), f.alarmas.length > 0 && /* @__PURE__ */ React.createElement("ul", { className: "pv-det-alarmas" }, f.alarmas.slice(0, 3).map((a) => /* @__PURE__ */ React.createElement("li", { key: a.codigo }, /* @__PURE__ */ React.createElement("i", { className: `punto ${a.severidad === "alta" ? "critico" : "aviso"}` }), /* @__PURE__ */ React.createElement("b", null, a.codigo), /* @__PURE__ */ React.createElement("span", null, a.mensaje)))), /* @__PURE__ */ React.createElement("div", { className: "pv-det-graf" }, /* @__PURE__ */ React.createElement("h3", null, "Tendencias ", /* @__PURE__ */ React.createElement("small", null, "t ciclo (h)")), /* @__PURE__ */ React.createElement(Switch, { chico: true, opciones: [["T", "Temperatura"], ["D", "Dosis / req."]], valor: graf, onChange: setGraf })), /* @__PURE__ */ React.createElement(GraficaBase, { f, graf }), /* @__PURE__ */ React.createElement("h3", null, "Rollos ", /* @__PURE__ */ React.createElement("small", null, "P(fuera) media y P10–P90, escala log · ", f.post ? "decisión" : "dosis / requerida")), /* @__PURE__ */ React.createElement(ListaRollos, { f }), /* @__PURE__ */ React.createElement("h3", null, "Señales ", /* @__PURE__ */ React.createElement("small", null, "valor · última llegada · calidad")), /* @__PURE__ */ React.createElement(ListaSenales, { f, tRef }), demo && /* @__PURE__ */ React.createElement("form", { className: "pv-falla", onSubmit: (e) => {
+    return /* @__PURE__ */ React.createElement("aside", { className: "pv-detalle", "aria-label": `Detalle de la base ${f.id}` }, /* @__PURE__ */ React.createElement("div", { className: "pv-det-cab" }, /* @__PURE__ */ React.createElement("h2", null, /* @__PURE__ */ React.createElement("span", { className: "mono" }, f.id), /* @__PURE__ */ React.createElement(Fase, { f: f.fase })), /* @__PURE__ */ React.createElement("button", { className: "boton chico", onClick: ver3d, disabled: !b.carga?.length || !b.receta, title: "Carga, receta y tiempo medidos de esta base, en el Horno 3D (sin tocar el simulador)" }, "Ver en 3D"), /* @__PURE__ */ React.createElement("button", { className: "boton primario chico", onClick: abrir, disabled: !b.carga?.length || !b.receta, title: "Carga y receta de esta base en la vista Horno 3D" }, /* @__PURE__ */ React.createElement(Icono.horno, { t: 14 }), "Abrir en el simulador"), /* @__PURE__ */ React.createElement("button", { className: "icono", onClick: cerrar, "aria-label": "Cerrar detalle", title: "Cerrar (Esc)" }, /* @__PURE__ */ React.createElement(Icono.cerrar, { t: 14 }))), /* @__PURE__ */ React.createElement("p", { className: "pv-det-sub tenue" }, subtitulo(f, tRef)), f.alarmas.length > 0 && /* @__PURE__ */ React.createElement("ul", { className: "pv-det-alarmas" }, f.alarmas.slice(0, 3).map((a) => /* @__PURE__ */ React.createElement("li", { key: a.codigo }, /* @__PURE__ */ React.createElement("i", { className: `punto ${a.severidad === "alta" ? "critico" : "aviso"}` }), /* @__PURE__ */ React.createElement("b", null, a.codigo), /* @__PURE__ */ React.createElement("span", null, a.mensaje)))), /* @__PURE__ */ React.createElement("div", { className: "pv-det-graf" }, /* @__PURE__ */ React.createElement("h3", null, "Tendencias ", /* @__PURE__ */ React.createElement("small", null, "t ciclo (h)")), /* @__PURE__ */ React.createElement(Switch, { chico: true, opciones: [["T", "Temperatura"], ["D", "Dosis / req."]], valor: graf, onChange: setGraf })), /* @__PURE__ */ React.createElement(GraficaBase, { f, graf }), /* @__PURE__ */ React.createElement("h3", null, "Rollos ", /* @__PURE__ */ React.createElement("small", null, "P(fuera) media y P10–P90, escala log · ", f.post ? "decisión" : "dosis / requerida")), /* @__PURE__ */ React.createElement(ListaRollos, { f }), /* @__PURE__ */ React.createElement("h3", null, "Señales ", /* @__PURE__ */ React.createElement("small", null, "valor · última llegada · calidad")), /* @__PURE__ */ React.createElement(ListaSenales, { f, tRef }), demo && /* @__PURE__ */ React.createElement("form", { className: "pv-falla", onSubmit: (e) => {
       e.preventDefault();
       inyectarFalla(f.id, falla);
       avisar2(`Falla simulada en ${f.id}: ${FALLAS_DEMO.find((x) => x[0] === falla)[1].toLowerCase()}`);
@@ -5764,6 +5838,73 @@ void main() {
     return /* @__PURE__ */ React.createElement("div", { className: "tabla-envoltura" }, /* @__PURE__ */ React.createElement("table", { className: "tabla" }, /* @__PURE__ */ React.createElement(Cabeza, { rollos, critico }), /* @__PURE__ */ React.createElement("tbody", null, grupo("Material y geometría"), fila("Ø exterior / interior", "m", (i) => [n(2 * geo[i].Ro, 2), n(2 * geo[i].Ri, 2)]), fila("Espiras", "", (i) => n(geo[i].espiras)), fila("Conductividad r / z", "W/m·K", (i) => [n(tf[i].lr, 1), n(tf[i].lz, 1)]), fila("Calor específico", "J/kg·K", (i) => n(tf[i].cp)), fila("Difusividad r / z", "mm²/s", (i) => [n(tf[i].ar * 1e6, 2), n(tf[i].az * 1e6, 1)]), fila("h ojo·ext. / abajo·arriba", "W/m²·K", (i) => [hCaras[i].slice(0, 2).map((v) => n(v)).join(" · "), hCaras[i].slice(2).map((v) => n(v)).join(" · ")]), grupo("Respuesta con la receta"), fila("T máx. punto frío", "°C", (i) => n(sims[i].TmaxFrio)), fila("ΔT máx. en el rollo", "°C", (i) => n(sims[i].dTmax)), fila("Dosis frío / requerida", "h-eq", (i) => [n(sims[i].dosisFrio, 2), n(evs[i].tReq, 2)]))));
   }
 
+  // src/vivo.js
+  var idRolloVivo = (posicion3) => `v${posicion3}`;
+  var posicionDeId = (id) => typeof id === "string" && /^v\d+$/.test(id) ? +id.slice(1) : null;
+  function rollosDeCarga(carga = [], horno = "h2") {
+    const lista = [...carga].sort((a, b) => a.posicion - b.posicion).slice(0, MAX_ROLLOS).map((c) => {
+      const tipo = PATIO.find((p) => p.familia === c.familia && p.espesor === c.espesor && p.ancho === c.ancho) || {};
+      return {
+        id: idRolloVivo(c.posicion),
+        modelo: "planta",
+        diamInt: tipo.diamInt || 508,
+        familia: c.familia,
+        espesor: c.espesor,
+        ancho: c.ancho,
+        peso: c.peso,
+        reduccion: c.reduccion,
+        sector: SECTORES[c.destino] ? c.destino : "general",
+        rollo: c.rollo,
+        posicion: c.posicion
+      };
+    });
+    const lim = (HORNOS[horno] || HORNOS.h2).alturaMax;
+    while (lista.length > 1 && pila(lista).altura > lim + 1e-6) lista.pop();
+    return lista;
+  }
+  function tProcesoDe(plan, horno, tRef) {
+    const ini = plan && plan.inicio_saturacion ? Date.parse(plan.inicio_saturacion) : NaN;
+    if (!Number.isFinite(ini) || !tRef) return 0;
+    return Math.max(0, (HORNOS[horno] || HORNOS.h2).tRampa + (tRef - ini) / 36e5);
+  }
+  var criticoDe = (f) => f && f.critico ? f.critico.posicion : null;
+  var FOTO0 = { bases: {}, registro: [], alarmasActivas: [], fuente: null };
+  var sinSuscripcion = () => () => {
+  };
+  function useBaseVivo(id) {
+    const { useSyncExternalStore: useSyncExternalStore2, useMemo: useMemo3 } = React;
+    const foto = useSyncExternalStore2(id ? store.suscribir : sinSuscripcion, id ? store.foto : () => FOTO0);
+    return useMemo3(() => {
+      const b = id ? foto.bases[id] : null;
+      if (!b) return null;
+      const tRef = ahoraDe(foto), f = derivarBase(b, tRef);
+      const horno = HORNOS[b.horno] ? b.horno : "h2";
+      const receta = b.receta ? { Tsat: b.receta.Tsat, tSat: b.receta.tSat } : null;
+      return { id, f, horno, receta, rollos: receta ? rollosDeCarga(b.carga, horno) : [], tProc: tProcesoDe(b.plan, horno, tRef), tRef };
+    }, [foto, id]);
+  }
+
+  // src/vivopaneles.jsx
+  var num2 = (v, d = 0) => v === null || v === void 0 || !Number.isFinite(v) ? "—" : n(v, d);
+  var EJEMPLO = "Datos simulados de ejemplo: no son de Ternium";
+  function CabVivo({ bv, ejemplo }) {
+    const f = bv.f;
+    return /* @__PURE__ */ React.createElement("div", { className: "vivo-cab" }, /* @__PURE__ */ React.createElement("h3", { className: "hp-titulo" }, /* @__PURE__ */ React.createElement("span", { className: "mono" }, bv.id), /* @__PURE__ */ React.createElement(Fase, { f: f.fase }), ejemplo && /* @__PURE__ */ React.createElement("em", { className: "badge naranja", title: EJEMPLO }, "ejemplo")), /* @__PURE__ */ React.createElement("dl", { className: "vivo-med" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("dt", null, "t ciclo"), /* @__PURE__ */ React.createElement("dd", { className: "mono" }, num2(f.tCiclo, 1), /* @__PURE__ */ React.createElement("small", null, "h"))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("dt", null, "T gas PV / SP"), /* @__PURE__ */ React.createElement("dd", { className: "mono" }, num2(f.pv, 0), /* @__PURE__ */ React.createElement("small", null, " / ", num2(f.sp, 0), " °C"))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("dt", null, "T frío est."), /* @__PURE__ */ React.createElement("dd", { className: "mono" }, num2(f.tFrio, 0), /* @__PURE__ */ React.createElement("small", null, "°C")))));
+  }
+  function ListaVivo({ bv, sel, elegir }) {
+    const rs = bv.rollos, fila = (r) => bv.f.rollos.find((x) => x.posicion === r.posicion);
+    return /* @__PURE__ */ React.createElement("div", { className: "elegir-rollo vivo-lista" }, !rs.length && /* @__PURE__ */ React.createElement("p", { className: "tenue" }, "Esta base no tiene carga registrada."), [...rs].reverse().map((r) => /* @__PURE__ */ React.createElement("button", { key: r.id, className: `opcion-rollo ${sel === r.id ? "sel" : ""}`, "data-id": r.id, "data-posicion": r.posicion, "aria-pressed": sel === r.id, onClick: () => elegir(sel === r.id ? null : r.id) }, /* @__PURE__ */ React.createElement("b", { className: "mono" }, r.posicion), /* @__PURE__ */ React.createElement("span", null, nombreRollo(r)), /* @__PURE__ */ React.createElement(Dosis, { m: fila(r)?.margen }))));
+  }
+  function RecetaVivo({ bv, ejemplo }) {
+    const b = bv.f.b, r = bv.receta;
+    return /* @__PURE__ */ React.createElement("dl", { className: "vivo-datos" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("dt", null, "Horno"), /* @__PURE__ */ React.createElement("dd", null, nombreHorno(bv.f.horno), ejemplo && /* @__PURE__ */ React.createElement("em", { className: "badge naranja", title: EJEMPLO }, "ejemplo"))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("dt", null, "Nave"), /* @__PURE__ */ React.createElement("dd", null, bv.f.nave)), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("dt", null, "Temperatura de saturación"), /* @__PURE__ */ React.createElement("dd", { className: "mono" }, r ? `${n(r.Tsat)} °C` : "—")), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("dt", null, "Tiempo de saturación"), /* @__PURE__ */ React.createElement("dd", { className: "mono" }, r ? `${n(r.tSat, Number.isInteger(r.tSat) ? 0 : 1)} h` : "—")), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("dt", null, "Fin de saturación"), /* @__PURE__ */ React.createElement("dd", { className: "mono" }, hora(bv.f.finSat, bv.tRef))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("dt", null, "Ciclo"), /* @__PURE__ */ React.createElement("dd", { className: "mono" }, b.ciclo || "—")), /* @__PURE__ */ React.createElement("p", { className: "tenue vivo-nota" }, "Solo lectura: la receta la fija la planta. El resto del ciclo se proyecta con esta receta."));
+  }
+  function RolloVivo({ bv, sel }) {
+    const pos = posicionDeId(sel), f = bv.f, r = f.rollos.find((x) => x.posicion === pos);
+    if (!r) return null;
+    return /* @__PURE__ */ React.createElement("div", { className: "vivo-rollo" }, /* @__PURE__ */ React.createElement("h3", { className: "hp-titulo" }, "Pos. ", r.posicion, " · ", nombreRollo(r)), /* @__PURE__ */ React.createElement("dl", { className: "vivo-datos" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("dt", null, "Rollo"), /* @__PURE__ */ React.createElement("dd", { className: "mono" }, r.rollo)), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("dt", null, "Destino"), /* @__PURE__ */ React.createElement("dd", null, SECTORES[r.destino]?.nombre || r.destino)), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("dt", null, "Peso · reducción"), /* @__PURE__ */ React.createElement("dd", { className: "mono" }, num2(r.peso, 1), " t · ", num2(r.reduccion), " %")), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("dt", null, "T frío est."), /* @__PURE__ */ React.createElement("dd", { className: "mono" }, num2(r.est?.T_frio, 0), " °C")), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("dt", null, "Dosis / requerida"), /* @__PURE__ */ React.createElement("dd", null, /* @__PURE__ */ React.createElement(Dosis, { m: r.margen }))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("dt", null, "ETA dosis"), /* @__PURE__ */ React.createElement("dd", { className: "mono" }, r.margen >= 1 ? "lograda" : hora(r.est?.eta_dosis ? Date.parse(r.est.eta_dosis) : null, bv.tRef))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("dt", null, "P(fuera)"), /* @__PURE__ */ React.createElement("dd", null, /* @__PURE__ */ React.createElement("span", { className: f.post ? "" : "previo" }, /* @__PURE__ */ React.createElement(Riesgo, { est: r.est, umbral: r.umbral })))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("dt", null, "Decisión"), /* @__PURE__ */ React.createElement("dd", null, f.post && r.dec ? /* @__PURE__ */ React.createElement(Accion, { a: { texto: r.dec.texto, nivel: r.dec.nivel } }) : /* @__PURE__ */ React.createElement("span", { className: "tenue" }, "al enfriar")))));
+  }
+
   // src/datos/config.js
   var CLAVE = "recocido.config";
   var ser = (k, v) => v === Infinity ? "∞" : v === -Infinity ? "-∞" : v;
@@ -5933,10 +6074,10 @@ void main() {
     for (const [k, al] of Object.entries(ALIAS)) col[k] = enc.findIndex((e) => al.includes(e));
     const faltan = ["espesor", "ancho", "peso"].filter((k) => col[k] < 0);
     if (faltan.length) return { rollos, avisos: [`Faltan columnas: ${faltan.map((k) => COLUMNAS_ROLLO[k]).join(", ")}`] };
-    const num2 = (v) => typeof v === "number" ? v : Number(String(v).replace(",", ".").replace(/[^\d.\-eE]/g, ""));
+    const num3 = (v) => typeof v === "number" ? v : Number(String(v).replace(",", ".").replace(/[^\d.\-eE]/g, ""));
     let omitidas = 0, familiaDesconocida = 0;
     filas.slice(1).forEach((f, i) => {
-      const e = num2(f[col.espesor]), a = num2(f[col.ancho]), p = num2(f[col.peso]);
+      const e = num3(f[col.espesor]), a = num3(f[col.ancho]), p = num3(f[col.peso]);
       if (![e, a, p].every((x) => Number.isFinite(x) && x > 0)) {
         omitidas++;
         return;
@@ -5946,7 +6087,7 @@ void main() {
         if (fam) familiaDesconocida++;
         fam = "CS";
       }
-      const red = col.reduccion >= 0 ? num2(f[col.reduccion]) : NaN;
+      const red = col.reduccion >= 0 ? num3(f[col.reduccion]) : NaN;
       const dClave = col.destino >= 0 ? norm2(f[col.destino]) : "";
       const dest = Object.keys(destinos).find((k) => norm2(k) === dClave || norm2(destinos[k].nombre || "") === dClave) || "general";
       rollos.push({
@@ -6102,8 +6243,9 @@ void main() {
   var Q = 250;
   var contador = 0;
   var nuevoId = () => `r${++contador}`;
+  var RECETA_NULA = { Tsat: 680, tSat: 14 };
   var CARGA_INICIAL = ["cs08", "if07", "cs10", "cs15"].map((m) => ({ ...PATIO.find((p) => p.modelo === m), id: nuevoId() }));
-  function useMotor(rollos, horno, receta) {
+  function useMotor(rollos, horno, receta, { soloSims = false } = {}) {
     const params = paraMotor(rollos, horno, receta, Q), clave = JSON.stringify(params);
     const [sims, setSims] = useState7({}), [completo, setCompleto] = useState7(null), [ocupado, setOcupado] = useState7(true), [progreso, setProgreso] = useState7(0);
     const w = useRef6(null), id = useRef6(0), pedido = useRef6(null), primera = useRef6(true);
@@ -6114,6 +6256,7 @@ void main() {
       if (m.tipo === "sims") {
         p.sims = m.sims;
         setSims(Object.fromEntries(p.ids.map((i, k) => [i, m.sims[k]])));
+        if (soloSims) setOcupado(false);
       }
       if (m.tipo === "barridos") {
         setCompleto({ ...p, barridos: m.barridos, candidatos: m.candidatos });
@@ -6139,8 +6282,8 @@ void main() {
           return;
         }
         setOcupado(true);
-        if (w.current) w.current.postMessage({ id: miId, rollos: params });
-        else setTimeout(() => calcular(params, (m) => recibir({ id: miId, ...m })), 20);
+        if (w.current) w.current.postMessage({ id: miId, rollos: params, soloSims });
+        else setTimeout(() => calcular(params, (m) => recibir({ id: miId, ...m }), { soloSims }), 20);
       };
       if (primera.current) {
         primera.current = false;
@@ -6188,6 +6331,16 @@ void main() {
     }, [costos]);
     const { sims, completo, ocupado, progreso } = useMotor(rollos, horno, receta);
     const H = HORNOS[horno];
+    const [vivo, setVivo] = useState7(null);
+    const [focoVivo, setFocoVivo] = useState7(null);
+    const bv = useBaseVivo(vivo ? vivo.base : null);
+    const motorVivo = useMotor(bv ? bv.rollos : [], bv ? bv.horno : "h2", bv && bv.receta ? bv.receta : RECETA_NULA, { soloSims: true });
+    const enVivo = !!(vivo && bv);
+    const criticoVivo = enVivo && criticoDe(bv.f) != null ? idRolloVivo(criticoDe(bv.f)) : null;
+    const selVivo = !enVivo ? null : bv.rollos.some((r) => r.id === vivo.sel) ? vivo.sel : vivo.auto ? criticoVivo : null;
+    const selActiva = enVivo ? selVivo : seleccion;
+    const setSelActiva = (id) => enVivo ? setVivo((v) => v && { ...v, sel: id, auto: false }) : setSeleccion(id);
+    const ejemploVivo = enVivo && fuenteActual()?.nombre === "demo";
     const res = useMemo2(() => {
       if (!completo || !rollos.length) return null;
       const rs = completo.ids.map((id, k) => {
@@ -6201,24 +6354,32 @@ void main() {
     }, [completo, rollos, costos, receta.tSat]);
     const criticoId = res ? res.ids[res.critico] : null;
     const niveles = res ? Object.fromEntries(res.ids.map((id, k) => [id, decision(res.evs[k], res.rollos[k].sector, costos).nivel])) : null;
-    const proceso = useMemo2(() => {
-      const p = { Tsat: receta.Tsat, tSat: receta.tSat, tRampa: H.tRampa, tauEnf: H.tauEnf };
-      return { tR: H.tRampa, tS: receta.tSat, tEnd: H.tRampa + receta.tSat + T_ENFRIAMIENTO, Tsat: receta.Tsat, gasT: (t) => gas(t, p), abierto: () => !repR.current && tAnim.current <= 1e-3 || tAnim.current >= p.tRampa + p.tSat + T_ENFRIAMIENTO - 0.01 };
-    }, [horno, receta.Tsat, receta.tSat]);
-    const tAnim = useRef6(0), repR = useRef6(false), meta = useRef6(Infinity), procR = useRef6(proceso), velR = useRef6(1);
+    const crearProceso = (Hk, rc) => {
+      const p = { Tsat: rc.Tsat, tSat: rc.tSat, tRampa: Hk.tRampa, tauEnf: Hk.tauEnf };
+      return { tR: Hk.tRampa, tS: rc.tSat, tEnd: Hk.tRampa + rc.tSat + T_ENFRIAMIENTO, Tsat: rc.Tsat, gasT: (t) => gas(t, p), abierto: () => !repR.current && tAnim.current <= 1e-3 || tAnim.current >= p.tRampa + p.tSat + T_ENFRIAMIENTO - 0.01 };
+    };
+    const proceso = useMemo2(() => crearProceso(H, receta), [horno, receta.Tsat, receta.tSat]);
+    const recetaVivo = bv && bv.receta ? bv.receta : RECETA_NULA;
+    const procesoVivo = useMemo2(() => bv ? crearProceso(HORNOS[bv.horno], recetaVivo) : null, [bv && bv.horno, recetaVivo.Tsat, recetaVivo.tSat]);
+    const procActivo = enVivo && procesoVivo ? procesoVivo : proceso;
+    const tAnim = useRef6(0), repR = useRef6(false), meta = useRef6(Infinity), procR = useRef6(procActivo), velR = useRef6(1);
+    const vivoR = useRef6(null), seguirR = useRef6(false), guardadoSim = useRef6(null);
+    const [seguir, setSeguirEstado] = useState7(false);
     const [rep, setRepEstado] = useState7(false), [vel, setVel] = useState7(1), [tVista, setTVista] = useState7(0);
     const setRep = (v) => {
       repR.current = v;
       setRepEstado(v);
     };
-    procR.current = proceso;
+    procR.current = procActivo;
     velR.current = vel;
+    vivoR.current = enVivo ? bv : null;
     useEffect5(() => {
       let raf, ult = performance.now(), ultUI = 0;
       const lazo = (ahora) => {
         const dt = Math.min(0.1, (ahora - ult) / 1e3);
         ult = ahora;
-        const e = escenaRef.current, p = procR.current;
+        const e = escenaRef.current, p = procR.current, vv = vivoR.current;
+        if (vv && seguirR.current && !repR.current) tAnim.current = Math.min(p.tEnd, vv.tProc);
         if (repR.current && (!e || e.estado.cerrado !== false)) {
           const fin = Math.min(meta.current, p.tEnd);
           tAnim.current = Math.min(fin, tAnim.current + dt * 1.5 * velR.current);
@@ -6233,21 +6394,35 @@ void main() {
       raf = requestAnimationFrame(lazo);
       return () => cancelAnimationFrame(raf);
     }, []);
+    const soltarSeguir = () => {
+      if (seguirR.current) {
+        seguirR.current = false;
+        setSeguirEstado(false);
+      }
+    };
+    const irAhora = () => {
+      seguirR.current = true;
+      setSeguirEstado(true);
+      meta.current = Infinity;
+      setRep(false);
+    };
     const buscar = (v) => {
-      tAnim.current = Math.max(0, Math.min(proceso.tEnd, v));
+      soltarSeguir();
+      tAnim.current = Math.max(0, Math.min(procActivo.tEnd, v));
       meta.current = Infinity;
       setRep(false);
       setTVista(tAnim.current);
     };
     const alternar = () => {
       if (repR.current) return setRep(false);
-      if (tAnim.current >= proceso.tEnd - 0.05) tAnim.current = 0;
+      soltarSeguir();
+      if (tAnim.current >= procActivo.tEnd - 0.05) tAnim.current = 0;
       meta.current = Infinity;
       setRep(true);
     };
     useEffect5(() => {
-      if (tAnim.current > proceso.tEnd) buscar(proceso.tEnd);
-    }, [proceso.tEnd]);
+      if (tAnim.current > procActivo.tEnd) buscar(procActivo.tEnd);
+    }, [procActivo.tEnd]);
     const composicion = rollos.map((r) => r.id).join();
     const primeraCarga = useRef6(true);
     useEffect5(() => {
@@ -6262,6 +6437,7 @@ void main() {
       if (animado.current || !completo) return;
       animado.current = true;
       setTimeout(() => {
+        if (vivoR.current) return;
         tAnim.current = 0;
         meta.current = proceso.tR + proceso.tS;
         setRep(true);
@@ -6311,6 +6487,38 @@ void main() {
       ir({ vista: "horno", pestana: "carga" });
       avisar2(`${l.length} de ${lista.length} rollos importados al simulador${l.length < lista.length ? " (los demás no caben en el horno)" : ""}`);
     };
+    const abrirVivo = ({ base, posicion: posicion3 = null, pestana = "carga" }) => {
+      if (!vivoR.current) guardadoSim.current = { t: tAnim.current };
+      seguirR.current = true;
+      setSeguirEstado(true);
+      meta.current = Infinity;
+      setRep(false);
+      setVivo({ base, sel: posicion3 != null ? idRolloVivo(posicion3) : null, auto: posicion3 == null });
+      ir({ vista: "horno", pestana });
+    };
+    const enVivoPrev = useRef6(false);
+    useEffect5(() => {
+      if (enVivo === enVivoPrev.current) return;
+      enVivoPrev.current = enVivo;
+      if (enVivo) return;
+      const g = guardadoSim.current;
+      guardadoSim.current = null;
+      seguirR.current = false;
+      setSeguirEstado(false);
+      meta.current = Infinity;
+      setRep(false);
+      tAnim.current = Math.max(0, Math.min(proceso.tEnd, g ? g.t : 0));
+      setTVista(tAnim.current);
+    }, [enVivo]);
+    const vivoEstadoR = useRef6(null), criticoPosR = useRef6(null);
+    vivoEstadoR.current = vivo;
+    criticoPosR.current = posicionDeId(selVivo);
+    useEffect5(() => {
+      const v = vivoEstadoR.current;
+      if (!v || nav.vista === "horno") return;
+      if (nav.vista === "en-vivo") setFocoVivo({ base: v.base, posicion: criticoPosR.current });
+      setVivo(null);
+    }, [nav.vista]);
     const aplicar = () => {
       if (!res) return;
       setReceta((r) => ({ ...r, tSat: res.opt.t }));
@@ -6351,22 +6559,31 @@ void main() {
     buscarR.current = buscar;
     alternarMenuR.current = alternarMenu;
     irR.current = ir;
-    const selPrevia = useRef6(seleccion);
+    const selPrevia = useRef6(selActiva), vivoPrev = useRef6(enVivo);
     useEffect5(() => {
-      if (selPrevia.current === seleccion) return;
-      selPrevia.current = seleccion;
-      if (nav.vista !== "horno") return;
-      if (seleccion) ir({ pestana: "rollo" }, { reemplazar: true });
+      if (vivoPrev.current !== enVivo) {
+        vivoPrev.current = enVivo;
+        selPrevia.current = selActiva;
+        return;
+      }
+      if (selPrevia.current === selActiva) return;
+      selPrevia.current = selActiva;
+      if (nav.vista !== "horno" || enVivo && vivo.auto) return;
+      if (selActiva) ir({ pestana: "rollo" }, { reemplazar: true });
       else if (nav.pestana === "rollo") ir({ pestana: "carga" }, { reemplazar: true });
-    }, [seleccion]);
+    }, [selActiva, enVivo, vivo && vivo.auto]);
     const kSel = rollos.findIndex((r) => r.id === seleccion);
     const altura = pila(rollos).altura;
-    const resumenHorno = {
+    const resumenHorno = enVivo ? {
+      carga: `${bv.rollos.length} ${bv.rollos.length === 1 ? "rollo" : "rollos"}`,
+      receta: bv.receta ? `${n(bv.receta.Tsat)} °C · ${hrs(bv.receta.tSat)} h` : "",
+      rollo: selVivo ? `Pos. ${posicionDeId(selVivo)}` : ""
+    } : {
       carga: `${rollos.length}/${MAX_ROLLOS} · ${n(altura, 1)} m`,
       receta: `${n(receta.Tsat)} °C · ${hrs(receta.tSat)} h`,
       rollo: kSel >= 0 ? `Pos. ${kSel + 1}` : ""
     };
-    const contenidoHorno = nav.vista !== "horno" ? null : nav.pestana === "carga" ? /* @__PURE__ */ React.createElement(Pila, { horno, rollos, setRollos, seleccion, setSeleccion, critico: criticoId, niveles, avisar: avisar2, nuevoId }) : nav.pestana === "receta" ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(PanelReceta, { receta, setReceta, tOpt: res ? res.opt.t : null }), /* @__PURE__ */ React.createElement("h3", { className: "hp-titulo" }, "Tipo de horno ", /* @__PURE__ */ React.createElement("em", { className: "badge naranja" }, "ejemplo")), /* @__PURE__ */ React.createElement(PanelHorno, { horno, cambiarHorno })) : kSel >= 0 ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("h3", { className: "hp-titulo" }, "Pos. ", kSel + 1, " · ", nombreRollo(rollos[kSel])), /* @__PURE__ */ React.createElement(
+    const contenidoHorno = nav.vista !== "horno" ? null : enVivo ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(CabVivo, { bv, ejemplo: ejemploVivo }), nav.pestana === "receta" ? /* @__PURE__ */ React.createElement(RecetaVivo, { bv, ejemplo: ejemploVivo }) : nav.pestana === "rollo" && selVivo ? /* @__PURE__ */ React.createElement(RolloVivo, { bv, sel: selVivo }) : /* @__PURE__ */ React.createElement(ListaVivo, { bv, sel: selVivo, elegir: setSelActiva })) : nav.pestana === "carga" ? /* @__PURE__ */ React.createElement(Pila, { horno, rollos, setRollos, seleccion, setSeleccion, critico: criticoId, niveles, avisar: avisar2, nuevoId }) : nav.pestana === "receta" ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(PanelReceta, { receta, setReceta, tOpt: res ? res.opt.t : null }), /* @__PURE__ */ React.createElement("h3", { className: "hp-titulo" }, "Tipo de horno ", /* @__PURE__ */ React.createElement("em", { className: "badge naranja" }, "ejemplo")), /* @__PURE__ */ React.createElement(PanelHorno, { horno, cambiarHorno })) : kSel >= 0 ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("h3", { className: "hp-titulo" }, "Pos. ", kSel + 1, " · ", nombreRollo(rollos[kSel])), /* @__PURE__ */ React.createElement(
       PanelRollo,
       {
         r: rollos[kSel],
@@ -6389,29 +6606,39 @@ void main() {
         window.arranque?.listo();
       }
     }, [listo]);
-    return /* @__PURE__ */ React.createElement(React.Fragment, null, !listo && /* @__PURE__ */ React.createElement("div", { className: "carga", role: "status" }, /* @__PURE__ */ React.createElement("div", { className: "carga-caja" }, /* @__PURE__ */ React.createElement("div", { className: "carga-titulo" }, /* @__PURE__ */ React.createElement("b", null, "Recocido en campana")), /* @__PURE__ */ React.createElement("div", { className: "barra-carga" }, /* @__PURE__ */ React.createElement("i", { style: { width: `${Math.max(8, progreso * 100)}%` } })), /* @__PURE__ */ React.createElement("p", { className: "tenue" }, /* @__PURE__ */ React.createElement(Spinner, null), " Simulando ", rollos.length, " rollos y ", CANDIDATOS.length, " tiempos de saturación"))), /* @__PURE__ */ React.createElement("div", { className: `app ${colapsada ? "menu-colapsado" : ""}` }, /* @__PURE__ */ React.createElement(Lateral, { colapsada, alternar: alternarMenu, nav, ir }), nav.vista === "horno" && /* @__PURE__ */ React.createElement("main", { className: "vista-horno" }, /* @__PURE__ */ React.createElement(Pestanas, { vista: "horno", pestana: nav.pestana, ir, resumenes: resumenHorno }), /* @__PURE__ */ React.createElement("div", { className: "horno-cuerpo" }, /* @__PURE__ */ React.createElement("section", { className: `horno-panel hp-${nav.pestana}`, ...panelDe(nav.pestana) }, contenidoHorno), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement(React.Fragment, null, !listo && /* @__PURE__ */ React.createElement("div", { className: "carga", role: "status" }, /* @__PURE__ */ React.createElement("div", { className: "carga-caja" }, /* @__PURE__ */ React.createElement("div", { className: "carga-titulo" }, /* @__PURE__ */ React.createElement("b", null, "Recocido en campana")), /* @__PURE__ */ React.createElement("div", { className: "barra-carga" }, /* @__PURE__ */ React.createElement("i", { style: { width: `${Math.max(8, progreso * 100)}%` } })), /* @__PURE__ */ React.createElement("p", { className: "tenue" }, /* @__PURE__ */ React.createElement(Spinner, null), " Simulando ", rollos.length, " rollos y ", CANDIDATOS.length, " tiempos de saturación"))), /* @__PURE__ */ React.createElement("div", { className: `app ${colapsada ? "menu-colapsado" : ""}` }, /* @__PURE__ */ React.createElement(Lateral, { colapsada, alternar: alternarMenu, nav, ir }), nav.vista === "horno" && /* @__PURE__ */ React.createElement("main", { className: "vista-horno" }, /* @__PURE__ */ React.createElement(
+      Pestanas,
+      {
+        vista: "horno",
+        pestana: nav.pestana,
+        ir,
+        resumenes: resumenHorno,
+        extra: enVivo ? /* @__PURE__ */ React.createElement("button", { className: "chip-vivo", "data-vivo": vivo.base, onClick: () => ir({ vista: "en-vivo", pestana: "bases" }), title: `Volver a ${vivo.base} en En vivo` }, /* @__PURE__ */ React.createElement("i", { className: "punto ok" }), "En vivo · ", vivo.base) : null
+      }
+    ), /* @__PURE__ */ React.createElement("div", { className: "horno-cuerpo" }, /* @__PURE__ */ React.createElement("section", { className: `horno-panel hp-${nav.pestana}`, ...panelDe(nav.pestana) }, contenidoHorno), /* @__PURE__ */ React.createElement(
       Visor,
       {
         escenaRef,
-        rollos,
-        sims,
-        horno,
-        receta,
+        rollos: enVivo ? bv.rollos : rollos,
+        sims: enVivo ? motorVivo.sims : sims,
+        horno: enVivo ? bv.horno : horno,
+        receta: enVivo ? recetaVivo : receta,
         vista,
         setVista,
-        seleccion,
-        setSeleccion,
-        critico: criticoId,
-        proceso,
+        seleccion: selActiva,
+        setSeleccion: setSelActiva,
+        critico: enVivo ? criticoVivo : criticoId,
+        proceso: procActivo,
         tAnim,
         reproduciendo: rep,
         alternar,
         buscar,
         vel,
         setVel,
-        ocupado
+        ocupado: enVivo ? motorVivo.ocupado : ocupado,
+        vivo: enVivo ? { tAhora: bv.tProc, seguir, irAhora } : null
       }
-    ))), nav.vista === "dashboard" && /* @__PURE__ */ React.createElement("main", { className: "vista-tablero" }, /* @__PURE__ */ React.createElement(Tablero, { res, receta, costos, setCostos, aplicar, exportar, tVista, ocupado, pestana: nav.pestana, ir })), nav.vista === "en-vivo" && /* @__PURE__ */ React.createElement("main", { className: "vista-planta" }, /* @__PURE__ */ React.createElement(PlantaEnVivo, { abrirEnSimulador, avisar: avisar2, movil, pestana: nav.pestana, ir })), nav.vista === "conexion" && /* @__PURE__ */ React.createElement("main", { className: "vista-datos" }, /* @__PURE__ */ React.createElement("div", { className: "pestanas-barra" }, /* @__PURE__ */ React.createElement("h2", { className: "vista-titulo" }, "Datos y conexión")), /* @__PURE__ */ React.createElement(DatosConexion, { costos, setCostos, importarRollos, avisar: avisar2 })), /* @__PURE__ */ React.createElement("div", { className: aviso ? "toast" : "sr-only", role: "status", "aria-live": "polite", "aria-atomic": "true" }, aviso)));
+    ))), nav.vista === "dashboard" && /* @__PURE__ */ React.createElement("main", { className: "vista-tablero" }, /* @__PURE__ */ React.createElement(Tablero, { res, receta, costos, setCostos, aplicar, exportar, tVista, ocupado, pestana: nav.pestana, ir })), nav.vista === "en-vivo" && /* @__PURE__ */ React.createElement("main", { className: "vista-planta" }, /* @__PURE__ */ React.createElement(PlantaEnVivo, { abrirEnSimulador, abrirVivo, foco: focoVivo, consumirFoco: () => setFocoVivo(null), avisar: avisar2, movil, pestana: nav.pestana, ir })), nav.vista === "conexion" && /* @__PURE__ */ React.createElement("main", { className: "vista-datos" }, /* @__PURE__ */ React.createElement("div", { className: "pestanas-barra" }, /* @__PURE__ */ React.createElement("h2", { className: "vista-titulo" }, "Datos y conexión")), /* @__PURE__ */ React.createElement(DatosConexion, { costos, setCostos, importarRollos, avisar: avisar2 })), /* @__PURE__ */ React.createElement("div", { className: aviso ? "toast" : "sr-only", role: "status", "aria-live": "polite", "aria-atomic": "true" }, aviso)));
   }
   ReactDOM.createRoot(document.getElementById("raiz")).render(/* @__PURE__ */ React.createElement(App, null));
 })();

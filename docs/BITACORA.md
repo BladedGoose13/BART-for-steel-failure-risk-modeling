@@ -198,3 +198,41 @@ Una entrada por tarea: fecha y hora, tarea del backlog, qué cambió, decisiones
   - En móvil, «Bajando campanas» se movió arriba del reproductor porque se encimaba con las herramientas del visor.
   - `CLAUDE.md` todavía menciona `ternium-logo.svg`; no se editó (instrucciones del proyecto). README y
     `docs/04_diseno.md` ya describen el logo incrustado y la navegación nueva.
+
+## 2026-11-28 — En vivo → Horno 3D (rama `navegacion`, parte 2)
+
+- **Qué cambió:**
+  - Clic en el **id de una base** (celda Base de la tabla de En vivo → Bases) o en la **fila de un rollo** (sub-fila al
+    desplegar la base) abre Horno 3D en **modo en vivo**: carga, receta, fase y tiempo transcurrido salen del store en vivo
+    (`src/datos/store.js`), no del simulador. El botón «Ver en 3D» del cajón de detalle hace lo mismo con el rollo crítico.
+  - Modo en vivo (`src/vivo.js` + `src/vivopaneles.jsx`, estado `vivo` en `src/app.jsx`): las pestañas Carga, Receta y Rollo
+    pasan a **solo lectura** con los datos de la base (lista de rollos con dosis/requerida, receta y ciclo, ficha del rollo con
+    T frío est., dosis, ETA, P(fuera) y decisión). El visor 3D es el mismo; la pila editable y el patio no aparecen.
+  - Un **chip «En vivo · Bxx»** en la fila de pestañas regresa a En vivo · Bases con esa base elegida (detalle abierto), sus
+    rollos desplegados y el rollo marcado (`.pv-sub.foco`). Atrás del navegador y salir por otra vista también cierran el modo en
+    vivo (y, si el destino es En vivo, dejan marcada la base y el rollo).
+  - **Animación:** el reproductor arranca en el instante actual de la planta y lo **sigue** (botón «Ahora»); mover la barra o
+    reproducir deja de seguirlo. Una marca «ahora» separa lo medido de la **proyección**, que se rotula («Medido ·» /
+    «Proyección ·») y se dibuja **atenuada** en el 3D (desaturada y oscura, uniform `uAtenuar` en `src/scene3d.js`) y rayada en la pista.
+  - **Cámara:** `estado.foco` en la escena: con un rollo elegido la cámara se acerca a él; sin elegir, encuadra la carga completa.
+  - Motor: un segundo `useMotor` (su propio Worker) simula la carga de la base con la receta de la base y la curva planeada, con la
+    opción nueva `soloSims` (sin el barrido de 77 tiempos, que en vivo no hace falta).
+  - Aislamiento: el modo en vivo **no escribe** `rollos`, `receta`, `horno` ni `seleccion` del simulador. Solo guarda y restaura el instante
+    del reproductor (el simulador queda en pausa y recupera su instante al salir).
+- **Decisiones y supuestos:**
+  - El clic en la fila de la base sigue abriendo el cajón de detalle (lo usan Alarmas, Tendencias y las pruebas previas); el 3D se abre
+    desde el id de la base, el rollo o el botón del cajón. Se hizo así para no perder el cajón ni la exportación.
+  - Clic en la base elige por defecto el **rollo crítico** (menor dosis/requerida) en cuanto el gemelo lo estima (puede cambiar si
+    otro pasa a ser el crítico mientras no se elija uno a mano); clic en un rollo abre la pestaña Rollo con ese rollo.
+  - t de proceso = `tRampa(horno) + (ahora − plan.inicio_saturacion)`; en la fase de carga es 0 y las campanas siguen arriba.
+  - **Lo «medido» en el campo 3D es el modelo**: el campo r–z hasta «ahora» se calcula con la receta planeada (el store solo guarda 2 h de
+    PV y T frío estimadas, no el historial completo). Lo realmente medido (T gas PV/SP, T frío est. del gemelo, dosis) se muestra
+    como números en el panel; con una falla que cambia el gas real (p. ej. receta corta en la demo) el campo 3D no la refleja.
+  - El diámetro interior de los rollos en vivo es un supuesto de ejemplo (508 mm, o el del rollo del patio que coincide). Con la fuente
+    Demo, el panel marca «ejemplo» (datos simulados, no son de Ternium).
+  - Si la carga de la base no cabe en el horno se descartan los rollos de arriba (máx. 4), igual que «Abrir en el simulador».
+- **Pruebas:** `test/vivo.mjs` (Node, en `npm test`: carga → rollos, tiempo de proceso, rollo crítico) y `test/e2e_vivo3d.mjs` (en
+  `npm run test:e2e`: clic en base → chip y carga real, tiempo del store, «Medido/Proyección», cámara enfocada, clic en rollo,
+  chip de regreso a la fila, atrás, simulador intacto con su receta/pila/instante, sin scroll a 1440×900 y 1280×720, móvil y consola).
+- **Pendiente:** el 3D en vivo no usa el PV medido como condición del motor (ver arriba); en móvil la lista de rollos y la ficha van
+  bajo el visor como el resto de pestañas, sin una prueba visual propia más allá de la ausencia de scroll horizontal.
