@@ -1,6 +1,6 @@
-// Planta en vivo: todas las bases y sus rollos en una tabla tipo hoja de cálculo, conectada a la capa src/datos/
-// (FuenteDemo por defecto, Gateway si se configura). Indicadores, filtros, tabla paginada que cabe en pantalla,
-// cajón de detalle de la base elegida, registro de eventos y alarmas, exportación a Excel.
+// En vivo: todas las bases y sus rollos conectados a la capa src/datos/ (FuenteDemo por defecto, Gateway si se
+// configura). Indicadores arriba y cuatro pestañas: Bases (tabla tipo hoja de cálculo paginada que cabe en pantalla,
+// cajón de detalle, exportación a Excel), Alarmas (activas), Tendencias (una base) y Eventos (registro).
 import { store } from './datos/store.js';
 import { conectar, asegurarFuente, fuenteActual, suscribirFuente, ponerVelocidad, inyectarFalla, urlGuardada, VELOCIDADES } from './datos/conexion.js';
 import { derivar, hojasExport, tablaPlana, FASES, EN_PROCESO, HORNO_CORTO, nombreHorno, EVENTOS, VARIABLES, fechaHora } from './datos/tabla.js';
@@ -9,8 +9,9 @@ import { SECTORES } from './model.js';
 import { HORNOS } from './furnace.js';
 import { Grafica, Relleno } from './charts.jsx';
 import { n, pct, Switch, Icono } from './ui.jsx';
+import { Pestanas, panelDe } from './lateral.jsx';
 
-const { useState, useEffect, useMemo, useRef, useLayoutEffect, useSyncExternalStore } = React;
+const { useState, useEffect, useMemo, useRef, useCallback, useSyncExternalStore } = React;
 const FRIO = '#2394c4', CAL = '#e06a00', GRIS = '#5f676a';
 const FILA = { normal: 28, compacta: 22 };
 const SEV = { alta: 3, media: 2, baja: 1 };
@@ -37,11 +38,6 @@ export function useFuente() {
 }
 export const nivelFuente = (e) => (!e ? 'tenue' : e.error ? 'critico' : e.conectado ? (e.nombre === 'demo' ? 'ok' : 'ok') : 'aviso');
 export const textoFuente = (e) => (!e ? 'Demo · datos simulados' : e.nombre === 'demo' ? `Demo · ×${n(e.velocidad)} · ejemplo` : e.nombre === 'repeticion' ? `Repetición CSV · ×${n(e.velocidad)}${e.terminado ? ' · terminó' : ''}` : e.conectado ? `En vivo${e.latenciaMs != null ? ` · ${n(e.latenciaMs)} ms` : ''}` : 'Gateway · sin conexión');
-// Para el pie del menú lateral
-export function EstadoFuente() {
-  const e = useFuente();
-  return <span className="lat-fuente" title={e?.error || 'Fuente de datos de Planta en vivo'}><i className={`punto ${nivelFuente(e)}`} /><span>{textoFuente(e)}</span></span>;
-}
 
 // Columnas: id, título, unidad, valor para ordenar; `sec` = se oculta en móvil; `opcional` = solo si hay señal
 const COLS = [
@@ -122,18 +118,32 @@ function celdaRollo(c, r, f, tRef) {
   }
 }
 
-// Alto disponible de un elemento (para calcular cuántas filas caben)
+// Alto disponible de un elemento (para calcular cuántas filas caben). Ref de función: el elemento puede montarse
+// y desmontarse al cambiar de pestaña.
 function useAlto() {
-  const ref = useRef(null), [h, setH] = useState(0);
-  useLayoutEffect(() => {
-    const ro = new ResizeObserver(([e]) => setH(Math.floor(e.contentRect.height)));
-    ro.observe(ref.current);
-    return () => ro.disconnect();
+  const [h, setH] = useState(0), ro = useRef(null);
+  const ref = useCallback((el) => {
+    if (ro.current) { ro.current.disconnect(); ro.current = null; }
+    if (!el) return;
+    ro.current = new ResizeObserver(([e]) => setH(Math.floor(e.contentRect.height)));
+    ro.current.observe(el);
   }, []);
   return [ref, h];
 }
+// Paginación compacta (anterior · n/N · siguiente)
+function Paginas({ pag, total, poner }) {
+  if (total <= 1) return null;
+  return (
+    <span className="pv-pag" aria-label="Páginas">
+      <button className="icono" onClick={() => poner(Math.max(0, pag - 1))} disabled={pag === 0} aria-label="Página anterior"><Icono.abajo t={14} /></button>
+      <span className="mono">{pag + 1}/{total}</span>
+      <button className="icono" onClick={() => poner(Math.min(total - 1, pag + 1))} disabled={pag === total - 1} aria-label="Página siguiente"><Icono.abajo t={14} /></button>
+    </span>
+  );
+}
 
-export function PlantaEnVivo({ abrirEnSimulador, avisar, movil }) {
+// pestana: bases | alarmas | tendencias | eventos (la elige la navegación; ver src/navegacion.js)
+export function PlantaEnVivo({ abrirEnSimulador, avisar, movil, pestana, ir }) {
   useEffect(() => { asegurarFuente(); }, []);
   const foto = useSyncExternalStore(store.suscribir, store.foto);
   const fuente = useFuente();
@@ -144,7 +154,6 @@ export function PlantaEnVivo({ abrirEnSimulador, avisar, movil }) {
   const [sel, setSel] = useState(null);
   const [densidadPref, setDensidad] = useState(null);   // null = automática
   const [pagina, setPagina] = useState(0);
-  const [registro, setRegistro] = useState(false);
   const [refCuerpo, altoCuerpo] = useAlto();
   const filtrar = (k, v) => { setFiltros((f) => ({ ...f, [k]: v })); setPagina(0); };
 
@@ -173,7 +182,8 @@ export function PlantaEnVivo({ abrirEnSimulador, avisar, movil }) {
   const pag = Math.min(pagina, paginas.length - 1), enPagina = paginas[pag] || [];
   const elegida = sel ? d.filas.find((f) => f.id === sel) : null;
 
-  const irA = (id) => { setSel(id); const k = paginas.findIndex((p) => p.some((f) => f.id === id)); if (k >= 0) setPagina(k); };
+  // Lleva a la base en la pestaña Bases (desde Alarmas, Tendencias o Eventos) y abre su detalle
+  const irA = (id) => { setSel(id); const k = paginas.findIndex((p) => p.some((f) => f.id === id)); if (k >= 0) setPagina(k); if (pestana !== 'bases') ir({ pestana: 'bases' }); };
   const alternarRollos = (id) => setAbiertas((s) => { const t = new Set(s); t.has(id) ? t.delete(id) : t.add(id); return t; });
   const teclas = (e) => {
     if (e.target.closest('input, select, button')) return;
@@ -194,10 +204,18 @@ export function PlantaEnVivo({ abrirEnSimulador, avisar, movil }) {
     else navigator.clipboard?.writeText(crearTSV(hojas[0].filas)).then(() => avisar('Tabla copiada: pégala en Excel'), () => avisar('El navegador no permitió copiar'));
   };
   const sinDatos = !d.filas.length;
+  const alarma = foto.registro.find((r) => r.tipo === 'alarma' && /activa$/.test(r.texto));
+  const nAlarmas = foto.alarmasActivas.length;
 
   return (
-    <div className={`planta d-${densidad}`} onKeyDown={teclas}>
+    <div className={`planta d-${densidad}`}>
+      <Pestanas vista="en-vivo" pestana={pestana} ir={ir} resumenes={{ alarmas: nAlarmas ? n(nAlarmas) : '' }} />
       <Indicadores d={d} fuente={fuente} />
+      <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">{alarma ? `Alarma ${alarma.severidad === 'alta' ? 'alta' : 'de aviso'} en ${alarma.base}: ${alarma.mensaje}` : 'Sin alarmas activas recientes'}</p>
+      {pestana === 'alarmas' && <PestanaAlarmas foto={foto} d={d} irA={irA} movil={movil} />}
+      {pestana === 'tendencias' && <PestanaTendencias d={d} sel={sel} setSel={setSel} irA={irA} />}
+      {pestana === 'eventos' && <PestanaEventos foto={foto} irA={irA} movil={movil} />}
+      {pestana === 'bases' && (<div className="pv-panel pv-bases" {...panelDe('bases')} onKeyDown={teclas}>
       <div className="pv-filtros" role="toolbar" aria-label="Filtros de la tabla">
         <Selector etiqueta="Nave" valor={filtros.nave} cambiar={(v) => filtrar('nave', v)} opciones={[['todas', 'Todas las naves'], ...naves.map((x) => [x, x])]} />
         <Selector etiqueta="Horno" valor={filtros.horno} cambiar={(v) => filtrar('horno', v)} opciones={[['todos', 'Todos los hornos'], ...Object.keys(HORNOS).map((k) => [k, HORNO_CORTO[k]])]} />
@@ -206,13 +224,7 @@ export function PlantaEnVivo({ abrirEnSimulador, avisar, movil }) {
         <label className="pv-chk"><input type="checkbox" checked={filtros.riesgo} onChange={(e) => filtrar('riesgo', e.target.checked)} />En riesgo</label>
         <input className="pv-buscar" type="search" placeholder="Buscar base o rollo" value={filtros.buscar} onChange={(e) => filtrar('buscar', e.target.value)} aria-label="Buscar base o rollo" />
         <span className="espacio" />
-        {paginas.length > 1 && (
-          <span className="pv-pag" aria-label="Páginas">
-            <button className="icono" onClick={() => setPagina(Math.max(0, pag - 1))} disabled={pag === 0} aria-label="Página anterior"><Icono.abajo t={14} /></button>
-            <span className="mono">{pag + 1}/{paginas.length}</span>
-            <button className="icono" onClick={() => setPagina(Math.min(paginas.length - 1, pag + 1))} disabled={pag === paginas.length - 1} aria-label="Página siguiente"><Icono.abajo t={14} /></button>
-          </span>
-        )}
+        <Paginas pag={pag} total={paginas.length} poner={setPagina} />
         {!movil && <button className="icono" aria-pressed={densidad === 'compacta'} onClick={() => setDensidad(densidad === 'compacta' ? 'normal' : 'compacta')} title={`Filas ${densidad === 'compacta' ? 'normales' : 'compactas'}`} aria-label="Densidad de filas"><Icono.filas /></button>}
         <button className="icono" onClick={() => exportar('tsv')} title="Copiar la tabla (se pega en Excel)" aria-label="Copiar la tabla"><Icono.copiar /></button>
         <button className="boton chico" data-exportar="xlsx" onClick={() => exportar('xlsx')} disabled={sinDatos} title="Bases y rollos visibles, con unidades"><Icono.bajar t={14} />Excel</button>
@@ -258,7 +270,7 @@ export function PlantaEnVivo({ abrirEnSimulador, avisar, movil }) {
         )}
         {elegida && <Detalle f={elegida} tRef={d.tRef} cerrar={() => setSel(null)} abrir={() => abrirEnSimulador(elegida.b)} demo={fuente?.nombre === 'demo'} avisar={avisar} />}
       </div>
-      <Registro foto={foto} abierto={registro} alternar={() => setRegistro((r) => !r)} irA={irA} />
+      </div>)}
     </div>
   );
 }
@@ -324,13 +336,10 @@ function Indicadores({ d, fuente }) {
   );
 }
 
-// ---------- Cajón de detalle ----------
-function Detalle({ f, tRef, cerrar, abrir, demo, avisar }) {
+// ---------- Gráfica y listas de una base (las usan el cajón de detalle y la pestaña Tendencias) ----------
+// Ciclo actual sobre las horas de las estimaciones del gemelo (sin tiempos repetidos); PV y SP se toman en esos instantes
+function seriesBase(f, graf) {
   const b = f.b, plan = f.plan, ini = plan ? Date.parse(plan.inicio_ciclo) : null;
-  const [falla, setFalla] = useState(FALLAS_DEMO[0][0]);
-  const [graf, setGraf] = useState('T');
-  useEffect(() => { const k = (e) => e.key === 'Escape' && cerrar(); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
-  // Ciclo actual sobre las horas de las estimaciones del gemelo (sin tiempos repetidos); PV y SP se toman en esos instantes
   const est = [];
   for (const p of b.serieEst || []) { const t = Date.parse(p[0]); if ((!ini || t >= ini) && (!est.length || t > est.at(-1).t)) est.push({ t, r: p[1] }); }
   const pv = b.serie?.T_gas_pv || [], sp = b.serie?.T_gas_sp || [];
@@ -361,9 +370,50 @@ function Detalle({ f, tRef, cerrar, abrir, demo, avisar }) {
     yDom = [0, Math.max(1.2, ...series.flatMap((s) => s.y)) * 1.05];
   }
   const rango = xDom[1] - xDom[0], xFmt = (v) => n(v, rango < 0.5 ? 2 : rango < 3 ? 1 : 0);
-  const vars = Object.keys(VARIABLES).filter((k) => b.valores[k]);
+  return { hay, xs, series, xDom, yDom, bandas, xFmt };
+}
+function GraficaBase({ f, graf, min = 90, max = 260, xTitulo }) {
+  const g = seriesBase(f, graf);
+  if (!g.hay) return <p className="pv-espera tenue">{EN_PROCESO.includes(f.fase) ? 'Esperando estimaciones del gemelo…' : 'Sin proceso en curso: las tendencias empiezan con el calentamiento.'}</p>;
+  return (
+    <Relleno menos={38} min={min} max={max}>{(alto) => (
+      <Grafica alto={alto} x={g.xs} series={g.series} xDom={g.xDom} yDom={g.yDom} xFmt={g.xFmt} xTitulo={xTitulo} yTitulo={graf === 'T' ? '°C' : '×'} yFmt={graf === 'T' ? undefined : (v) => n(v, 1)} bandas={g.bandas}
+        reglas={graf === 'D' ? [{ y: 1, texto: 'requerida', lado: 'der' }] : []} descripcion={`${graf === 'T' ? 'Temperaturas' : 'Dosis sobre requerida'} de la base ${f.id}`} />
+    )}</Relleno>
+  );
+}
+function ListaRollos({ f }) {
+  return (
+    <ul className="pv-det-rollos">
+      {f.rollos.map((r) => (
+        <li key={r.posicion} data-rollo={r.rollo}>
+          <span className="nom"><b className="mono">{r.posicion}</b><span className="mono">{r.rollo}</span>{r.familia} {n(r.espesor, 2)}<em>{SECTORES[r.destino]?.nombre || r.destino}</em></span>
+          <span className={f.post ? '' : 'previo'}><Riesgo est={r.est} umbral={r.umbral} /></span>
+          {f.post && r.dec ? <Accion a={{ texto: r.dec.texto, nivel: r.dec.nivel }} /> : <Dosis m={r.margen} />}
+        </li>
+      ))}
+    </ul>
+  );
+}
+function ListaSenales({ f, tRef }) {
+  const b = f.b, vars = Object.keys(VARIABLES).filter((k) => b.valores[k]);
   const calidad = (k) => { const v = b.valores[k]; if (f.caidos.includes(k) && v.q === 'good') return ['tenue', 'dato viejo o congelado']; return { good: ['ok', 'buena'], uncertain: ['aviso', 'dudosa'], bad: ['critico', 'mala'] }[v.q] || ['aviso', v.q]; };
+  return (
+    <ul className="pv-det-senales" style={{ '--n': Math.ceil(vars.length / 2) }}>
+      {vars.map((k) => { const v = b.valores[k], [nv, txt] = calidad(k); return (
+        <li key={k} title={`${VARIABLES[k][0]}: calidad ${txt}`}><span>{VARIABLES[k][0]}</span><b className="mono">{num(v.v, k === 'vent_rpm' ? 0 : 1)}<em>{VARIABLES[k][1]}</em></b><span className="mono tenue">{hora(Date.parse(v.t), tRef)}</span><i className={`punto ${nv}`} aria-label={`calidad ${txt}`} /></li>
+      ); })}
+    </ul>
+  );
+}
+const subtitulo = (f, tRef) => <>{f.nave} · {nombreHorno(f.horno)}{f.b.receta && <> · receta {n(f.b.receta.Tsat)} °C · {n(f.b.receta.tSat)} h</>}{f.finSat && <> · fin de saturación {hora(f.finSat, tRef)}</>}</>;
 
+// ---------- Cajón de detalle ----------
+function Detalle({ f, tRef, cerrar, abrir, demo, avisar }) {
+  const b = f.b;
+  const [falla, setFalla] = useState(FALLAS_DEMO[0][0]);
+  const [graf, setGraf] = useState('T');
+  useEffect(() => { const k = (e) => e.key === 'Escape' && cerrar(); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
   return (
     <aside className="pv-detalle" aria-label={`Detalle de la base ${f.id}`}>
       <div className="pv-det-cab">
@@ -371,36 +421,19 @@ function Detalle({ f, tRef, cerrar, abrir, demo, avisar }) {
         <button className="boton primario chico" onClick={abrir} disabled={!b.carga?.length || !b.receta} title="Carga y receta de esta base en la vista Horno 3D"><Icono.horno t={14} />Abrir en el simulador</button>
         <button className="icono" onClick={cerrar} aria-label="Cerrar detalle" title="Cerrar (Esc)"><Icono.cerrar t={14} /></button>
       </div>
-      <p className="pv-det-sub tenue">{f.nave} · {nombreHorno(f.horno)}{b.receta && <> · receta {n(b.receta.Tsat)} °C · {n(b.receta.tSat)} h</>}{f.finSat && <> · fin de saturación {hora(f.finSat, tRef)}</>}</p>
+      <p className="pv-det-sub tenue">{subtitulo(f, tRef)}</p>
       {f.alarmas.length > 0 && <ul className="pv-det-alarmas">{f.alarmas.slice(0, 3).map((a) => <li key={a.codigo}><i className={`punto ${a.severidad === 'alta' ? 'critico' : 'aviso'}`} /><b>{a.codigo}</b><span>{a.mensaje}</span></li>)}</ul>}
 
       <div className="pv-det-graf">
         <h3>Tendencias <small>t ciclo (h)</small></h3>
         <Switch chico opciones={[['T', 'Temperatura'], ['D', 'Dosis / req.']]} valor={graf} onChange={setGraf} />
       </div>
-      {hay ? (
-        <Relleno menos={38} min={90} max={260}>{(alto) => (
-          <Grafica alto={alto} x={xs} series={series} xDom={xDom} yDom={yDom} xFmt={xFmt} yTitulo={graf === 'T' ? '°C' : '×'} yFmt={graf === 'T' ? undefined : (v) => n(v, 1)} bandas={bandas}
-            reglas={graf === 'D' ? [{ y: 1, texto: 'requerida', lado: 'der' }] : []} descripcion={`${graf === 'T' ? 'Temperaturas' : 'Dosis sobre requerida'} de la base ${f.id}`} />
-        )}</Relleno>
-      ) : <p className="pv-espera tenue">{EN_PROCESO.includes(f.fase) ? 'Esperando estimaciones del gemelo…' : 'Sin proceso en curso: las tendencias empiezan con el calentamiento.'}</p>}
+      <GraficaBase f={f} graf={graf} />
 
       <h3>Rollos <small>P(fuera) media y P10–P90, escala log · {f.post ? 'decisión' : 'dosis / requerida'}</small></h3>
-      <ul className="pv-det-rollos">
-        {f.rollos.map((r) => (
-          <li key={r.posicion} data-rollo={r.rollo}>
-            <span className="nom"><b className="mono">{r.posicion}</b><span className="mono">{r.rollo}</span>{r.familia} {n(r.espesor, 2)}<em>{SECTORES[r.destino]?.nombre || r.destino}</em></span>
-            <span className={f.post ? '' : 'previo'}><Riesgo est={r.est} umbral={r.umbral} /></span>
-            {f.post && r.dec ? <Accion a={{ texto: r.dec.texto, nivel: r.dec.nivel }} /> : <Dosis m={r.margen} />}
-          </li>
-        ))}
-      </ul>
+      <ListaRollos f={f} />
       <h3>Señales <small>valor · última llegada · calidad</small></h3>
-      <ul className="pv-det-senales" style={{ '--n': Math.ceil(vars.length / 2) }}>
-        {vars.map((k) => { const v = b.valores[k], [nv, txt] = calidad(k); return (
-          <li key={k} title={`${VARIABLES[k][0]}: calidad ${txt}`}><span>{VARIABLES[k][0]}</span><b className="mono">{num(v.v, k === 'vent_rpm' ? 0 : 1)}<em>{VARIABLES[k][1]}</em></b><span className="mono tenue">{hora(Date.parse(v.t), tRef)}</span><i className={`punto ${nv}`} aria-label={`calidad ${txt}`} /></li>
-        ); })}
-      </ul>
+      <ListaSenales f={f} tRef={tRef} />
       {demo && (
         <form className="pv-falla" onSubmit={(e) => { e.preventDefault(); inyectarFalla(f.id, falla); avisar(`Falla simulada en ${f.id}: ${FALLAS_DEMO.find((x) => x[0] === falla)[1].toLowerCase()}`); }}>
           <span className="tenue">Demo</span>
@@ -412,10 +445,82 @@ function Detalle({ f, tRef, cerrar, abrir, demo, avisar }) {
   );
 }
 
-// ---------- Registro de eventos y alarmas ----------
-function Registro({ foto, abierto, alternar, irA }) {
-  const ultimos = foto.registro.slice(0, 6);
-  const alarma = foto.registro.find((r) => r.tipo === 'alarma' && /activa$/.test(r.texto));
+// ---------- Pestaña Alarmas: las activas de todas las bases, de la más severa a la menos ----------
+const SEV_TXT = { alta: 'Alta', media: 'Media', baja: 'Baja' };
+function PestanaAlarmas({ foto, d, irA, movil }) {
+  const [ref, alto] = useAlto(), [pag, setPag] = useState(0);
+  const lista = [...foto.alarmasActivas].sort((a, b) => (SEV[b.severidad] || 0) - (SEV[a.severidad] || 0) || (Date.parse(b.t) || 0) - (Date.parse(a.t) || 0));
+  const cap = movil ? Infinity : Math.max(1, Math.floor((alto - 34) / FILA.normal));
+  const total = Math.max(1, Math.ceil(lista.length / cap)), p = Math.min(pag, total - 1);
+  const fila = (id) => d.filas.find((f) => f.id === id);
+  const altas = lista.filter((a) => a.severidad === 'alta').length;
+  return (
+    <div className="pv-panel pv-alarmas" {...panelDe('alarmas')}>
+      <div className="pv-filtros">
+        <span className="tenue">{lista.length ? `${n(lista.length)} ${lista.length === 1 ? 'alarma activa' : 'alarmas activas'}${altas ? ` · ${n(altas)} ${altas === 1 ? 'alta' : 'altas'}` : ''} · toca una base para ver su detalle` : 'Sin alarmas activas'}</span>
+        <span className="espacio" />
+        <Paginas pag={p} total={total} poner={setPag} />
+      </div>
+      <div className="pv-cuerpo" ref={ref}>
+        {lista.length ? (
+          <div className="pv-tabla">
+            <table className="hoja hoja-alarmas">
+              <thead><tr><th>Severidad</th><th>Base</th><th>Fase</th><th>Código</th><th>Mensaje</th><th>Desde</th></tr></thead>
+              <tbody>
+                {lista.slice(p * cap, (p + 1) * cap).map((a) => (
+                  <tr key={`${a.base}-${a.codigo}`} className="pv-fila" data-base={a.base} onClick={() => irA(a.base)}>
+                    <td><span className="accion"><i className={`punto ${a.severidad === 'alta' ? 'critico' : 'aviso'}`} />{SEV_TXT[a.severidad] || a.severidad}</span></td>
+                    <td><button className="mono pv-reg-base" onClick={(e) => { e.stopPropagation(); irA(a.base); }}>{a.base}</button></td>
+                    <td><Fase f={fila(a.base)?.fase} /></td>
+                    <td className="mono">{a.codigo}</td>
+                    <td className="pv-msg">{a.mensaje}</td>
+                    <td className="mono">{hora(Date.parse(a.t), d.tRef)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : <div className="pv-vacio"><b>Sin alarmas activas</b><span>Aparecen aquí en cuanto la fuente las reporta.</span></div>}
+      </div>
+    </div>
+  );
+}
+
+// ---------- Pestaña Tendencias: gráfica grande de una base, con sus rollos y señales al lado ----------
+function PestanaTendencias({ d, sel, setSel, irA }) {
+  const [graf, setGraf] = useState('T');
+  const activa = d.filas.find((f) => EN_PROCESO.includes(f.fase)) || d.filas[0];
+  const f = (sel && d.filas.find((x) => x.id === sel)) || activa;
+  return (
+    <div className="pv-panel pv-tend" {...panelDe('tendencias')}>
+      <div className="pv-filtros">
+        {f && <Selector etiqueta="Base" valor={f.id} cambiar={setSel} opciones={d.filas.map((x) => [x.id, `${x.id} · ${FASES[x.fase]?.nombre || 'sin fase'}`])} />}
+        <Switch chico opciones={[['T', 'Temperatura'], ['D', 'Dosis / req.']]} valor={graf} onChange={setGraf} />
+        {f && <span className="tenue pv-tend-sub">{subtitulo(f, d.tRef)}</span>}
+        <span className="espacio" />
+        {f && <button className="boton chico" onClick={() => irA(f.id)}>Ver en Bases</button>}
+      </div>
+      {f ? (
+        <div className="pv-tend-cuerpo">
+          <div className="pv-tend-graf"><GraficaBase f={f} graf={graf} min={160} max={2000} xTitulo="t ciclo (h)" /></div>
+          <div className="pv-tend-lado">
+            <h3>Rollos <small>P(fuera) · {f.post ? 'decisión' : 'dosis / requerida'}</small></h3>
+            <ListaRollos f={f} />
+            <h3>Señales <small>valor · última llegada · calidad</small></h3>
+            <ListaSenales f={f} tRef={d.tRef} />
+          </div>
+        </div>
+      ) : <div className="pv-vacio"><b>Conectando…</b><span>Esperando la foto inicial de las bases</span></div>}
+    </div>
+  );
+}
+
+// ---------- Pestaña Eventos: registro de eventos del ciclo y de alarmas, lo más reciente arriba ----------
+function PestanaEventos({ foto, irA, movil }) {
+  const [ref, alto] = useAlto(), [pag, setPag] = useState(0), [tipo, setTipo] = useState('todos');
+  const lista = foto.registro.filter((r) => tipo === 'todos' || r.tipo === tipo);
+  const cap = movil ? 60 : Math.max(1, Math.floor((alto - 4) / 24));
+  const total = Math.max(1, Math.ceil(lista.length / cap)), p = Math.min(pag, total - 1);
   const linea = (r, i) => {
     const [cod, est] = r.tipo === 'alarma' ? r.texto.split(' ') : [r.texto];
     return (
@@ -429,14 +534,16 @@ function Registro({ foto, abierto, alternar, irA }) {
     );
   };
   return (
-    <section className={`pv-registro ${abierto ? 'abierto' : ''}`} aria-label="Registro de eventos y alarmas">
-      <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">{alarma ? `Alarma ${alarma.severidad === 'alta' ? 'alta' : 'de aviso'} en ${alarma.base}: ${alarma.mensaje}` : 'Sin alarmas activas recientes'}</p>
-      <button className="pv-reg-cab" onClick={alternar} aria-expanded={abierto}>
-        <span className="etiqueta">Registro</span>
-        {!abierto && (alarma ? <span className="pv-reg-ultimo"><i className={`punto ${alarma.severidad === 'alta' ? 'critico' : 'aviso'}`} /><b className="mono">{alarma.base}</b>{alarma.texto.split(' ')[0]} · {alarma.mensaje}</span> : <span className="tenue">Sin alarmas activas recientes</span>)}
-        <span className="espacio" /><span className="tenue">{abierto ? 'últimos 6' : `${n(foto.registro.length)} eventos`}</span><Icono.abajo t={14} />
-      </button>
-      {abierto && <ol aria-live="polite">{ultimos.map(linea)}{!ultimos.length && <li className="tenue">Sin eventos todavía</li>}</ol>}
-    </section>
+    <div className="pv-panel pv-eventos" {...panelDe('eventos')}>
+      <div className="pv-filtros">
+        <Switch chico opciones={[['todos', 'Todos'], ['alarma', 'Alarmas'], ['evento', 'Ciclo']]} valor={tipo} onChange={(v) => { setTipo(v); setPag(0); }} />
+        <span className="tenue">{n(lista.length)} {lista.length === 1 ? 'registro' : 'registros'} · lo más reciente arriba</span>
+        <span className="espacio" />
+        <Paginas pag={p} total={total} poner={setPag} />
+      </div>
+      <div className="pv-cuerpo" ref={ref}>
+        <ol className="pv-registro" aria-live="polite">{lista.slice(p * cap, (p + 1) * cap).map(linea)}{!lista.length && <li className="tenue">Sin eventos todavía</li>}</ol>
+      </div>
+    </div>
   );
 }
