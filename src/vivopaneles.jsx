@@ -13,11 +13,16 @@ const EJEMPLO = 'Datos simulados de ejemplo: no son de Ternium';
 // Cabecera común de las tres pestañas: base, fase y lo medido ahora
 export function CabVivo({ bv, ejemplo }) {
   const f = bv.f;
+  // El gateway no manda el plan del ciclo (inicio de la carga): sin él se muestra el tiempo de proceso de su gemelo
+  // (desde el inicio del calentamiento, en tiempo de planta)
+  const porGemelo = f.tCiclo === null && bv.tFuente === 'gemelo';
   return (
     <div className="vivo-cab">
       <h3 className="hp-titulo"><span className="mono">{bv.id}</span><Fase f={f.fase} />{ejemplo && <em className="badge naranja" title={EJEMPLO}>ejemplo</em>}</h3>
       <dl className="vivo-med">
-        <div><dt>t ciclo</dt><dd className="mono">{num(f.tCiclo, 1)}<small>h</small></dd></div>
+        {porGemelo
+          ? <div title="Horas desde el inicio del calentamiento, según el gemelo del gateway (el gateway no manda el inicio del ciclo)"><dt>t proceso</dt><dd className="mono">{num(bv.tProc, 1)}<small>h</small></dd></div>
+          : <div><dt>t ciclo</dt><dd className="mono">{num(f.tCiclo, 1)}<small>h</small></dd></div>}
         <div><dt>T gas PV / SP</dt><dd className="mono">{num(f.pv, 0)}<small> / {num(f.sp, 0)} °C</small></dd></div>
         <div><dt>T frío est.</dt><dd className="mono">{num(f.tFrio, 0)}<small>°C</small></dd></div>
       </dl>

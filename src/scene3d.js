@@ -4,6 +4,7 @@
 // de enfriamiento, y partículas para la atmósfera protectora, los gases de combustión y el aire de enfriamiento.
 import { PARADAS_T, PARADAS_D, rampa, normalizar } from './colormap.js';
 import { DIAM_CAMPANA, PLACA_BASE, PLACA, flujoPlaca, FLUJO_CUPULA } from './furnace.js';
+import { cubre, muestrearVivo } from './campovivo.js';
 
 const PI = Math.PI, TAU = 2 * PI;
 export const CUNA = PI / 4, PHI_C = PI / 4;          // corte de 90° centrado en 45°
@@ -354,7 +355,8 @@ export function crearEscena(lienzo, capa, { alPasar = () => {}, alElegir = () =>
 
   // Lo que la app escribe; la escena lo lee en cada cuadro
   const estado = {
-    rollos: [],                // [{ id, Ri, Ro, H, y0, espiras, sim }] de abajo hacia arriba
+    rollos: [],                // [{ id, Ri, Ro, H, y0, espiras, sim, vivo }] de abajo hacia arriba
+                               // vivo: campo del gemelo (src/campovivo.js, vivoPorRollo); donde cubre el instante se dibuja en vez de sim
     alturaMax: 5.8, h: 160, critico: -1, seleccion: null, modo: 'T',
     capas: { campanas: true, gas: true, corte: true },
     proceso: { tR: 7, tS: 14, tEnd: 33, Tsat: 680, abierto: true }, tiempo: () => 0,
@@ -498,10 +500,11 @@ export function crearEscena(lienzo, capa, { alPasar = () => {}, alElegir = () =>
   const semilla = (() => { let a = 1234567; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; })();
   const part = Array.from({ length: N_P }, () => ({ u: semilla(), s: semilla(), j1: semilla() * 2 - 1, j2: semilla() * 2 - 1, th: semilla() * TAU }));
 
-  function muestrear(sim, t, modo, destino) {
+  function muestrear(sim, t, modo, destino, g = (x) => normalizar(modo, x)) {
     const f = Math.min(sim.nCuadros - 1, Math.max(0, t / sim.dtCuadro)), a = Math.floor(f), b = Math.min(sim.nCuadros - 1, a + 1), w = f - a;
     const src = modo === 'T' ? sim.cuadrosT : sim.cuadrosD;
-    for (let k = 0; k < sim.N; k++) destino[k] = normalizar(modo, src[a * sim.N + k] * (1 - w) + src[b * sim.N + k] * w);
+    for (let k = 0; k < sim.N; k++) destino[k] = g(src[a * sim.N + k] * (1 - w) + src[b * sim.N + k] * w);
+    return destino;
   }
 
   function sincronizar(dt, ahora) {
@@ -509,7 +512,8 @@ export function crearEscena(lienzo, capa, { alPasar = () => {}, alElegir = () =>
     vista.length = 0;
     estado.rollos.forEach((r) => {
       let v = porId.get(r.id);
-      if (!v) { v = { id: r.id, Ri: r.Ri, Ro: r.Ro, H: r.H, y0: r.y0 + 3.2, tex: texCampo(), sim: null, prev: null, tCambio: 0, campo: null, campoPrev: null, resalte: 0 }; porId.set(r.id, v); }
+      if (!v) { v = { id: r.id, Ri: r.Ri, Ro: r.Ro, H: r.H, y0: r.y0 + 3.2, tex: texCampo(), sim: null, prev: null, tCambio: 0, campo: null, campoPrev: null, resalte: 0, vivo: null, fuente: null }; porId.set(r.id, v); }
+      v.vivo = r.vivo || null;
       const k = 1 - Math.exp(-dt / 0.13), ky = 1 - Math.exp(-dt / 0.16);
       v.Ri += (r.Ri - v.Ri) * k; v.Ro += (r.Ro - v.Ro) * k; v.H += (r.H - v.H) * k; v.y0 += (r.y0 - v.y0) * ky;
       v.espiras = r.espiras;
@@ -528,8 +532,17 @@ export function crearEscena(lienzo, capa, { alPasar = () => {}, alElegir = () =>
   }
 
   function subirCampo(v, t) {
-    const s = v.sim, modo = estado.modo;
+    const s = v.sim, modo = estado.modo, rv = v.vivo;
     gl.bindTexture(gl.TEXTURE_2D, v.tex);
+    // Parte transcurrida del ciclo en vivo: el campo del gemelo (calculado con la T medida), en su rejilla reducida
+    if (rv && cubre(rv, t)) {
+      v.fuente = 'gemelo';
+      if (!v.campoVivo || v.campoVivo.length !== rv.N) v.campoVivo = new Float32Array(rv.N);
+      muestrearVivo(rv, t, modo, v.campoVivo, (x) => normalizar(modo, x));
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, rv.Nr, rv.Nz, 0, gl.RED, gl.FLOAT, v.campoVivo);
+      return [rv.Nr, rv.Nz];
+    }
+    v.fuente = s ? 'modelo' : null;
     if (!s) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, 2, 2, 0, gl.RED, gl.FLOAT, new Float32Array(4)); return [2, 2]; }
     if (!v.campo || v.campo.length !== s.N) v.campo = new Float32Array(s.N);
     muestrear(s, t, modo, v.campo);
@@ -820,8 +833,20 @@ export function crearEscena(lienzo, capa, { alPasar = () => {}, alElegir = () =>
   }
   raf = requestAnimationFrame(cuadro);
 
+  // Lectura del campo que se dibuja ahora (pruebas y diagnóstico): por rollo, de dónde sale y su T media (°C), y la T
+  // media del modelo planeado en el mismo instante. No toca la GPU.
+  const media = (a) => { let x = 0; for (const v of a) x += v; return a.length ? x / a.length : null; };
+  function lectura() {
+    const t = estado.tiempo();
+    return vista.map((v) => {
+      const modelo = v.sim ? media(muestrear(v.sim, t, 'T', new Float32Array(v.sim.N), (x) => x)) : null;
+      const gemelo = v.vivo && cubre(v.vivo, t) ? media(muestrearVivo(v.vivo, t, 'T', new Float32Array(v.vivo.N))) : null;
+      return { id: v.id, t, fuente: gemelo !== null ? 'gemelo' : v.sim ? 'modelo' : null, mediaT: gemelo ?? modelo, mediaModelo: modelo, tFinGemelo: v.vivo ? v.vivo.tFin : null };
+    });
+  }
+
   return {
-    estado, reiniciarVista, proyectar,
+    estado, reiniciarVista, proyectar, lectura,
     destruir() { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); etiquetas.frio.remove(); etiquetas.pos.forEach((e) => e.remove()); const ext = gl.getExtension('WEBGL_lose_context'); if (ext) ext.loseContext(); },
   };
 }

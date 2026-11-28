@@ -1,12 +1,24 @@
 // FuenteGateway: WebSocket al gateway on-prem (solo lectura), con reconexión exponencial y latido.
 // Al reconectar el gateway manda `estado_inicial` y el store se re-sincroniza. Sin URL configurada no hace nada.
+// ver(base): avisa al gateway qué base observa la app (`{ tipo: 'ver', base }`, o base null para dejar de observar) para
+// que le mande el campo del gemelo de esa base; se repite al reconectar. Es lo único que la app manda y no toca la planta.
 import { FuenteBase } from './fuente.js';
 
 export class FuenteGateway extends FuenteBase {
   constructor({ url = '', WS = typeof WebSocket !== 'undefined' ? WebSocket : null, latidoMs = 15000, esperaMinMs = 1000, esperaMaxMs = 30000 } = {}) {
     super('gateway');
     Object.assign(this, { url, WS, latidoMs, esperaMinMs, esperaMaxMs });
-    this._ws = null; this._intentos = 0; this._quieto = true; this._tReco = null; this._tVigia = null; this._visto = 0;
+    this._ws = null; this._intentos = 0; this._quieto = true; this._tReco = null; this._tVigia = null; this._visto = 0; this._ver = null;
+  }
+  ver(base = null) {
+    const b = typeof base === 'string' && base ? base : null;
+    if (b === this._ver) return;
+    this._ver = b; this._mandarVer();
+  }
+  _mandarVer() {
+    const ws = this._ws;
+    if (!ws || ws.readyState !== 1) return;   // al abrir se manda
+    try { ws.send(JSON.stringify({ tipo: 'ver', base: this._ver })); } catch { /* se repite al reconectar */ }
   }
   async conectar(opciones = {}) {
     if (opciones.url) this.url = opciones.url;
@@ -18,7 +30,7 @@ export class FuenteGateway extends FuenteBase {
     let ws;
     try { ws = new this.WS(this.url); } catch (e) { this._poner({ conectado: false, error: `URL inválida: ${e.message}` }); this._reintentar(); return; }
     this._ws = ws;
-    ws.onopen = () => { this._intentos = 0; this._visto = Date.now(); this._poner({ conectado: true, error: undefined, intentos: 0, reintentoEn: null }); this._vigilar(); };
+    ws.onopen = () => { this._intentos = 0; this._visto = Date.now(); this._poner({ conectado: true, error: undefined, intentos: 0, reintentoEn: null }); this._vigilar(); if (this._ver) this._mandarVer(); };
     ws.onmessage = (e) => {
       let m; try { m = JSON.parse(e.data); } catch { return; }
       this._visto = Date.now();

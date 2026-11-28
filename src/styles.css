@@ -769,3 +769,14 @@ svg.mini.critico path { stroke: #ff8a66; }
 .icono.ahora { width: auto; padding: 0 10px; font: 500 12px var(--sans); }
 .icono.ahora[aria-pressed=true] { color: var(--acento); border-color: rgba(255,153,0,.45); background: var(--acento-suave); }
 .vivo-cab .corto { display: none; }
+
+/* De dónde sale el campo 3D en vivo: gemelo con la T medida o modelo planeado (src/campovivo.js, avisoCampo) */
+.aviso-campo { margin: 10px 0 0; max-width: 300px; display: flex; gap: 8px; align-items: flex-start; font-size: 11.5px; line-height: 1.35; color: var(--texto-3); pointer-events: none; }
+.aviso-campo .punto { margin-top: 4px; }
+.aviso-campo span { display: grid; gap: 1px; }
+.aviso-campo b { font-weight: 500; color: var(--texto-2); }
+.aviso-campo.aviso b { color: var(--aviso); }
+@media (max-width: 860px) {
+  .aviso-campo { margin-top: 6px; max-width: none; }
+  .aviso-campo small { display: none; }
+}

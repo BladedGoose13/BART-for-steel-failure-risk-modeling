@@ -30,6 +30,15 @@ export function tProcesoDe(plan, horno, tRef) {
   return Math.max(0, (HORNOS[horno] || HORNOS.h2).tRampa + (tRef - ini) / 3.6e6);
 }
 
+// Tiempo de proceso de una base del store. Con plan (demo, repetición) como arriba. El gateway no manda plan: su gemelo
+// informa `t_proceso` (h desde el inicio del calentamiento, en tiempo de planta) en `estimacion` y en `campo`; se toma el
+// más reciente. Devuelve { t, fuente: 'plan' | 'gemelo' | null }.
+export function tProcesoBase(b, horno, tRef) {
+  if (b && b.plan && b.plan.inicio_saturacion) return { t: tProcesoDe(b.plan, horno, tRef), fuente: 'plan' };
+  const ts = [b?.estimacion?.t_proceso, b?.campo?.t_proceso].filter((x) => Number.isFinite(x));
+  return ts.length ? { t: Math.max(0, ...ts), fuente: 'gemelo' } : { t: 0, fuente: null };
+}
+
 // Posición del rollo crítico (el de menor dosis / requerida) si el gemelo ya lo estima
 export const criticoDe = (f) => (f && f.critico ? f.critico.posicion : null);
 
@@ -46,6 +55,7 @@ export function useBaseVivo(id) {
     const tRef = ahoraDe(foto), f = derivarBase(b, tRef);
     const horno = HORNOS[b.horno] ? b.horno : 'h2';
     const receta = b.receta ? { Tsat: b.receta.Tsat, tSat: b.receta.tSat } : null;
-    return { id, f, horno, receta, rollos: receta ? rollosDeCarga(b.carga, horno) : [], tProc: tProcesoDe(b.plan, horno, tRef), tRef };
+    const tp = tProcesoBase(b, horno, tRef);
+    return { id, f, horno, receta, rollos: receta ? rollosDeCarga(b.carga, horno) : [], tProc: tp.t, tFuente: tp.fuente, campo: b.campo || null, tRef };
   }, [foto, id]);
 }

@@ -4,6 +4,7 @@ import { FAMILIAS, SECTORES } from './model.js';
 import { geometria, gas } from './engine.js';
 import { crearEscena } from './scene3d.js';
 import { PARADAS_T, PARADAS_D, posicion } from './colormap.js';
+import { cubre, valorVivo, avisoCampo } from './campovivo.js';
 import { n, hrs, Deslizador, Switch, Icono, Spinner } from './ui.jsx';
 
 const { useState, useEffect, useRef, useLayoutEffect } = React;
@@ -190,8 +191,22 @@ const DESC_PARTE = {
   placa: ['Placa convectora', 'Separa los rollos y deja pasar el gas entre ellos.'],
   base: ['Base y ventilador', 'El ventilador empuja el gas por la placa difusora y lo succiona por los ojos de los rollos.'],
 };
-export function Visor({ escenaRef, rollos, sims, horno, receta, vista, setVista, seleccion, setSeleccion, critico, proceso, tAnim, reproduciendo, alternar, buscar, vel, setVel, ocupado, vivo = null }) {
-  // vivo: { tAhora, seguir, irAhora } cuando se ve una base de la planta (solo lectura); null en el simulador
+// De dónde sale el campo 3D en vivo (gemelo con la T medida o modelo con la receta planeada) y si está degradado o viejo.
+// Se recalcula cada 2 s para notar los datos viejos aunque no lleguen mensajes.
+function AvisoCampo({ campo, fuente, fase }) {
+  const [ahora, setAhora] = useState(() => Date.now());
+  useEffect(() => { const i = setInterval(() => setAhora(Date.now()), 2000); return () => clearInterval(i); }, []);
+  const a = avisoCampo({ campo, fuente, fase, ahora });
+  return (
+    <p className={`aviso-campo ${a.nivel}`} data-fuente-campo={a.fuente} data-nivel={a.nivel} title={a.detalle} role="status">
+      <i className={`punto ${a.nivel === 'ok' ? 'ok' : a.nivel === 'aviso' ? 'aviso' : 'tenue'}`} /><span><b>{a.texto}</b><small>{a.detalle}</small></span>
+    </p>
+  );
+}
+
+export function Visor({ escenaRef, rollos, sims, horno, receta, vista, setVista, seleccion, setSeleccion, critico, proceso, tAnim, reproduciendo, alternar, buscar, vel, setVel, ocupado, vivo = null, campoVivo = null }) {
+  // vivo: { tAhora, seguir, irAhora, campo: { campo, fuente, fase } } cuando se ve una base de la planta (solo lectura); null en el simulador
+  // campoVivo: { [id del rollo]: campo del gemelo } (src/campovivo.js); donde cubre el instante, la escena lo dibuja en vez del modelo
   const lienzo = useRef(null), capa = useRef(null), vivoR = useRef(vivo), eligeR = useRef(setSeleccion);
   vivoR.current = vivo; eligeR.current = setSeleccion;   // la escena se crea una vez: el elegir de cada modo (simulador o en vivo) va por ref
   const [pase, setPase] = useState(null), [sinGL, setSinGL] = useState(false), [, setLista] = useState(false);
@@ -203,6 +218,7 @@ export function Visor({ escenaRef, rollos, sims, horno, receta, vista, setVista,
     try { e = crearEscena(lienzo.current, capa.current, { alPasar: setPase, alElegir: (id) => eligeR.current(id) }); } catch (err) { console.error(err); }
     if (!e) { setSinGL(true); return; }
     escenaRef.current = e; setLista(true);
+    lienzo.current.__escena = e;   // para las pruebas (Playwright leen escena.lectura())
     return () => { e.destruir(); escenaRef.current = null; };
   }, []);
 
@@ -210,7 +226,7 @@ export function Visor({ escenaRef, rollos, sims, horno, receta, vista, setVista,
   const e = escenaRef.current;
   if (e) {
     const { ys } = pila(rollos);
-    e.estado.rollos = rollos.map((r, k) => ({ id: r.id, ...geometria(r), y0: ys[k], sim: sims[r.id] || null }));
+    e.estado.rollos = rollos.map((r, k) => ({ id: r.id, ...geometria(r), y0: ys[k], sim: sims[r.id] || null, vivo: (campoVivo && campoVivo[r.id]) || null }));
     e.estado.alturaMax = H.alturaMax; e.estado.h = H.h;
     e.estado.critico = rollos.findIndex((r) => r.id === critico);
     e.estado.seleccion = seleccion; e.estado.modo = vista.modo;
@@ -249,8 +265,10 @@ export function Visor({ escenaRef, rollos, sims, horno, receta, vista, setVista,
   let tip = null;
   if (pase) {
     if (pase.tipo === 'rollo') {
-      const k = rollos.findIndex((r) => r.id === pase.id), r = rollos[k], s = r && sims[r.id];
-      if (r) tip = { titulo: `Posición ${k + 1} · ${nombreRollo(r)}`, valor: s ? (vista.modo === 'T' ? `${n(valorEn(s, pase.rn, pase.zn))} °C` : `${n(valorEn(s, pase.rn, pase.zn), 2)} h-eq`) : null, nota: vivo ? 'Clic para enfocar' : 'Clic para editar' };
+      const k = rollos.findIndex((r) => r.id === pase.id), r = rollos[k], s = r && sims[r.id], rv = r && campoVivo && campoVivo[r.id];
+      const gem = !!rv && cubre(rv, tAnim.current), x = gem ? valorVivo(rv, tAnim.current, pase.rn, pase.zn, vista.modo) : s ? valorEn(s, pase.rn, pase.zn) : null;
+      if (r) tip = { titulo: `Posición ${k + 1} · ${nombreRollo(r)}`, valor: x === null ? null : vista.modo === 'T' ? `${n(x)} °C` : `${n(x, 2)} h-eq`,
+        nota: vivo ? `${gem ? 'Gemelo con la T medida' : 'Modelo con la receta'} · clic para enfocar` : 'Clic para editar' };
     } else {
       const [titulo, nota] = DESC_PARTE[pase.tipo === 'campana' ? pase.cual : pase.tipo];
       tip = { titulo, nota };
@@ -285,6 +303,7 @@ export function Visor({ escenaRef, rollos, sims, horno, receta, vista, setVista,
             <div className="grad" style={{ background: `linear-gradient(90deg, ${paradas.join(',')})` }} />
             <div className="marcas">{marcas.map(([v, txt]) => <span key={txt} style={{ left: `${100 * posicion(vista.modo, vista.modo === 'T' ? v : Math.log10(v))}%` }}>{txt}</span>)}</div>
           </div>
+          {vivo && vivo.campo && <AvisoCampo {...vivo.campo} />}
         </div>
         <div className="herramientas" role="toolbar" aria-label="Vista">
           {herramientas.map(([k, txt, Ic]) => (

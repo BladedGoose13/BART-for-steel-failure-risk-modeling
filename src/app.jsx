@@ -8,7 +8,8 @@ import { Tablero, lineasTermo } from './tablero.jsx';
 import { Lateral, Pestanas, panelDe } from './lateral.jsx';
 import { useNavegacion, VISTAS } from './navegacion.js';
 import { PlantaEnVivo } from './planta.jsx';
-import { fuenteActual } from './datos/conexion.js';
+import { fuenteActual, verBase } from './datos/conexion.js';
+import { vivoPorRollo } from './campovivo.js';
 import { useBaseVivo, idRolloVivo, posicionDeId, criticoDe } from './vivo.js';
 import { CabVivo, ListaVivo, RecetaVivo, RolloVivo } from './vivopaneles.jsx';
 import { DatosConexion } from './datos.jsx';
@@ -93,6 +94,11 @@ function App() {
   const selActiva = enVivo ? selVivo : seleccion;
   const setSelActiva = (id) => (enVivo ? setVivo((v) => v && { ...v, sel: id, auto: false }) : setSeleccion(id));
   const ejemploVivo = enVivo && fuenteActual()?.nombre === 'demo';
+  // La app avisa a la fuente qué base observa: el gateway le manda el campo del gemelo solo de esa base (y deja de
+  // mandarlo al salir del modo en vivo). La demo y la repetición no lo mandan: el 3D sigue con el modelo planeado.
+  const baseVista = vivo ? vivo.base : null;
+  useEffect(() => { verBase(baseVista); }, [baseVista]);
+  const campoVivo = useMemo(() => (enVivo ? vivoPorRollo(bv.campo, bv.rollos) : null), [enVivo && bv.campo, enVivo && bv.rollos.map((r) => `${r.id}:${r.posicion}`).join()]);
 
   // Modelo de riesgo sobre la carga calculada (familia, reducción y destino se toman de la carga actual)
   const res = useMemo(() => {
@@ -316,7 +322,8 @@ function App() {
               <Visor escenaRef={escenaRef} rollos={enVivo ? bv.rollos : rollos} sims={enVivo ? motorVivo.sims : sims} horno={enVivo ? bv.horno : horno} receta={enVivo ? recetaVivo : receta}
                 vista={vista} setVista={setVista} seleccion={selActiva} setSeleccion={setSelActiva}
                 critico={enVivo ? criticoVivo : criticoId} proceso={procActivo} tAnim={tAnim} reproduciendo={rep} alternar={alternar} buscar={buscar} vel={vel} setVel={setVel}
-                ocupado={enVivo ? motorVivo.ocupado : ocupado} vivo={enVivo ? { tAhora: bv.tProc, seguir, irAhora } : null} />
+                ocupado={enVivo ? motorVivo.ocupado : ocupado} campoVivo={campoVivo}
+                vivo={enVivo ? { tAhora: bv.tProc, seguir, irAhora, campo: { campo: bv.campo, fuente: fuenteActual()?.nombre || 'demo', fase: bv.f.fase } } : null} />
             </div>
           </main>
         )}

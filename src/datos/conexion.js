@@ -29,3 +29,6 @@ export function conectar(tipo, { url = '', velocidad = VELOCIDAD_DEMO, csv = '' 
 export const asegurarFuente = () => actual || conectar('demo');
 export function ponerVelocidad(v) { if (actual?.ponerVelocidad) { actual.ponerVelocidad(v); avisar(); } }
 export function inyectarFalla(base, falla) { actual?.inyectar?.(base, falla); }
+// La app observa una base en el Horno 3D (o ninguna: null). El gateway manda el campo del gemelo solo de esa base;
+// el campo de las demás se descarta en el store porque ya no se actualizaría.
+export function verBase(base = null) { actual?.ver?.(base); store.soltarCampos(base); }
