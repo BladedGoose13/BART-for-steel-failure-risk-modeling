@@ -9,7 +9,13 @@ especificación según su destino y el tiempo de saturación óptimo `t*` con su
 > alarma son **ejemplos** (marcados así en la interfaz y el código) y se pueden configurar. El modelo de
 > propiedades es de demostración (JMAK) hasta conectar los BART del notebook.
 
-![Horno 3D](docs/capturas/final_horno-1440.png)
+## Capturas
+
+| Horno 3D (Carga, Receta, Rollo) | Dashboard (Optimización) |
+|---|---|
+| ![Horno 3D](docs/capturas/v4_horno.png) | ![Dashboard](docs/capturas/v4_dashboard.png) |
+| **En vivo → Horno 3D** (base B01, en modo en vivo) | **Móvil** (390×844) |
+| ![En vivo → Horno 3D](docs/capturas/v4_en_vivo_3d.png) | ![Móvil](docs/capturas/v4_movil.png) |
 
 ## Navegación
 
@@ -22,6 +28,9 @@ por ejemplo `#/recocido/dashboard/termico`, así que se puede compartir un enlac
 - **Dashboard** (`dashboard`): Optimización (t*, costo, mapa de riesgo), Rollos, Térmico y Tablas.
 - **En vivo** (`en-vivo`): Bases (tabla y detalle con gemelo digital), Alarmas (activas), Tendencias (una base) y
   Eventos (registro).
+- **En vivo → Horno 3D:** clic en el id de una base o en un rollo de la tabla abre el horno en modo en vivo (carga,
+  receta y tiempo de la planta, solo lectura). El chip «En vivo · Bxx» regresa a la tabla. Detalle en
+  `docs/09_navegacion.md`.
 - **Conexión** (pie del menú, `conexion`): punto verde/ámbar/rojo con el estado de la fuente; abre Datos y conexión
   (fuente demo, gateway o CSV histórico, mapeo de tags, costos y especificaciones de ejemplo, importar rollos).
 
@@ -55,11 +64,13 @@ config/         ejemplo de mapeo de tags de sensores (ejemplo, configurable)
 docs/           producto, arquitectura, física y modelo, diseño, planta en vivo, backlog, datos, capturas
 ```
 
-Capturas finales en `docs/capturas/` (`final_*`: Horno, Dashboard, Planta en vivo y Datos a 1440 y 1280, y móvil).
+Capturas de la versión actual en `docs/capturas/v4_*` (Horno 3D, Dashboard, En vivo → 3D y móvil); las `final_*` y `v3_*` son de versiones anteriores.
 
 ## Documentación
 
 - `CLAUDE.md`: instrucciones para Claude Code (empieza aquí).
 - `docs/00_PROMPT_NOCHE.md`: prompt para la sesión autónoma.
 - `docs/01_producto.md` … `docs/08_datos.md`: especificaciones.
+- `docs/09_navegacion.md`: navegación en 3 niveles, hash, atajos, modo en vivo → 3D y cómo agregar un proceso o una vista.
+- `docs/11_ideas.md`: roadmap de ideas con sus referencias.
 - `docs/BITACORA.md`: registro de cambios y decisiones.
