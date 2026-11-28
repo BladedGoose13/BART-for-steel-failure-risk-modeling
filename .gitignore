@@ -1,0 +1,4 @@
+node_modules/
+test/capturas/
+test/escena/index.html
+.DS_Store

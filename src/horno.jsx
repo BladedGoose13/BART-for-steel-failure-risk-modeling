@@ -1,0 +1,296 @@
+// Vista principal: el horno en 3D, la carga (arrastrar y soltar) y la animación del recocido.
+import { HORNOS, PATIO, MAX_ROLLOS, OD_MAX, pila, pesoMax, nombreRollo } from './furnace.js';
+import { FAMILIAS, SECTORES } from './model.js';
+import { geometria, gas } from './engine.js';
+import { crearEscena } from './scene3d.js';
+import { PARADAS_T, PARADAS_D, posicion } from './colormap.js';
+import { n, hrs, Deslizador, Switch, Icono, Spinner } from './ui.jsx';
+
+const { useState, useEffect, useRef, useLayoutEffect } = React;
+
+export const FASES = (p) => [['Calentamiento', 0, p.tR], ['Saturación', p.tR, p.tR + p.tS], ['Enfriamiento', p.tR + p.tS, p.tEnd]];
+const NIVEL = { ok: 'Enviar', aviso: 'A laboratorio', critico: 'Riesgo alto' };
+const SECTOR_CORTO = { general: 'General', automotriz: 'Automotriz', construccion: 'Construcción' };
+
+// ---------- Riel: horno, receta y carga ----------
+export function Riel({ horno, cambiarHorno, receta, setReceta, tOpt, ...pilaProps }) {
+  return (
+    <aside className="riel">
+      <section className="grupo">
+        <span className="etiqueta">Horno</span>
+        <div className="opciones" role="radiogroup" aria-label="Tipo de horno">
+          {Object.entries(HORNOS).map(([k, h]) => (
+            <button key={k} className="opcion" role="radio" aria-checked={horno === k} onClick={() => cambiarHorno(k)}>
+              <i className="radio" /><span><b>{h.nombre}</b><span>{h.descripcion}</span></span>
+            </button>
+          ))}
+        </div>
+      </section>
+      <section className="grupo">
+        <span className="etiqueta">Receta</span>
+        <Deslizador etiqueta="Temperatura de saturación" valor={receta.Tsat} min={640} max={740} paso={5} unidad="°C" onChange={(v) => setReceta((r) => ({ ...r, Tsat: v }))} />
+        <Deslizador etiqueta="Tiempo de saturación" valor={receta.tSat} min={4} max={40} paso={0.5} dec={1} unidad="h" onChange={(v) => setReceta((r) => ({ ...r, tSat: v }))}
+          marca={tOpt !== null && tOpt !== undefined ? { valor: tOpt, texto: 't*', titulo: `Tiempo óptimo: ${hrs(tOpt)} h` } : null} />
+        {tOpt !== null && tOpt !== undefined && Math.abs(tOpt - receta.tSat) >= 0.25 && (
+          <button className="enlace" onClick={() => setReceta((r) => ({ ...r, tSat: tOpt }))}><Icono.aplicar t={14} />Usar t* = {hrs(tOpt)} h</button>
+        )}
+      </section>
+      <Pila horno={horno} {...pilaProps} />
+    </aside>
+  );
+}
+
+// ---------- La carga: arrastrar y soltar hasta 4 rollos ----------
+const ALTO_MARCO = 268, PIE = 16;
+function Pila({ rollos, setRollos, horno, seleccion, setSeleccion, critico, niveles, avisar, nuevoId }) {
+  const H = HORNOS[horno], marco = useRef(null), ref = useRef(null);
+  const [arr, setArr] = useState(null);
+  const escala = (ALTO_MARCO - PIE - 20) / H.alturaMax;
+  const sinArrastrado = (a) => (a.origen === 'pila' ? rollos.filter((r) => r.id !== a.id) : rollos);
+  const delArrastre = (a) => (a.origen === 'pila' ? rollos.find((r) => r.id === a.id) : { ...PATIO.find((m) => m.modelo === a.modelo), id: 'nuevo' });
+
+  const indiceSobre = (x, y, a) => {
+    const rc = marco.current.getBoundingClientRect();
+    if (x < rc.left - 30 || x > rc.right + 30 || y < rc.top - 40 || y > rc.bottom + 20) return null;
+    const base = sinArrastrado(a), { ys } = pila(base), yM = (rc.bottom - PIE - y) / escala;
+    return base.filter((r, k) => ys[k] + r.ancho / 2000 < yM).length;
+  };
+  const listaCon = (a) => {
+    const base = sinArrastrado(a);
+    if (a.sobre === null) return base;
+    const l = [...base]; l.splice(a.sobre, 0, delArrastre(a)); return l;
+  };
+  const cabe = (l) => l.length <= MAX_ROLLOS && pila(l).altura <= H.alturaMax + 1e-6;
+
+  const terminar = (a) => {
+    if (!a.activo) {   // un toque: selecciona el rollo o agrega el del patio arriba de la pila
+      if (a.origen === 'pila') return setSeleccion(a.id === seleccion ? null : a.id);
+      const l = [...rollos, { ...PATIO.find((m) => m.modelo === a.modelo), id: nuevoId() }];
+      if (!cabe(l)) return avisar(l.length > MAX_ROLLOS ? `Caben hasta ${MAX_ROLLOS} rollos por carga` : `No cabe: la carga pasaría de ${n(H.alturaMax, 1)} m`);
+      return setRollos(l);
+    }
+    if (a.sobre === null) {
+      if (a.origen === 'pila') { setRollos(rollos.filter((r) => r.id !== a.id)); if (seleccion === a.id) setSeleccion(null); avisar('Rollo retirado de la carga'); }
+      return;
+    }
+    const l = listaCon(a);
+    if (!cabe(l)) return avisar(l.length > MAX_ROLLOS ? `Caben hasta ${MAX_ROLLOS} rollos por carga` : `No cabe: la carga pasaría de ${n(H.alturaMax, 1)} m`);
+    setRollos(a.origen === 'patio' ? l.map((r) => (r.id === 'nuevo' ? { ...r, id: nuevoId() } : r)) : l);
+  };
+  const empezar = (e, origen, dato) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    e.preventDefault();
+    const a = { origen, ...dato, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, activo: false, sobre: null };
+    ref.current = a; setArr({ ...a });
+    const mover = (ev) => {
+      const s = ref.current;
+      s.x = ev.clientX; s.y = ev.clientY;
+      if (!s.activo && Math.hypot(s.x - s.x0, s.y - s.y0) > 5) s.activo = true;
+      if (s.activo) s.sobre = indiceSobre(s.x, s.y, s);
+      setArr({ ...s });
+    };
+    const soltar = () => {
+      removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); removeEventListener('pointercancel', soltar);
+      const s = ref.current; ref.current = null; setArr(null); terminar(s);
+    };
+    addEventListener('pointermove', mover); addEventListener('pointerup', soltar); addEventListener('pointercancel', soltar);
+  };
+
+  const activo = arr && arr.activo;
+  const lista = activo ? listaCon(arr) : rollos;
+  const { ys, altura } = pila(lista);
+  const noCabe = activo && arr.sobre !== null && !cabe(lista);
+  const retirar = activo && arr.origen === 'pila' && arr.sobre === null;
+  const fantasma = activo ? delArrastre(arr) : null;
+  return (
+    <section className="grupo">
+      <div className="cab-grupo"><span className="etiqueta">Carga</span><span className="mono tenue">{rollos.length}/{MAX_ROLLOS} · {n(pila(rollos).altura, 1)} de {n(H.alturaMax, 1)} m</span></div>
+      <div ref={marco} className={`marco-pila ${activo ? 'arrastrando' : ''} ${noCabe ? 'no-cabe' : ''} ${retirar ? 'retirar' : ''}`} style={{ height: ALTO_MARCO }}>
+        <div className="techo" style={{ bottom: PIE + H.alturaMax * escala }}><span>{noCabe ? 'No cabe' : retirar ? 'Suelta afuera para retirar' : `altura máx. ${n(H.alturaMax, 1)} m`}</span></div>
+        <div className="difusora" style={{ height: PIE }} />
+        {!lista.length && <div className="vacia">Arrastra rollos del patio</div>}
+        {lista.map((r, k) => {
+          const esFantasma = activo && (r.id === 'nuevo' || (arr.origen === 'pila' && r.id === arr.id));
+          const od = 2 * geometria(r).Ro, nivel = niveles && niveles[r.id];
+          return (
+            <div key={r.id} className={`barra ${esFantasma ? 'fantasma' : ''} ${seleccion === r.id ? 'sel' : ''} ${critico === r.id ? 'critico' : ''}`}
+              style={{ bottom: PIE + ys[k] * escala, height: Math.max(14, (r.ancho / 1000) * escala - 3), width: `${Math.min(100, (od / OD_MAX) * 100)}%` }}
+              onPointerDown={(e) => !esFantasma && empezar(e, 'pila', { id: r.id })} role="button" tabIndex={0} aria-label={`Posición ${k + 1}: ${nombreRollo(r)}`}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSeleccion(r.id === seleccion ? null : r.id); } }}>
+              <b>{k + 1}</b><span className="nom">{nombreRollo(r)}</span>
+              {nivel && !esFantasma && <i className={`punto ${nivel}`} title={NIVEL[nivel]} />}
+            </div>
+          );
+        })}
+      </div>
+      <div className="patio">
+        <div className="cab-grupo"><span className="etiqueta">Patio</span><span className="tenue">arrastra o toca para agregar</span></div>
+        <div className="fichas">
+          {PATIO.map((m) => (
+            <button key={m.modelo} className="ficha" onPointerDown={(e) => empezar(e, 'patio', { modelo: m.modelo })}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); terminar({ origen: 'patio', modelo: m.modelo, activo: false }); } }}
+              title={`${FAMILIAS[m.familia].nombre} · ${m.peso} t · destino ${SECTOR_CORTO[m.sector]}`}>
+              <span className="fam">{m.familia}</span>{m.espesor.toFixed(2)} × {m.ancho}
+            </button>
+          ))}
+        </div>
+      </div>
+      {activo && <div className="arrastre" style={{ transform: `translate(${arr.x + 12}px, ${arr.y + 10}px)` }}><span className="fam">{fantasma.familia}</span>{fantasma.espesor.toFixed(2)} × {fantasma.ancho}</div>}
+    </section>
+  );
+}
+
+// ---------- Rollo seleccionado ----------
+export function PanelRollo({ r, k, set, quitar, cerrar, alturaLibre }) {
+  const max = pesoMax(r.ancho, r.diamInt), anchoMax = Math.min(1850, Math.floor((alturaLibre * 1000 + r.ancho) / 10) * 10);
+  return (
+    <div className="panel-rollo" role="dialog" aria-label={`Rollo de la posición ${k + 1}`}>
+      <div className="pr-cab">
+        <div><span className="etiqueta">Posición {k + 1}</span><b>{nombreRollo(r)}</b></div>
+        <button className="icono" onClick={cerrar} aria-label="Cerrar"><Icono.cerrar /></button>
+      </div>
+      <Switch etiqueta="Familia" chico valor={r.familia} onChange={(v) => set({ familia: v })} opciones={Object.keys(FAMILIAS).map((f) => [f, f])} />
+      <Switch etiqueta="Destino" chico valor={r.sector} onChange={(v) => set({ sector: v })} opciones={Object.keys(SECTORES).map((s) => [s, SECTOR_CORTO[s]])} />
+      <Deslizador etiqueta="Espesor" valor={r.espesor} min={0.3} max={2.5} paso={0.05} dec={2} unidad="mm" onChange={(v) => set({ espesor: v })} />
+      <Deslizador etiqueta="Ancho" valor={r.ancho} min={800} max={Math.max(800, anchoMax)} paso={10} unidad="mm" onChange={(v) => set({ ancho: v, peso: Math.min(r.peso, pesoMax(v, r.diamInt)) })} />
+      <Deslizador etiqueta="Peso" valor={Math.min(r.peso, max)} min={6} max={Math.max(6.5, max)} paso={0.5} dec={1} unidad="t" onChange={(v) => set({ peso: v })} />
+      <Switch etiqueta="Diámetro interior (mm)" chico valor={r.diamInt} onChange={(v) => set({ diamInt: v, peso: Math.min(r.peso, pesoMax(r.ancho, v)) })} opciones={[[508, '508'], [610, '610'], [762, '762']]} />
+      <Deslizador etiqueta="Reducción en frío" valor={r.reduccion} min={40} max={85} paso={1} unidad="%" onChange={(v) => set({ reduccion: v })} />
+      <button className="boton fantasma-btn" onClick={quitar}>Quitar de la carga</button>
+    </div>
+  );
+}
+
+// ---------- Visor 3D ----------
+const DESC_PARTE = {
+  interior: ['Campana interior', 'Encierra la atmósfera protectora; el ventilador la recircula.'],
+  calentamiento: ['Campana de calentamiento', 'Sus quemadores calientan la campana interior desde afuera.'],
+  enfriamiento: ['Campana de enfriamiento', 'Sopla aire sobre la campana interior para enfriar la carga.'],
+  placa: ['Placa convectora', 'Separa los rollos y deja pasar el gas entre ellos.'],
+  base: ['Base y ventilador', 'El ventilador empuja el gas por la placa difusora y lo succiona por los ojos de los rollos.'],
+};
+export function Visor({ escenaRef, rollos, sims, horno, receta, vista, setVista, seleccion, setSeleccion, critico, proceso, tAnim, reproduciendo, alternar, buscar, vel, setVel, ocupado, panel, totalH }) {
+  const lienzo = useRef(null), capa = useRef(null);
+  const [pase, setPase] = useState(null), [sinGL, setSinGL] = useState(false), [, setLista] = useState(false);
+  const lecturaT = useRef(null), lecturaF = useRef(null), avance = useRef(null), rango = useRef(null);
+  const H = HORNOS[horno];
+
+  useEffect(() => {
+    let e = null;
+    try { e = crearEscena(lienzo.current, capa.current, { alPasar: setPase, alElegir: setSeleccion }); } catch (err) { console.error(err); }
+    if (!e) { setSinGL(true); return; }
+    escenaRef.current = e; setLista(true);
+    return () => { e.destruir(); escenaRef.current = null; };
+  }, []);
+
+  // Estado de React → escena (asignaciones baratas en cada render)
+  const e = escenaRef.current;
+  if (e) {
+    const { ys } = pila(rollos);
+    e.estado.rollos = rollos.map((r, k) => ({ id: r.id, ...geometria(r), y0: ys[k], sim: sims[r.id] || null }));
+    e.estado.alturaMax = H.alturaMax; e.estado.h = H.h;
+    e.estado.critico = rollos.findIndex((r) => r.id === critico);
+    e.estado.seleccion = seleccion; e.estado.modo = vista.modo;
+    e.estado.capas = { campanas: vista.campanas, gas: vista.gas, corte: vista.corte }; e.estado.autoGiro = vista.giro;
+    e.estado.proceso = proceso; e.estado.tiempo = () => tAnim.current;
+  }
+
+  // Lectura de tiempo y fase sin re-render de React
+  useEffect(() => {
+    let raf;
+    const f = () => {
+      const t = tAnim.current, fase = FASES(proceso).find(([, , b]) => t <= b + 1e-6) || FASES(proceso)[2];
+      if (lecturaT.current) lecturaT.current.textContent = n(t, 1);
+      if (lecturaF.current) lecturaF.current.textContent = e && e.estado.cerrado === false && t === 0 ? 'Cerrando campanas' : t <= 0 && !reproduciendo ? 'Carga abierta' : t >= proceso.tEnd - 0.01 ? 'Ciclo terminado' : fase[0];
+      if (avance.current) avance.current.style.width = `${(Math.min(t, proceso.tEnd) / proceso.tEnd) * 100}%`;
+      if (rango.current && document.activeElement !== rango.current) rango.current.value = t;
+      raf = requestAnimationFrame(f);
+    };
+    raf = requestAnimationFrame(f);
+    return () => cancelAnimationFrame(raf);
+  }, [proceso, reproduciendo]);
+
+  // Valor del campo bajo el puntero
+  const valorEn = (sim, rn, zn) => {
+    const f = Math.min(sim.nCuadros - 1, tAnim.current / sim.dtCuadro), a = Math.floor(f), b = Math.min(sim.nCuadros - 1, a + 1), w = f - a;
+    const x = Math.max(0, Math.min(sim.Nr - 1, rn * (sim.Nr - 1))), y = Math.max(0, Math.min(sim.Nz - 1, zn * (sim.Nz - 1)));
+    const i0 = Math.floor(x), j0 = Math.floor(y), i1 = Math.min(sim.Nr - 1, i0 + 1), j1 = Math.min(sim.Nz - 1, j0 + 1), u = x - i0, v = y - j0;
+    const src = vista.modo === 'T' ? sim.cuadrosT : sim.cuadrosD;
+    const c = (fr, i, j) => src[fr * sim.N + j * sim.Nr + i];
+    const bil = (fr) => (c(fr, i0, j0) * (1 - u) + c(fr, i1, j0) * u) * (1 - v) + (c(fr, i0, j1) * (1 - u) + c(fr, i1, j1) * u) * v;
+    return bil(a) * (1 - w) + bil(b) * w;
+  };
+  let tip = null;
+  if (pase) {
+    if (pase.tipo === 'rollo') {
+      const k = rollos.findIndex((r) => r.id === pase.id), r = rollos[k], s = r && sims[r.id];
+      if (r) tip = { titulo: `Posición ${k + 1} · ${nombreRollo(r)}`, valor: s ? (vista.modo === 'T' ? `${n(valorEn(s, pase.rn, pase.zn))} °C` : `${n(valorEn(s, pase.rn, pase.zn), 2)} h-eq`) : null, nota: 'Clic para editar' };
+    } else {
+      const [titulo, nota] = DESC_PARTE[pase.tipo === 'campana' ? pase.cual : pase.tipo];
+      tip = { titulo, nota };
+    }
+  }
+
+  const paradas = vista.modo === 'T' ? PARADAS_T : PARADAS_D;
+  const marcas = vista.modo === 'T' ? [[20, '20'], [400, '400'], [600, '600'], [720, '720 °C']] : [[0.01, '0.01'], [0.1, '0.1'], [1, '1'], [10, '10 h-eq']];
+  const t = tAnim.current, finSat = proceso.tR + proceso.tS;
+  const gases = [['gas', 'Atmósfera protectora', vista.gas]];
+  if (vista.campanas && t > 0 && t < proceso.tR + 0.01) gases.push(['comb', 'Combustión', vista.gas]);
+  if (vista.campanas && t > proceso.tR && t < finSat) gases.push(['comb', 'Quemadores en mantenimiento', vista.gas]);
+  if (vista.campanas && t >= finSat && t < proceso.tEnd) gases.push(['aire', 'Aire de enfriamiento', vista.gas]);
+  const herramientas = [
+    ['campanas', 'Campanas', Icono.campana], ['gas', 'Gases', Icono.gas], ['corte', 'Corte', Icono.corte], ['giro', 'Girar solo', Icono.girar],
+  ];
+  return (
+    <section className="visor" aria-label="Horno de campana en 3D">
+      <canvas ref={lienzo} className="lienzo" role="img" aria-label={`Horno ${H.nombre} con ${rollos.length} rollos. Arrastra para girar.`} />
+      <div className="vineta" />
+      <div ref={capa} className="capa-3d" />
+      <div className={`haz ${ocupado ? 'si' : ''}`} />
+      {sinGL && <div className="sin-gl">Este navegador no tiene WebGL2. Prueba con Chrome, Edge, Firefox o Safari recientes.</div>}
+
+      <div className="v-sup">
+        <div>
+          <div className="tabs" role="tablist" aria-label="Campo que se muestra">
+            <button role="tab" aria-selected={vista.modo === 'T'} onClick={() => setVista((v) => ({ ...v, modo: 'T' }))}>Temperatura</button>
+            <button role="tab" aria-selected={vista.modo === 'D'} onClick={() => setVista((v) => ({ ...v, modo: 'D' }))}>Dosis</button>
+          </div>
+          <div className="escala">
+            <div className="grad" style={{ background: `linear-gradient(90deg, ${paradas.join(',')})` }} />
+            <div className="marcas">{marcas.map(([v, txt]) => <span key={txt} style={{ left: `${100 * posicion(vista.modo, vista.modo === 'T' ? v : Math.log10(v))}%` }}>{txt}</span>)}</div>
+          </div>
+        </div>
+        <div className="herramientas" role="toolbar" aria-label="Vista">
+          {herramientas.map(([k, txt, Ic]) => (
+            <button key={k} className="icono" aria-pressed={!!vista[k]} title={txt} aria-label={txt} onClick={() => setVista((v) => ({ ...v, [k]: !v[k] }))}><Ic /></button>
+          ))}
+          <button className="icono" title="Reiniciar vista" aria-label="Reiniciar vista" onClick={() => escenaRef.current && escenaRef.current.reiniciarVista()}><Icono.centrar /></button>
+        </div>
+      </div>
+
+      {vista.gas && t > 0 && t < proceso.tEnd && (
+        <div className="leyenda-gas">{gases.map(([c, txt]) => <span key={txt}><i className={c} />{txt}</span>)}</div>
+      )}
+      {!rollos.length && <div className="aviso-vacio">Arrastra rollos del patio a la carga</div>}
+      {tip && !panel && (
+        <div className="tip-3d" style={{ transform: `translate(${Math.min(pase.x + 14, (lienzo.current ? lienzo.current.clientWidth : 9999) - 250)}px, ${pase.y + 14}px)` }}>
+          <b>{tip.titulo}</b>{tip.valor && <span className="v">{tip.valor}</span>}<span>{tip.nota}</span>
+        </div>
+      )}
+      {panel}
+      {e && !e.estado.cerrado && reproduciendo && <div className="estado-campanas"><Spinner />Bajando campanas</div>}
+
+      <div className="reproductor">
+        <button className="icono" onClick={alternar} aria-label={reproduciendo ? 'Pausar' : 'Reproducir el recocido'}>{reproduciendo ? <Icono.pausa /> : <Icono.play />}</button>
+        <button className="icono" onClick={() => buscar(0)} aria-label="Volver al inicio"><Icono.inicio /></button>
+        <div className="lectura-t"><b ref={lecturaT}>0.0</b><small>h</small><span ref={lecturaF} /></div>
+        <div className="pista">
+          <div className="fases">{FASES(proceso).map(([f, a, b]) => <i key={f} className={f === 'Saturación' ? 'sat' : f === 'Enfriamiento' ? 'enf' : ''} style={{ width: `${((b - a) / proceso.tEnd) * 100}%` }} title={f} />)}</div>
+          <div className="avance" ref={avance} />
+          <input ref={rango} type="range" min={0} max={proceso.tEnd} step={0.05} defaultValue={0} onChange={(ev) => buscar(+ev.target.value)} aria-label="Tiempo del ciclo" />
+        </div>
+        <button className="icono vel" onClick={() => setVel(vel === 1 ? 2 : vel === 2 ? 4 : 1)} aria-label="Velocidad de reproducción">{vel}×</button>
+      </div>
+    </section>
+  );
+}

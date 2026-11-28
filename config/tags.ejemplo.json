@@ -1,0 +1,21 @@
+{
+  "_nota": "EJEMPLO. Los nombres reales de los tags de Ternium no se conocen; reemplazar con los de su SCADA/historiador. Solo lectura.",
+  "fuente": "opcua",
+  "opcua": { "endpoint": "opc.tcp://servidor-ternium:4840", "intervaloMuestreoMs": 2000 },
+  "mqtt": { "url": "mqtts://broker-ternium:8883", "grupo": "Recocido", "nodo": "Nave1" },
+  "piwebapi": { "url": "https://servidor-pi/piwebapi", "baseDeDatosAF": "\\\\AF\\Recocido" },
+  "bases": {
+    "B07": {
+      "horno": "h2",
+      "variables": {
+        "T_gas_sp":      { "opcua": "ns=2;s=Recocido.B07.TC_Control.SP", "unidad": "°C" },
+        "T_gas_pv":      { "opcua": "ns=2;s=Recocido.B07.TC_Control.PV", "unidad": "°C" },
+        "T_campana_int": { "opcua": "ns=2;s=Recocido.B07.TC_Campana.PV", "unidad": "°C" },
+        "vent_rpm":      { "opcua": "ns=2;s=Recocido.B07.Ventilador.Velocidad", "unidad": "rpm" },
+        "H2_pct":        { "opcua": "ns=2;s=Recocido.B07.Atmosfera.H2", "unidad": "%" },
+        "punto_rocio":   { "opcua": "ns=2;s=Recocido.B07.Atmosfera.PuntoRocio", "unidad": "°C" },
+        "T_gas_pv_F":    { "opcua": "ns=2;s=Recocido.B07.TC_Control.PV_F", "unidad": "°F", "convertirA": "°C", "destino": "T_gas_pv" }
+      }
+    }
+  }
+}
