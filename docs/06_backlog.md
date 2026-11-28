@@ -50,6 +50,40 @@
   gráfica, foco visible, `aria-live` para avisos y alarmas.
 - [x] **P1.7 Limpieza:** quitar reglas CSS de v2 que ya no se usan, componentes muertos, comentarios viejos.
 
+## Navegación y modo en vivo (rama `navegacion`)
+
+- [x] **N.1 Navegación en 3 niveles** (`docs/09_navegacion.md`): proceso (selector arriba del menú; Laminado en frío
+  «próximamente»), vista (menú lateral, atajos `1`–`3`) y pestaña (fila arriba del contenido). Hash
+  `#/proceso/vista/pestaña` con atrás/adelante, recuerdo de pestaña por vista y corrección de valores inválidos.
+  *Acepta:* `npm test` (`test/navegacion.mjs`) y `test/e2e_navegacion.mjs` pasan: cambio de vista y pestañas, hash
+  directo, atrás/adelante, teclado, móvil, y cero scroll en las 12 combinaciones a 1440×900 y 1280×720.
+- [x] **N.2 En vivo → Horno 3D**: clic en el id de una base o en un rollo abre el horno en modo en vivo (carga,
+  receta y tiempo del store, solo lectura); chip «En vivo · Bxx» de regreso; el simulador no se modifica.
+  *Acepta:* `test/vivo.mjs` (Node) y `test/e2e_vivo3d.mjs` pasan, con cero errores de consola.
+
+## Ideas (`docs/11_ideas.md`, pendientes)
+
+- [ ] **I.1 Armado de cargas y planificador de bases** con grúa, hornos y enfriadores compartidos. Ref: Moon y Hrymak
+  1999, Comput. Chem. Eng. 23(9):1193-1208, doi 10.1016/s0098-1354(99)00285-9; estudio ASM con 44 y 60 % menos
+  rechazo y degradación: https://static.asminternational.org/amp/201403/files/assets/basic-html/page-45.html
+- [ ] **I.2 Riesgo de pegado entre espiras** como segundo modo de falla. Ref: ISIJ International 57(7):1221-1227
+  (2017); patente US4582546.
+- [ ] **I.3 Laboratorio de aceros**: plantillas de grado (CS, DDS, IF, HSLA), alerta de zona intercrítica,
+  microestructura 2D por autómata celular del punto frío contra el caliente, celda BCC en 3D como zoom educativo.
+  Ref: https://link.springer.com/doi/10.1007/s12613-013-0763-y; Raabe 2002, Annu. Rev. Mater. Res. 32:53.
+- [ ] **I.4 Laminado en frío** como proceso aparte, conectado al recocido por la reducción real de cada rollo.
+- [ ] **I.5 Energía y CO2 por carga.** Ref: https://repository.lboro.ac.uk/articles/Coil_batching_to_improve_productivity_and_energy_utilization_in_steel_production/9503393
+- [ ] **I.6 Hora estimada de apertura** para planear la grúa.
+- [ ] **I.7 Cierre con laboratorio**: riesgo predicho contra resultado real, calibración y lista diaria de rollos a
+  probar en Excel.
+
+## Pendientes menores (QA de navegación)
+
+- [ ] **Q.1** Dashboard Optimización a 1280×720: la etiqueta «fuera del historial» se traslapa con la curva de costo.
+- [ ] **Q.2** Dashboard a 1280×720: el campo «pr = …» del encabezado se trunca («pr = costo de una prueba de ten…»).
+- [ ] **Q.3** En móvil 390×844 (En vivo → Horno 3D): «Bajando campanas» cae sobre la escena, y las etiquetas
+  «600 720 °C» de la escala quedan muy juntas.
+
 ## P2 — después
 
 - [ ] Optimizar también la temperatura de saturación (búsqueda 2D T × t) y comparar hornos lado a lado.
