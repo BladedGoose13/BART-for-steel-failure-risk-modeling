@@ -79,10 +79,11 @@ export class ConectorReal extends ConectorBase {
     }
   }
 
-  // conectar() hace el primer intento y NO falla si el origen está caído: se reintenta con espera exponencial.
+  // conectar() lanza el primer intento SIN esperarlo (un origen caído o un DNS lento no debe frenar el arranque del
+  // gateway) y nunca falla: si el origen está caído se reintenta con espera exponencial. Ver alCambiarEstado().
   async conectar() {
     this._cerrado = false;
-    await this._intentar();
+    this._primero = this._intentar();
   }
 
   async _intentar() {

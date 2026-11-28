@@ -109,8 +109,7 @@ test('OPC UA arranca con el servidor caído y conecta cuando aparece (espera exp
   let s;
   try {
     await c.conectar();                       // no lanza aunque el servidor no exista
-    assert.equal(c.conectado, false);
-    assert.ok(c.ultimoError);
+    await esperar(() => c.ultimoError, 10000, 'error de conexión');
     s = await servidor(puerto);
     await esperar(() => c.conectado, 30000, 'conexión tardía');
     await esperar(() => lecturas.length > 0, 10000, 'lecturas');
@@ -141,7 +140,8 @@ test('integración: OPC UA -> gateway -> WebSocket -> mensaje "muestras" del con
     assert.match(m.t, /^\d{4}-\d\d-\d\dT[\d:.]+Z$/);
     assert.deepEqual(Object.keys(m.valores.T_gas_pv).sort(), ['q', 'v']);
     assert.equal(m.valores.T_gas_pv.q, 'good');
-    assert.ok(Math.abs(m.valores.T_gas_sp.v - 650) < 1e-9);          // °F -> °C
+    const sp = gw.estadoInicial().bases.find((b) => b.base === 'B07').valores.T_gas_sp;
+    assert.ok(Math.abs(sp.v - 650) < 1e-9);                           // °F -> °C
     assert.equal(recibidos[0].tipo, 'estado_inicial');
     assert.deepEqual(recibidos[0].bases.map((b) => b.base).sort(), ['B07', 'B08']);
   } finally {

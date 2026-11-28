@@ -81,24 +81,22 @@ export class ConectorPi extends ConectorReal {
 
   _mensaje(msg, webIdSocket) {
     // streamsets: Items[{WebId, Items:[eventos]}] · stream: Events[...] o Items[eventos]
-    if (webIdSocket) this._eventos(webIdSocket, msg.Events || msg.Items || []);
-    else for (const s of msg.Items || []) this._eventos(s.WebId, s.Items || s.Events || []);
+    if (webIdSocket) this._procesarEventos(webIdSocket, msg.Events || msg.Items || []);
+    else for (const s of msg.Items || []) this._procesarEventos(s.WebId, s.Items || s.Events || []);
   }
 
-  _eventos(webId, eventos) {
+  _procesarEventos(webId, eventos) {
     const tag = this.webIds.get(webId);
     if (!tag) return;
     for (const ev of eventos) {
-      const t = Date.parse(ev.Timestamp);                       // sello de tiempo de ORIGEN
+      const t0 = Date.parse(ev.Timestamp), t = Number.isNaN(t0) ? undefined : t0;   // sello de tiempo de ORIGEN
       let v = ev.Value;
       if (v !== null && typeof v === 'object') v = ev.Good === false ? null : (v.Value ?? v.Name);   // estado digital
       if (typeof v === 'string' && v !== '' && Number.isFinite(Number(v))) v = Number(v);
       const calidad = calidadPi(ev);
-      if ((typeof v !== 'number' && typeof v !== 'boolean') || Number.isNaN(t)) {
-        if (typeof v === 'string') this._ingerirMala(tag, Number.isNaN(t) ? undefined : t);   // p. ej. "Bad Input", "Pt Created"
-        continue;
-      }
-      this._ingerir(tag, v, calidad, Number.isNaN(t) ? undefined : t);
+      // sin valor numérico utilizable (p. ej. "Bad Input", estado de error del sistema): calidad bad
+      if (typeof v !== 'number' && typeof v !== 'boolean') this._ingerirMala(tag, t);
+      else this._ingerir(tag, v, calidad, t);
     }
   }
 
