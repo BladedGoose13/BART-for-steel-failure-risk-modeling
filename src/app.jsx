@@ -242,7 +242,7 @@ function App() {
         {seccion === 'datos' && (
           <main className="vista-datos"><DatosConexion costos={costos} setCostos={setCostos} importarRollos={importarRollos} avisar={avisar} /></main>
         )}
-        {aviso && <div className="toast" role="status">{aviso}</div>}
+        <div className={aviso ? 'toast' : 'sr-only'} role="status" aria-live="polite" aria-atomic="true">{aviso}</div>
       </div>
     </>
   );

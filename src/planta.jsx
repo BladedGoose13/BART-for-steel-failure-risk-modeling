@@ -430,12 +430,13 @@ function Registro({ foto, abierto, alternar, irA }) {
   };
   return (
     <section className={`pv-registro ${abierto ? 'abierto' : ''}`} aria-label="Registro de eventos y alarmas">
+      <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">{alarma ? `Alarma ${alarma.severidad === 'alta' ? 'alta' : 'de aviso'} en ${alarma.base}: ${alarma.mensaje}` : 'Sin alarmas activas recientes'}</p>
       <button className="pv-reg-cab" onClick={alternar} aria-expanded={abierto}>
         <span className="etiqueta">Registro</span>
         {!abierto && (alarma ? <span className="pv-reg-ultimo"><i className={`punto ${alarma.severidad === 'alta' ? 'critico' : 'aviso'}`} /><b className="mono">{alarma.base}</b>{alarma.texto.split(' ')[0]} · {alarma.mensaje}</span> : <span className="tenue">Sin alarmas activas recientes</span>)}
         <span className="espacio" /><span className="tenue">{abierto ? 'últimos 6' : `${n(foto.registro.length)} eventos`}</span><Icono.abajo t={14} />
       </button>
-      {abierto && <ol>{ultimos.map(linea)}{!ultimos.length && <li className="tenue">Sin eventos todavía</li>}</ol>}
+      {abierto && <ol aria-live="polite">{ultimos.map(linea)}{!ultimos.length && <li className="tenue">Sin eventos todavía</li>}</ol>}
     </section>
   );
 }

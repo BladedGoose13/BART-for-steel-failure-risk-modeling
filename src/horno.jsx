@@ -100,6 +100,26 @@ export function Pila({ rollos, setRollos, horno, seleccion, setSeleccion, critic
     addEventListener('pointermove', mover); addEventListener('pointerup', soltar); addEventListener('pointercancel', soltar);
   };
 
+  // Teclado: Enter/espacio selecciona; ↑/↓ mueven el foco; Alt+↑/↓ (o Mayús) cambian la posición; Supr/Retroceso quitan
+  const teclaBarra = (e, r, k) => {
+    const barras = () => [...e.currentTarget.parentElement.querySelectorAll('.barra:not(.fantasma)')];
+    const enfocar = (id) => requestAnimationFrame(() => { const b = marco.current && marco.current.querySelector(`.barra[data-id="${id}"]`); if (b) b.focus(); });
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSeleccion(r.id === seleccion ? null : r.id); }
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      const d = e.key === 'ArrowUp' ? 1 : -1, j = k + d;
+      if (e.altKey || e.shiftKey) {
+        if (j < 0 || j >= rollos.length) return;
+        const l = rollos.slice(); [l[k], l[j]] = [l[j], l[k]];
+        if (!cabe(l)) return avisar('No cabe en esa posición');
+        setRollos(l); avisar(`Rollo movido a la posición ${j + 1}`); enfocar(r.id);
+      } else { const b = barras()[j]; if (b) b.focus(); }
+    } else if (e.key === 'Delete' || e.key === 'Backspace') {
+      e.preventDefault();
+      setRollos(rollos.filter((q) => q.id !== r.id)); if (seleccion === r.id) setSeleccion(null); avisar('Rollo retirado de la carga');
+      const v = rollos[k + 1] || rollos[k - 1]; if (v) enfocar(v.id);
+    }
+  };
   const activo = arr && arr.activo;
   const lista = activo ? listaCon(arr) : rollos;
   const { ys, altura } = pila(lista);
@@ -118,8 +138,8 @@ export function Pila({ rollos, setRollos, horno, seleccion, setSeleccion, critic
           return (
             <div key={r.id} className={`barra ${esFantasma ? 'fantasma' : ''} ${seleccion === r.id ? 'sel' : ''} ${critico === r.id ? 'critico' : ''}`}
               style={{ bottom: PIE + ys[k] * escala, height: Math.max(14, (r.ancho / 1000) * escala - 3), width: `${Math.min(100, (od / OD_MAX) * 100)}%` }}
-              onPointerDown={(e) => !esFantasma && empezar(e, 'pila', { id: r.id })} role="button" tabIndex={0} aria-label={`Posición ${k + 1}: ${nombreRollo(r)}`}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSeleccion(r.id === seleccion ? null : r.id); } }}>
+              onPointerDown={(e) => !esFantasma && empezar(e, 'pila', { id: r.id })} role="button" tabIndex={0} data-id={r.id} aria-pressed={seleccion === r.id} aria-keyshortcuts="ArrowUp ArrowDown Alt+ArrowUp Alt+ArrowDown Delete" aria-label={`Posición ${k + 1} de ${rollos.length}: ${nombreRollo(r)}. Flechas para moverte, Alt y flechas para subir o bajar, Supr para quitar`}
+              onKeyDown={(e) => teclaBarra(e, r, k)}>
               <b>{k + 1}</b><span className="nom">{nombreRollo(r)}</span>
               {nivel && !esFantasma && <i className={`punto ${nivel}`} title={NIVEL[nivel]} />}
             </div>

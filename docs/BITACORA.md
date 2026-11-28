@@ -119,3 +119,9 @@ Una entrada por tarea: fecha y hora, tarea del backlog, qué cambió, decisiones
 - Medido en Chromium local: la pantalla se retira a ~1.2 s con la demo.
 - Decisiones: se conservó el overlay React `.carga` (su `detached` lo usa el e2e); la pantalla de arranque lo cubre hasta que la simulación termina. Animación desactivada con `prefers-reduced-motion`.
 - Pendiente: el 404 en consola viene de un recurso ausente (el logo de Ternium no existe); el e2e ya lo filtra.
+
+## P1.6 Accesibilidad
+- Pila: Enter/espacio selecciona; flechas mueven el foco entre rollos; Alt/Mayús + flechas cambian la posición (si cabe); Supr/Retroceso quitan. Cada acción avisa por la región `aria-live` (el aviso ahora siempre está en el DOM, vacío y oculto si no hay texto).
+- Cada gráfica (Grafica, MapaRiesgo, CintaT, Ridgeline) tiene el botón «Ver como tabla» que abre un diálogo modal (Esc cierra, foco atrapado y devuelto al botón; máx. ~60 filas por muestreo). No agrega alto a la vista, así que no rompe el sin-scroll.
+- Planta en vivo: región `aria-live` oculta con la alarma activa más reciente y registro abierto con `aria-live`.
+- Foco visible reforzado en pila, fichas y menú. e2e: pasos «a11y».

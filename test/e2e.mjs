@@ -99,6 +99,31 @@ await elegirRollo(pg);
 revisar(!!(await pg.$('.acordeon[data-panel=rollo].abierto .ajustes-rollo')), 'elegir un rollo abre el panel «Rollo»');
 await panel(pg, 'carga');
 
+// ---------- Accesibilidad (P1.6) ----------
+await seccion(pg, 'horno'); await panel(pg, 'carga');
+const ids = () => pg.$$eval('.marco-pila .barra:not(.fantasma)', (l) => l.map((e) => e.dataset.id));
+const ant = await ids();
+await pg.focus('.marco-pila .barra[data-id]'); await pg.keyboard.press('Shift+Tab'); await pg.keyboard.press('Tab');
+revisar(await pg.evaluate(() => { const e = document.activeElement; return e.matches(':focus-visible') && getComputedStyle(e).outlineStyle !== 'none'; }), 'a11y: la barra de la pila enfocada muestra el foco');
+await pg.keyboard.press('Alt+ArrowUp'); await pg.waitForTimeout(300);
+const mov = await ids();
+revisar(ant.length > 1 && mov[1] === ant[0] && mov[0] === ant[1], 'a11y: Alt+↑ en la pila cambia la posición del rollo con el teclado');
+await pg.keyboard.press('Delete'); await pg.waitForTimeout(300);
+revisar((await ids()).length === ant.length - 1, 'a11y: Supr quita el rollo enfocado de la pila');
+revisar(!!(await pg.$('[role=status][aria-live=polite]')), 'a11y: los avisos van en una región aria-live');
+await seccion(pg, 'dashboard');
+await pg.click('.lat-sub button[data-sub=optimizacion]'); await pg.waitForTimeout(600);
+const nTablas = (await pg.$$('.grafica .ver-tabla')).length;
+revisar(nTablas >= 3, `a11y: cada gráfica de Optimización tiene «Ver como tabla» (${nTablas})`);
+await pg.focus('.grafica .ver-tabla'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(250);
+revisar(!!(await pg.$('[role=dialog][aria-modal=true] table tbody tr')), 'a11y: «Ver como tabla» abre un diálogo con una tabla');
+await sinScroll(pg, 'Dashboard con la tabla abierta');
+await pg.keyboard.press('Escape'); await pg.waitForTimeout(200);
+revisar(!(await pg.$('[role=dialog]')) && (await pg.evaluate(() => document.activeElement.classList.contains('ver-tabla'))), 'a11y: Esc cierra la tabla y devuelve el foco al botón');
+await seccion(pg, 'planta'); await pg.waitForSelector('.pv-registro');
+revisar(!!(await pg.$('.pv-registro [aria-live=polite]')), 'a11y: Planta en vivo anuncia las alarmas con aria-live');
+await seccion(pg, 'horno'); await panel(pg, 'carga');
+
 // Girar la cámara y reproducir
 const c = await (await pg.$('.lienzo')).boundingBox();
 await pg.mouse.move(c.x + c.width / 2, c.y + 300); await pg.mouse.down(); await pg.mouse.move(c.x + c.width / 2 + 420, c.y + 330, { steps: 12 }); await pg.mouse.up();

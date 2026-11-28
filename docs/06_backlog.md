@@ -46,7 +46,7 @@
   exporta). Ver `docs/02_arquitectura.md` → Modelo.
 - [x] **P1.5 Pantalla de carga** con el estilo de la v2 (registro de pasos, sin milisegundos) y una animación
   del rollo calentándose; aparece < 2 s.
-- [ ] **P1.6 Accesibilidad:** pila operable con teclado (mover arriba/abajo, quitar), tabla alternativa para cada
+- [x] **P1.6 Accesibilidad:** pila operable con teclado (mover arriba/abajo, quitar), tabla alternativa para cada
   gráfica, foco visible, `aria-live` para avisos y alarmas.
 - [ ] **P1.7 Limpieza:** quitar reglas CSS de v2 que ya no se usan, componentes muertos, comentarios viejos.
 

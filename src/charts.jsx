@@ -73,6 +73,49 @@ function trazo(xs, ys) {
 
 const fmt = (v, dec = 0) => v.toLocaleString('es-MX', { minimumFractionDigits: dec, maximumFractionDigits: dec });
 
+// Alternativa accesible a una gráfica: botón "Ver como tabla" que abre un diálogo (no agrega alto a la vista).
+// tabla = { columnas: [...], filas: [[...]] }; se muestra con a lo más ~60 filas (muestreo uniforme).
+export function VerTabla({ titulo, tabla }) {
+  const [abierto, setAbierto] = useState(false);
+  const boton = useRef(null), dlg = useRef(null);
+  useEffect(() => {
+    if (!abierto) return;
+    dlg.current && dlg.current.focus();
+    const tecla = (e) => {
+      if (e.key === 'Escape') { e.stopPropagation(); setAbierto(false); }
+      if (e.key === 'Tab' && dlg.current) {
+        const f = [...dlg.current.querySelectorAll('button, [tabindex="0"]')];
+        if (!f.length) return;
+        const a = f[0], z = f[f.length - 1];
+        if (e.shiftKey && (document.activeElement === a || document.activeElement === dlg.current)) { e.preventDefault(); z.focus(); }
+        else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+      }
+    };
+    addEventListener('keydown', tecla, true);
+    return () => { removeEventListener('keydown', tecla, true); boton.current && boton.current.focus(); };
+  }, [abierto]);
+  if (!tabla) return null;
+  const paso = Math.max(1, Math.ceil(tabla.filas.length / 60)), filas = tabla.filas.filter((_, i) => i % paso === 0 || i === tabla.filas.length - 1);
+  return (
+    <>
+      <button ref={boton} type="button" className="ver-tabla" onClick={() => setAbierto(true)} aria-haspopup="dialog" title="Ver los datos de la gráfica como tabla">Ver como tabla</button>
+      {abierto && (
+        <div className="tabla-fondo" onClick={() => setAbierto(false)}>
+          <div ref={dlg} className="tabla-dlg" role="dialog" aria-modal="true" aria-label={`Tabla: ${titulo}`} tabIndex={-1} onClick={(e) => e.stopPropagation()}>
+            <div className="tabla-cab"><b>{titulo}</b><button type="button" className="boton" onClick={() => setAbierto(false)}>Cerrar</button></div>
+            <div className="tabla-cuerpo" tabIndex={0}>
+              <table><caption className="sr-only">{titulo}</caption>
+                <thead><tr>{tabla.columnas.map((c, i) => <th key={i} scope="col">{c}</th>)}</tr></thead>
+                <tbody>{filas.map((f, i) => <tr key={i}>{f.map((v, j) => j === 0 ? <th key={j} scope="row">{v}</th> : <td key={j} className="mono">{v}</td>)}</tr>)}</tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
 export function Grafica({
   alto = 230, x, series, xDom, yDom, xFmt = (v) => fmt(v), yFmt = (v) => fmt(v), xTitulo, yTitulo,
   bandas = [], reglas = [], marcas = [], cotas = [], cursorX = null, leyenda = true, extra = null, cargando = false, descripcion, yLog = false, rango = null,
@@ -106,6 +149,7 @@ export function Grafica({
 
   return (
     <div className="grafica" ref={ref} style={{ opacity: cargando ? 0.55 : 1 }}>
+      <VerTabla titulo={descripcion} tabla={{ columnas: [xTitulo || 'x', ...vista.map((q) => q.leyenda || q.nombre)], filas: x.map((xv, i) => [xFmt(xv), ...vista.map((q) => (Number.isFinite(q.y[i]) ? yFmt(q.y[i]) : '—'))]) }} />
       {leyenda && (
         <div className="leyenda">
           {vista.filter((s) => !s.sinLeyenda).map((s) => (
@@ -243,6 +287,7 @@ export function MapaRiesgo({ alto, t, filas, reglas = [], ventana = null, fmtT =
   const h = hover && filas[hover.f];
   return (
     <div className="grafica mapa" ref={ref}>
+      <VerTabla titulo={descripcion} tabla={{ columnas: ['Saturación (h)', ...filas.map((f) => `${f.etiqueta} · P90`)], filas: t.map((tv, i) => [fmtT(tv), ...filas.map((f) => pctLog(f.p90[i]))]) }} />
       <div className="leyenda">
         <span><span className="mono tenue">0.01 %</span><i className="rampa" style={{ background: GRADIENTE_RIESGO }} /><span className="mono tenue">100 %</span>&nbsp;P90 de salir de spec</span>
         <span><svg width="12" height="12"><circle cx="6" cy="6" r="4" fill="var(--fondo)" stroke="var(--texto)" strokeWidth="1.5" /></svg>bajo el umbral de prueba desde aquí</span>
@@ -304,6 +349,7 @@ export function CintaT({ alto, draws, dom, rango, opt, receta, fmtT = (v) => `${
   };
   return (
     <div className="grafica cinta" ref={ref}>
+      <VerTabla titulo={descripcion} tabla={{ columnas: ['t* (h)', 'Modelos plausibles'], filas: cuentas.map((c, i) => [fmt(dom[0] + i * paso, 1), fmt(c)]).filter((f) => f[1] !== '0') }} />
       <svg width={W} height={alto} role="img" aria-label={descripcion} onPointerMove={mover} onPointerLeave={() => setHover(null)}>
         {cuentas.map((k, i) => {
           if (!k) return null;
@@ -361,6 +407,7 @@ export function Ridgeline({ alto, filas, columnas, descripcion }) {
   const limite = (pr) => [Number.isFinite(pr.lo) && `≥ ${fmt(pr.lo)}`, Number.isFinite(pr.hi) && `≤ ${fmt(pr.hi)}`].filter(Boolean).join(' y ') || 'sin límite';
   return (
     <div className="grafica ridge" ref={ref}>
+      <VerTabla titulo={descripcion} tabla={{ columnas: ['Rollo · propiedad', 'Media', 'P10', 'P90', 'Spec del destino', 'P(fuera de spec)'], filas: filas.flatMap((f) => f.props.map((pr) => [`${f.etiqueta} · ${pr.nombre} (${pr.unidad})`, fmt(pr.media, 1), fmt(pr.p10, 0), fmt(pr.p90, 0), limite(pr), pctLog(pr.pFuera)])) }} />
       <div className="leyenda">
         <span><svg width="16" height="8"><line x1="1" y1="4" x2="15" y2="4" stroke="var(--caliente)" strokeWidth="2" /></svg>Rollo crítico</span>
         <span><svg width="16" height="8"><line x1="1" y1="4" x2="15" y2="4" stroke="var(--texto-3)" strokeWidth="1.5" /></svg>Otros rollos</span>
