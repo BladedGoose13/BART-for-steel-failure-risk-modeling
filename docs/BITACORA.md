@@ -40,3 +40,7 @@ Una entrada por tarea: fecha y hora, tarea del backlog, qué cambió, decisiones
   y sub-vistas a 1440×900 y 1280×720; patio y pila visibles sin desplazar; atajos; móvil sin scroll horizontal.
   Todo pasa. Capturas revisadas a 1440×900, 1280×720 y 390×844.
 - Pendiente (P0.8): en móvil las herramientas del visor se enciman con las pestañas Temperatura/Dosis.
+
+## 2026-11-28 — P0.7 Gemelo digital
+- `crearGemelo(p, h, {Nr,Nz})` en `src/engine.js`, con `avanzar(dtSeg, Tgas)`; reusa `preparar()` y `paso()` de `simular()`. Error máx 0.046 °C en el punto frío con gas = receta. Prueba en `test/carga.mjs`. QA: cumple.
+- Nota: `Tfrio` del gemelo sigue la celda de menor dosis del momento; la prueba compara la celda final de `simular()`.

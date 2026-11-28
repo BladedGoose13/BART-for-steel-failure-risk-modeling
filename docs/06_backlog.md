@@ -23,7 +23,7 @@
 - [ ] **P0.6 Sección Planta en vivo** (`docs/05_planta_en_vivo.md`): indicadores, tabla de bases con formato
   condicional y mini-tendencias, expansión a rollos, cajón de detalle, registro de alarmas, exportar a Excel.
   *Acepta:* los 6 criterios de aceptación de ese documento.
-- [ ] **P0.7 Gemelo digital en vivo:** API incremental del motor (`crearGemelo(rollo, h)` con
+- [x] **P0.7 Gemelo digital en vivo:** API incremental del motor (`crearGemelo(rollo, h)` con
   `avanzar(dtSeg, Tgas)`), usada por la fuente demo y por el navegador cuando el gateway no manda estimaciones.
   *Acepta:* con la T del gas igual a la receta, el gemelo reproduce `simular()` (error < 1 °C en el punto frío).
 - [ ] **P0.8 Móvil:** título y logo sin cortarse, herramientas del visor sin encimarse con las pestañas y la escala,
