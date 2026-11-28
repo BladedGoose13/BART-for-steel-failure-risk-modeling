@@ -29,7 +29,7 @@ export function crearMapeo(config) {
   const indice = new Map();   // `${fuente}|${tag}` -> entrada
   const porBase = new Map();
   for (const [base, def] of Object.entries(config.bases || {})) {
-    porBase.set(base, { base, horno: def.horno });
+    porBase.set(base, { base, horno: def.horno, gas: def.gas, nave: def.nave });
     for (const [clave, v] of Object.entries(def.variables || {})) {
       for (const fuente of FUENTES) {
         const tag = v[fuente];

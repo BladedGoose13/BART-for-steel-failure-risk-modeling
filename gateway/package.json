@@ -4,12 +4,20 @@
   "private": true,
   "description": "Gateway de solo lectura para Planta en vivo: conectores -> normalizador -> WebSocket (contrato de docs/02).",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node src/index.js",
     "test": "node --test"
   },
   "dependencies": {
+    "mqtt": "^5.16.1",
+    "node-opcua": "^2.182.2",
+    "sparkplug-payload": "^1.0.3",
     "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "aedes": "^1.2.0"
   }
 }

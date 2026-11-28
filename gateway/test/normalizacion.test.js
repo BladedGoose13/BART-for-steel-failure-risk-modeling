@@ -103,5 +103,5 @@ test('almacén en memoria: guardar / consultar', () => {
 });
 
 test('fábrica de conectores', () => {
-  assert.throws(() => crearConector({ fuente: 'opcua' }), /sin conector/);
+  assert.throws(() => crearConector({ fuente: 'inexistente' }), /sin conector/);
 });

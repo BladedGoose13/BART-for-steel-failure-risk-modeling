@@ -11,8 +11,9 @@ const reloj = crearRelojReal({ velocidad });
 const conector = crearConector({
   fuente: process.env.GATEWAY_FUENTE || 'simulado', reloj,
   nBases: Number(process.env.GATEWAY_BASES ?? 24), semilla: Number(process.env.GATEWAY_SEMILLA ?? 42),
-  rutaTags: process.env.GATEWAY_TAGS,
+  rutaTags: process.env.GATEWAY_TAGS,   // conectores reales: config/tags.ejemplo.json si no se define (EJEMPLO, no son tags de Ternium)
 });
+if (conector.mapeo?.ejemplo) console.warn('Aviso: mapeo de tags de EJEMPLO; define GATEWAY_TAGS con los tags reales.');
 // Con tiempo acelerado, los periodos del gateway (latido, muestras) siguen contándose en tiempo simulado.
 const gateway = new Gateway({ conector, reloj });
 await gateway.iniciar({ intervaloMs: 500 });

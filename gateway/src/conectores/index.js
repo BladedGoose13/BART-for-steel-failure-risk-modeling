@@ -1,14 +1,17 @@
-// Fábrica de conectores. PUNTO DE EXTENSIÓN (parte 2): agregar aquí 'opcua', 'mqtt' y 'piwebapi'.
-// Cada conector extiende ConectorBase (./interfaz.js), traduce sus tags con ../mapeo.js y emite lecturas
-// normalizadas con emitirLectura(). config.fuente decide cuál se crea.
+// Fábrica de conectores. config.fuente decide cuál se crea. Todos extienden ConectorBase (./interfaz.js).
+// Los reales (opcua, mqtt, piwebapi) leen el mapeo de tags (config.rutaTags / GATEWAY_TAGS / config/tags.ejemplo.json)
+// y son SOLO LECTURA.
 
 import { ConectorSimulado } from './simulado.js';
+import { ConectorOpcUa } from './opcua.js';
+import { ConectorMqtt } from './mqtt.js';
+import { ConectorPi } from './piwebapi.js';
 
 const FABRICAS = {
   simulado: (config) => new ConectorSimulado(config),
-  // opcua:    (config) => new ConectorOpcUa(config),       // parte 2 (node-opcua)
-  // mqtt:     (config) => new ConectorMqtt(config),        // parte 2 (Sparkplug B)
-  // piwebapi: (config) => new ConectorPi(config),          // parte 2
+  opcua: (config) => new ConectorOpcUa(config),
+  mqtt: (config) => new ConectorMqtt(config),
+  piwebapi: (config) => new ConectorPi(config),
 };
 
 export function crearConector(config = {}) {
