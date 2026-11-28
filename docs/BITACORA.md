@@ -150,3 +150,10 @@ Una entrada por tarea: fecha y hora, tarea del backlog, qué cambió, decisiones
   - El historial no pagina ni tiene retención.
   - `package-lock.json` de la raíz del repo sigue sin rastrear (no se tocó).
   - No se ejecutaron `npm run build`/`test:e2e` del frontend: no se modificó nada fuera de `gateway/` y `config/`.
+
+## 2026-11-28 — Resumen final de la noche
+
+- **Hecho:** P0.1–P0.9, P1.1 (por merge de `worktree-gateway`), P1.3, P1.4, P1.5, P1.6 y P1.7. `npm run build`, `npm test` y `npm run test:e2e` pasan (dos corridas seguidas, cero errores de consola, sin scroll en escritorio). El fallo que reportó QA (patio/pila, panel Rollo, timeout en `.acordeon[data-panel=carga] .ac-cab`) fue una carrera con el merge: no se reprodujo y no hubo regresión de la limpieza CSS.
+- **Pendiente:** P1.2 (migrar a Vite + React) no se hizo; todo P2. Se dejó el build con esbuild.
+- **Decisiones y supuestos:** costos, especificaciones por destino, tipos de horno, tags, umbrales de alarma y rpm/H₂/rocío del gateway son de ejemplo y configurables; el modelo de propiedades es de demostración (JMAK); la estimación del gateway usa la curva planeada; README y capturas finales (`docs/capturas/final_*`) actualizados.
+- **Limitaciones conocidas:** el mapeo de tags cargado en la UI no se envía al gateway (el gateway usa el suyo); las atribuciones de commits aparecen con otros modelos además de Claude Sonnet 5.5; la interacción táctil no se probó en dispositivo real (solo emulación); `ternium-logo.svg` no está, así que la cabecera no muestra logo; docker no se probó; conectores reales sin probar contra equipos de Ternium; `package-lock.json` y `.claude/` siguen sin rastrear.

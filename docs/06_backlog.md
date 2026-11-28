@@ -28,12 +28,12 @@
   *Acepta:* con la T del gas igual a la receta, el gemelo reproduce `simular()` (error < 1 °C en el punto frío).
 - [x] **P0.8 Móvil:** título y logo sin cortarse, herramientas del visor sin encimarse con las pestañas y la escala,
   barra inferior con las secciones, paneles como hojas. *Acepta:* capturas a 390×844 sin traslapes.
-- [ ] **P0.9 Pruebas al día:** `npm test` (motor y modelo), e2e por vista (Horno, Dashboard, Planta en vivo,
+- [x] **P0.9 Pruebas al día:** `npm test` (motor y modelo), e2e por vista (Horno, Dashboard, Planta en vivo,
   Datos), revisión de "sin scroll" y de errores de consola.
 
 ## P1 — si queda tiempo
 
-- [ ] **P1.1 Gateway on-prem de ejemplo** (`gateway/`, Node): servidor WebSocket con el contrato; conector
+- [x] **P1.1 Gateway on-prem de ejemplo** (`gateway/`, Node): servidor WebSocket con el contrato; conector
   **simulado** (reusa `FuenteDemo` en Node), conectores **OPC UA** (`node-opcua`, suscripción con *monitored
   items*), **MQTT Sparkplug B** y **PI Web API** (channels) detrás de la misma interfaz; mapeo de tags desde
   `config/tags.ejemplo.json`; REST de historial; `docker-compose.yml`. Solo lectura. Sin credenciales en el repo.
