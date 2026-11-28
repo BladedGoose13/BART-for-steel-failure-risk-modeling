@@ -1,0 +1,15 @@
+{
+  "name": "recocido-gateway",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Gateway de solo lectura para Planta en vivo: conectores -> normalizador -> WebSocket (contrato de docs/02).",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

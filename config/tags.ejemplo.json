@@ -1,4 +1,5 @@
 {
+  "ejemplo": true,
   "_nota": "EJEMPLO. Los nombres reales de los tags de Ternium no se conocen; reemplazar con los de su SCADA/historiador. Solo lectura.",
   "fuente": "opcua",
   "opcua": { "endpoint": "opc.tcp://servidor-ternium:4840", "intervaloMuestreoMs": 2000 },
