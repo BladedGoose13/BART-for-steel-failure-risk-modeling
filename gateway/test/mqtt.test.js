@@ -148,3 +148,55 @@ test('integración: MQTT Sparkplug B -> gateway -> WebSocket -> mensaje "muestra
     await web.cerrar(); await gw.detener(); await b.cerrar();
   }
 });
+
+test('MQTT: metadatos del ciclo (Ciclo/*) -> eventos ciclo, ciclo del estado_inicial, DBIRTH reconstruido sin evento', { timeout: 30000 }, async () => {
+  const puerto = await puertoLibre();
+  const b = await broker(puerto);
+  const c = new ConectorMqtt(cfg(b.url));
+  const eventos = [], estados = [];
+  c.alEvento((e) => eventos.push(e)); c.alEstadoBase((e) => estados.push(e));
+  const str = (name, value) => ({ name, value, type: 'String', timestamp: Date.now() });
+  const carga = [{ posicion: 1, rollo: 'M123456', familia: 'CS', espesor: 0.8, ancho: 1270, peso: 22, reduccion: 65, destino: 'general' }];
+  const ev = (evento, fase, extra = {}) => JSON.stringify({ evento, ciclo: 'C-2026-11-28-B07', base: 'B07', horno: 'h2', fase, t: '2026-11-28T09:30:00.000Z', ...extra });
+  try {
+    await c.conectar();
+    await esperar(() => c.conectado, 10000, 'conexión');
+    assert.equal(c.bases().find((x) => x.base === 'B07').ciclo, null, 'sin metadatos todavía');
+
+    // DBIRTH de un ciclo en curso: fija estado y fase, NO emite evento
+    await b.publicar(`${T}/DBIRTH/Nave1/B07`, payload([
+      m('TC/PV', 650, Date.now(), { alias: 1 }), str('Ciclo/Id', 'C-2026-11-28-B07'), str('Ciclo/Receta', JSON.stringify({ Tsat: 680, tSat: 14 })),
+      str('Ciclo/Carga', JSON.stringify(carga)), str('Ciclo/Evento', ev('inicio_saturacion', 'saturacion', { reconstruido: true })),
+    ]));
+    const ciclo = await esperar(() => c.bases().find((x) => x.base === 'B07').ciclo, 3000, 'ciclo del DBIRTH');
+    assert.deepEqual(ciclo, { id: 'C-2026-11-28-B07', fase: 'saturacion', inicio: null, receta: { Tsat: 680, tSat: 14 }, carga, t_horas: null });
+    assert.equal(c.bases().find((x) => x.base === 'B07').horno, 'h2');
+    assert.equal(eventos.length, 0);
+    assert.deepEqual(estados.map((e) => [e.base, e.fase, e.horno]), [['B07', 'saturacion', 'h2']]);
+    assert.ok(!c.sinMapear.has('Ciclo/Id'), 'Ciclo/* ya no queda en sinMapear');
+
+    // evento real por DDATA (solo alias): sale un evento con receta y carga del ciclo
+    await b.publicar(`${T}/DDATA/Nave1/B07`, payload([str('Ciclo/Evento', ev('fin_saturacion', 'enfriamiento'))]));
+    const e1 = await esperar(() => eventos[0], 3000, 'evento fin_saturacion');
+    assert.deepEqual(e1, { base: 'B07', horno: 'h2', t: Date.parse('2026-11-28T09:30:00.000Z'), evento: 'fin_saturacion', ciclo: 'C-2026-11-28-B07', receta: { Tsat: 680, tSat: 14 }, carga, fase: 'enfriamiento' });
+    assert.equal(c.bases().find((x) => x.base === 'B07').ciclo.fase, 'enfriamiento');
+
+    // reenvío del mismo evento y JSON inválido: se ignoran sin romper nada
+    await b.publicar(`${T}/DDATA/Nave1/B07`, payload([str('Ciclo/Evento', ev('fin_saturacion', 'enfriamiento')), str('Ciclo/Receta', '{no es json'), m('TC/PV', 651, Date.now())]));
+    await new Promise((ok) => setTimeout(ok, 150));
+    assert.equal(eventos.length, 1);
+    assert.deepEqual(c.bases().find((x) => x.base === 'B07').ciclo.receta, { Tsat: 680, tSat: 14 });
+
+    // ciclo nuevo: Id + Receta + Carga + carga_lista en el mismo DDATA -> el evento lleva la receta y carga NUEVAS
+    const carga2 = [{ ...carga[0], rollo: 'M222222' }, { ...carga[0], posicion: 2, rollo: 'M333333' }];
+    await b.publicar(`${T}/DDATA/Nave1/B07`, payload([
+      str('Ciclo/Id', 'C-2026-11-29-B07'), str('Ciclo/Receta', JSON.stringify({ Tsat: 670, tSat: 12 })), str('Ciclo/Carga', JSON.stringify(carga2)),
+      str('Ciclo/Evento', JSON.stringify({ evento: 'carga_lista', ciclo: 'C-2026-11-29-B07', base: 'B07', horno: 'h2', fase: 'carga', t: '2026-11-29T01:00:00.000Z' })),
+    ]));
+    const e2 = await esperar(() => eventos[1], 3000, 'evento del ciclo nuevo');
+    assert.equal(e2.ciclo, 'C-2026-11-29-B07'); assert.deepEqual(e2.receta, { Tsat: 670, tSat: 12 }); assert.deepEqual(e2.carga, carga2);
+    const nuevo = c.bases().find((x) => x.base === 'B07').ciclo;
+    assert.equal(nuevo.inicio, '2026-11-29T01:00:00.000Z'); assert.equal(typeof nuevo.t_horas, 'number');
+    assert.deepEqual(b.publicacionesDeClientes, [], 'solo lectura');
+  } finally { await c.desconectar(); await b.cerrar(); }
+});
