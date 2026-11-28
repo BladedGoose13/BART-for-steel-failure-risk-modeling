@@ -16,7 +16,8 @@ const vendor = await empaquetar({
   stdin: { contents: "import * as R from 'react'; import { createRoot } from 'react-dom/client'; window.React = R; window.ReactDOM = { createRoot };", resolveDir: '.' },
   minify: true, define: { 'process.env.NODE_ENV': '"production"' },
 });
-const app = await empaquetar({ entryPoints: ['src/app.jsx'], jsx: 'transform', jsxFactory: 'React.createElement', jsxFragment: 'React.Fragment', loader: { '.jsx': 'jsx' } });
+// El logo (assets/ternium-logo.png) entra como data URI: dist/index.html sigue siendo un solo archivo
+const app = await empaquetar({ entryPoints: ['src/app.jsx'], jsx: 'transform', jsxFactory: 'React.createElement', jsxFragment: 'React.Fragment', loader: { '.jsx': 'jsx', '.png': 'dataurl' } });
 const css = readFileSync('src/styles.css', 'utf8');
 const icono = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 26 26"><rect width="26" height="26" rx="6" fill="#0b0d0e"/><path d="M7 21V11a6 6 0 0 1 12 0v10" fill="none" stroke="#ff9900" stroke-width="2"/></svg>`);
 
