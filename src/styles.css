@@ -713,3 +713,18 @@ svg.mini.critico path { stroke: #ff8a66; }
   .pv-detalle { position: fixed; top: auto; left: 0; right: 0; bottom: 64px; width: auto; max-height: 76vh; overflow-y: auto; z-index: 35; border-left: 0; border-top: 1px solid var(--gris-400); border-radius: 12px 12px 0 0; box-shadow: 0 -18px 40px rgba(0,0,0,.6); }
   .pv-detalle > .relleno { flex: none; height: 200px; }
 }
+
+/* ================= v6: gráficas contundentes del dashboard (P0.4) ================= */
+.heroe-delta { display: flex; flex-direction: column; align-self: center; margin-left: 12px; font: 500 12.5px var(--mono); color: var(--texto-2); line-height: 1.4; }
+.marca-2 { font: 400 11px var(--mono); fill: var(--texto-2); }
+.mapa-nom { font: 500 11.5px var(--mono); fill: var(--texto-2); }
+.mapa-nom.critico { fill: var(--acento); }
+.mapa-seg { font: 500 11.5px var(--mono); fill: var(--texto-3); font-variant-numeric: tabular-nums; }
+.mapa-seg.limita { fill: var(--texto); font-weight: 600; }
+.leyenda .rampa { display: inline-block; width: 72px; height: 8px; border-radius: 2px; margin: 0 2px; }
+.leyenda .rayas { display: inline-block; width: 14px; height: 10px; border-radius: 2px; background: repeating-linear-gradient(45deg, var(--gris-400) 0 2px, var(--gris-200) 2px 5px); }
+.leyenda .muestra-roja { display: inline-block; width: 12px; height: 10px; border-radius: 2px; background: var(--critico); opacity: .7; }
+.leyenda .tenue { color: var(--texto-4); font-size: 11px; }
+.ridge-tit { font: 600 12.5px var(--sans); fill: var(--texto); }
+.grafica.cinta { margin-top: 4px; }
+.sub-rollos .ridge .leyenda { margin-top: 0; }

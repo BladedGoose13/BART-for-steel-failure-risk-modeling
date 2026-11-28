@@ -1,5 +1,5 @@
 // Gráficas en SVG: líneas de 2 px, rejilla de un pixel, leyenda, cursor que busca la X y tooltip con todas las series.
-const { useState, useRef, useEffect, useLayoutEffect } = React;
+const { useState, useRef, useEffect, useLayoutEffect, useId } = React;
 
 export function useAncho() {
   const ref = useRef(null), [ancho, setAncho] = useState(600);
@@ -75,7 +75,7 @@ const fmt = (v, dec = 0) => v.toLocaleString('es-MX', { minimumFractionDigits: d
 
 export function Grafica({
   alto = 230, x, series, xDom, yDom, xFmt = (v) => fmt(v), yFmt = (v) => fmt(v), xTitulo, yTitulo,
-  bandas = [], reglas = [], marcas = [], cursorX = null, leyenda = true, extra = null, cargando = false, descripcion, yLog = false, rango = null,
+  bandas = [], reglas = [], marcas = [], cotas = [], cursorX = null, leyenda = true, extra = null, cargando = false, descripcion, yLog = false, rango = null,
 }) {
   const [ref, W] = useAncho();
   const [hover, setHover] = useState(null);
@@ -155,12 +155,28 @@ export function Grafica({
             {vista.filter((s) => !s.guiones).map((s) => <circle key={s.nombre} cx={X(cursorX)} cy={Y(enX(s, cursorX))} r="4.5" fill={s.color} stroke="#040506" strokeWidth="2" />)}
           </g>
         )}
-        {marcas.map((mk, i) => (
-          <g key={i}>
-            <circle cx={X(mk.x)} cy={Y(mk.y)} r="5" fill={mk.color} stroke="#040506" strokeWidth="2" />
-            {mk.texto && <text className="marca halo" x={X(mk.x) + (mk.izq ? -9 : 9)} y={Y(mk.y) + (mk.abajo ? 17 : -9)} textAnchor={mk.izq ? 'end' : 'start'}>{mk.texto}</text>}
-          </g>
-        ))}
+        {cotas.map((c, i) => {   // cota vertical entre dos valores (p. ej. la brecha caliente–frío)
+          const cx = X(c.x), a = Y(c.y0), b = Y(c.y1), izq = cx > W * 0.62;
+          return (
+            <g key={i}>
+              <line x1={cx} x2={cx} y1={a} y2={b} stroke="var(--texto)" strokeWidth="1.2" />
+              <line x1={cx - 4} x2={cx + 4} y1={a} y2={a} stroke="var(--texto)" strokeWidth="1.2" />
+              <line x1={cx - 4} x2={cx + 4} y1={b} y2={b} stroke="var(--texto)" strokeWidth="1.2" />
+              <text className="marca halo" x={cx + (izq ? -8 : 8)} y={(a + b) / 2} dominantBaseline="middle" textAnchor={izq ? 'end' : 'start'}>{c.texto}</text>
+            </g>
+          );
+        })}
+        {marcas.map((mk, i) => {
+          const izq = mk.izq ?? X(mk.x) > W * 0.72, dy = mk.dy ?? (mk.abajo ? 17 : mk.texto2 ? -24 : -9), guia = Math.abs(dy) > 30;
+          return (
+            <g key={i}>
+              {guia && <line x1={X(mk.x)} x2={X(mk.x)} y1={Y(mk.y) + Math.sign(dy) * 7} y2={Y(mk.y) + dy + (dy < 0 ? 4 : -12)} stroke="var(--texto-3)" />}
+              <circle cx={X(mk.x)} cy={Y(mk.y)} r={mk.r || 5} fill={mk.color} stroke="#040506" strokeWidth="2" />
+              {mk.texto && <text className="marca halo" x={X(mk.x) + (izq ? -9 : 9) * (guia ? 0.6 : 1)} y={Y(mk.y) + dy} textAnchor={izq ? 'end' : 'start'}>{mk.texto}
+                {mk.texto2 && <tspan className="marca-2" x={X(mk.x) + (izq ? -9 : 9) * (guia ? 0.6 : 1)} dy="15">{mk.texto2}</tspan>}</text>}
+            </g>
+          );
+        })}
         {hover !== null && <line x1={xs[hover]} x2={xs[hover]} y1={m.t} y2={alto - m.b} stroke="rgba(212,212,212,0.28)" />}
         {hover !== null && vista.map((s) => <circle key={s.nombre} cx={xs[hover]} cy={Y(s.y[hover])} r="4" fill={s.color} stroke="#040506" strokeWidth="2" />)}
       </svg>
@@ -180,72 +196,222 @@ export function Grafica({
   );
 }
 
-// Histograma de draws del posterior. Las barras dentro del rango P10–P90 van llenas; las de afuera, tenues.
-export function Histograma({ valores, dom, paso, bins = 24, color = '#ff9900', rango, marcas = [], fmt = (v) => fmt0(v), alto = 96, descripcion }) {
-  const [ref, W] = useAncho();
-  const m = { l: 8, r: 8, t: 22, b: 22 };
-  const ancho = paso || (dom[1] - dom[0]) / bins, n = Math.max(1, Math.round((dom[1] - dom[0]) / ancho));
-  const cuentas = new Array(n).fill(0);
-  for (const v of valores) { const i = Math.min(n - 1, Math.max(0, Math.floor((v - dom[0]) / ancho + (paso ? 0.5 : 0)))); cuentas[i]++; }
-  const max = Math.max(...cuentas, 1);
-  const X = (v) => m.l + ((v - dom[0]) / (dom[1] - dom[0] + (paso || 0))) * (W - m.l - m.r);
-  const ranura = (W - m.l - m.r) / n, bw = Math.min(24, ranura - 2);
-  const Yb = (k) => (k / max) * (alto - m.t - m.b);
-  const centro = (i) => dom[0] + (i + (paso ? 0 : 0.5)) * ancho;
+// Globo de información compartido por las gráficas propias (se queda dentro del ancho de la gráfica)
+function Globo({ x, y, W, titulo, filas }) {
   return (
-    <div ref={ref} className="histo">
-      <svg width={W} height={alto} role="img" aria-label={descripcion}>
-        <line x1={m.l} x2={W - m.r} y1={alto - m.b} y2={alto - m.b} className="base" />
-        {cuentas.map((k, i) => {
-          const x = m.l + i * ranura + (ranura - bw) / 2, h = Yb(k), cv = centro(i), dentro = !rango || (cv >= rango[0] - 1e-9 && cv <= rango[1] + 1e-9);
-          return k > 0 && <path key={i} d={`M${x},${alto - m.b}V${alto - m.b - h + 2}Q${x},${alto - m.b - h} ${x + 2},${alto - m.b - h}H${x + bw - 2}Q${x + bw},${alto - m.b - h} ${x + bw},${alto - m.b - h + 2}V${alto - m.b}Z`} fill={color} opacity={dentro ? 0.95 : 0.3} />;
-        })}
-        {rango && <g>
-          <line x1={X(rango[0]) + (paso ? ranura / 2 : 0)} x2={X(rango[1]) + (paso ? ranura / 2 : 0)} y1={m.t - 8} y2={m.t - 8} stroke="var(--texto-3)" />
-          <line x1={X(rango[0]) + (paso ? ranura / 2 : 0)} x2={X(rango[0]) + (paso ? ranura / 2 : 0)} y1={m.t - 11} y2={m.t - 5} stroke="var(--texto-3)" />
-          <line x1={X(rango[1]) + (paso ? ranura / 2 : 0)} x2={X(rango[1]) + (paso ? ranura / 2 : 0)} y1={m.t - 11} y2={m.t - 5} stroke="var(--texto-3)" />
-        </g>}
-        {marcas.map((mk, i) => {
-          const x = X(mk.x) + (paso ? ranura / 2 : 0);
-          return <g key={i}><line x1={x} x2={x} y1={m.t - 2} y2={alto - m.b} stroke={mk.color || 'var(--texto-2)'} strokeDasharray={mk.guiones ? '3 3' : 'none'} strokeWidth="1.5" />
-            {mk.texto && <text className="eje halo" x={x + (mk.izq ? -5 : 5)} y={m.t + 8} textAnchor={mk.izq ? 'end' : 'start'}>{mk.texto}</text>}</g>;
-        })}
-        <text className="eje" x={m.l} y={alto - 6}>{fmt(dom[0])}</text>
-        <text className="eje" x={W - m.r} y={alto - 6} textAnchor="end">{fmt(dom[1])}</text>
-      </svg>
+    <div className="tooltip" style={{ left: Math.min(W - 200, Math.max(0, x + 14)), top: Math.max(0, y) }}>
+      <div className="tt-titulo">{titulo}</div>
+      {filas.map(([k, v]) => <div className="tt-fila" key={k}><span className="tt-sin" /><b>{v}</b><span>{k}</span></div>)}
     </div>
   );
 }
-const fmt0 = (v) => v.toLocaleString('es-MX', { maximumFractionDigits: 1 });
 
-// Densidad predictiva de una propiedad: la cola fuera de especificación se pinta y su área es la probabilidad.
-export function Densidad({ pr, alto = 70 }) {
+// Rampa secuencial de un solo tono (gris acero → naranja Ternium) para probabilidades en escala log (0.01 %–100 %)
+const PARADAS = [[0, [22, 27, 29]], [0.3, [54, 40, 30]], [0.55, [126, 62, 12]], [0.8, [224, 106, 0]], [1, [255, 170, 51]]];
+export const uRiesgo = (p) => Math.min(1, Math.max(0, (Math.log10(Math.max(p, 1e-4)) + 4) / 4));
+export function rampaRiesgo(p) {
+  const u = uRiesgo(p);
+  let k = 1; while (k < PARADAS.length - 1 && u > PARADAS[k][0]) k++;
+  const [a, ca] = PARADAS[k - 1], [b, cb] = PARADAS[k], w = (u - a) / (b - a);
+  return `rgb(${ca.map((c, j) => Math.round(c + (cb[j] - c) * w)).join(',')})`;
+}
+export const GRADIENTE_RIESGO = `linear-gradient(90deg, ${PARADAS.map(([u, c]) => `rgb(${c.join(',')}) ${u * 100}%`).join(', ')})`;
+const pctLog = (v) => (v >= 0.01 ? `${fmt(100 * v)} %` : v >= 0.001 ? `${fmt(100 * v, 1)} %` : '<0.1 %');
+
+// Mapa de riesgo rollo × tiempo de saturación: color = P90 de salir de spec. Anillo = desde cuándo el rollo
+// queda bajo su umbral de prueba; columna derecha = esa hora (la mayor es la que limita la carga).
+// filas (de arriba abajo): [{ etiqueta, sub, critico, p90: [], p: [], umbral }]
+export function MapaRiesgo({ alto, t, filas, reglas = [], ventana = null, fmtT = (v) => fmt(v, 1), descripcion }) {
   const [ref, W] = useAncho();
-  const m = { l: 4, r: 4, t: 14, b: 16 }, [a, b] = pr.dominio, N = pr.curva.length;
-  const X = (v) => m.l + ((Math.min(Math.max(v, a), b) - a) / (b - a)) * (W - m.l - m.r);
-  const max = Math.max(...pr.curva) || 1, Y = (d) => alto - m.b - (d / max) * (alto - m.t - m.b);
-  const xs = Array.from({ length: N }, (_, i) => a + ((b - a) * i) / (N - 1));
-  const area = (desde, hasta) => {
-    const pts = xs.map((x, i) => [x, pr.curva[i]]).filter(([x]) => x >= desde && x <= hasta);
-    if (pts.length < 2) return '';
-    return `M${X(pts[0][0])},${alto - m.b}` + pts.map(([x, d]) => `L${X(x)},${Y(d)}`).join('') + `L${X(pts[pts.length - 1][0])},${alto - m.b}Z`;
+  const [hover, setHover] = useState(null);
+  const id = 'rayas' + useId().replace(/[^a-zA-Z0-9]/g, '');
+  const m = W < 520 ? { l: 58, r: 46, t: 22, b: 30 } : { l: 108, r: 76, t: 22, b: 30 };
+  const paso = t[1] - t[0], a = t[0] - paso / 2, b = t[t.length - 1] + paso / 2;
+  const X = (v) => m.l + ((v - a) / (b - a)) * (W - m.l - m.r), cw = X(t[1]) - X(t[0]);
+  const nR = filas.length, rh = (alto - m.t - m.b) / nR;
+  const iSeg = filas.map((f) => f.p90.findIndex((v) => v <= f.umbral));
+  const tSeg = iSeg.map((i) => (i < 0 ? Infinity : t[i])), limita = tSeg.indexOf(Math.max(...tSeg));
+  const xt = ticks(Math.ceil(a), Math.floor(b), Math.max(3, Math.floor((W - m.l - m.r) / 80)));
+  const mover = (ev) => {
+    const r = ev.currentTarget.getBoundingClientRect(), px = ev.clientX - r.left, py = ev.clientY - r.top;
+    const i = Math.round((px - X(t[0])) / cw), f = Math.floor((py - m.t) / rh);
+    setHover(i >= 0 && i < t.length && f >= 0 && f < nR ? { i, f } : null);
   };
-  const lo = Number.isFinite(pr.lo) ? pr.lo : a, hi = Number.isFinite(pr.hi) ? pr.hi : b;
-  const linea = xs.map((x, i) => `${i ? 'L' : 'M'}${X(x)},${Y(pr.curva[i])}`).join('');
+  const fuera = ventana ? [[a, ventana[0] - paso / 2], [ventana[1] + paso / 2, b]].filter(([u, v]) => v > u + 1e-9) : [[a, b]];
+  // Etiquetas de las reglas verticales: la de la izquierda se alinea a la izquierda para que no se encimen
+  const orden = reglas.map((r, k) => [r.x, k]).sort((p, q) => p[0] - q[0]).map(([, k]) => k);
+  const h = hover && filas[hover.f];
   return (
-    <div ref={ref}>
-      <svg width={W} height={alto} role="img" aria-label={`Distribución predicha de ${pr.nombre}`}>
-        <path d={area(lo, hi)} fill="var(--texto)" opacity="0.1" />
-        <path d={area(a, lo)} fill="var(--critico)" opacity="0.55" />
-        <path d={area(hi, b)} fill="var(--critico)" opacity="0.55" />
-        <path d={linea} fill="none" stroke="var(--texto-2)" strokeWidth="1.5" />
-        <line x1={m.l} x2={W - m.r} y1={alto - m.b} y2={alto - m.b} className="base" />
-        <line x1={X(pr.media)} x2={X(pr.media)} y1={m.t - 2} y2={alto - m.b} stroke="var(--acento)" strokeWidth="1.5" />
-        {Number.isFinite(pr.lo) && <g><line x1={X(pr.lo)} x2={X(pr.lo)} y1={m.t - 6} y2={alto - m.b} stroke="var(--texto-3)" strokeDasharray="3 3" /><text className="eje halo" x={X(pr.lo) + 4} y={m.t - 4}>≥ {pr.lo}</text></g>}
-        {Number.isFinite(pr.hi) && <g><line x1={X(pr.hi)} x2={X(pr.hi)} y1={m.t - 6} y2={alto - m.b} stroke="var(--texto-3)" strokeDasharray="3 3" /><text className="eje halo" x={X(pr.hi) - 4} y={m.t - 4} textAnchor="end">≤ {pr.hi}</text></g>}
-        <text className="eje" x={m.l} y={alto - 3}>{a}</text>
-        <text className="eje" x={W - m.r} y={alto - 3} textAnchor="end">{b} {pr.unidad}</text>
+    <div className="grafica mapa" ref={ref}>
+      <div className="leyenda">
+        <span><span className="mono tenue">0.01 %</span><i className="rampa" style={{ background: GRADIENTE_RIESGO }} /><span className="mono tenue">100 %</span>&nbsp;P90 de salir de spec</span>
+        <span><svg width="12" height="12"><circle cx="6" cy="6" r="4" fill="var(--fondo)" stroke="var(--texto)" strokeWidth="1.5" /></svg>bajo el umbral de prueba desde aquí</span>
+        {fuera.length > 0 && <span><i className="rayas" />fuera del historial</span>}
+      </div>
+      <svg width={W} height={alto} role="img" aria-label={descripcion} onPointerMove={mover} onPointerLeave={() => setHover(null)}>
+        <defs><pattern id={id} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="rgba(4,5,6,.2)" /><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(4,5,6,.85)" strokeWidth="2" /></pattern></defs>
+        {filas.map((f, r) => {
+          const y = m.t + r * rh;
+          return (
+            <g key={r}>
+              {f.p90.map((v, i) => <rect key={i} x={X(t[i]) - cw / 2 + 0.5} y={y + 1} width={Math.max(0.5, cw - 1)} height={rh - 2} fill={rampaRiesgo(v)} />)}
+              <text className={`mapa-nom ${f.critico ? 'critico' : ''}`} x={m.l - 12} y={y + rh / 2 + (rh >= 34 && W >= 520 ? -7 : 0)} textAnchor="end" dominantBaseline="middle">{f.etiqueta}</text>
+              {rh >= 34 && W >= 520 && <text className="eje" x={m.l - 12} y={y + rh / 2 + 9} textAnchor="end" dominantBaseline="middle">{f.sub}</text>}
+              <text className={`mapa-seg ${r === limita ? 'limita' : ''}`} x={W - 4} y={y + rh / 2} textAnchor="end" dominantBaseline="middle">{iSeg[r] < 0 ? 'nunca' : `${fmtT(tSeg[r])} h`}</text>
+            </g>
+          );
+        })}
+        {fuera.map(([u, v], k) => <rect key={k} x={X(u)} y={m.t} width={X(v) - X(u)} height={alto - m.t - m.b} fill={`url(#${id})`} />)}
+        {filas.map((f, r) => iSeg[r] >= 0 && <circle key={r} cx={X(t[iSeg[r]]) - cw / 2} cy={m.t + (r + 0.5) * rh} r="4.5" fill="var(--fondo)" stroke="var(--texto)" strokeWidth="1.5" />)}
+        {reglas.map((rg, k) => {
+          const izq = reglas.length > 1 && orden[0] === k, x0 = X(rg.x);
+          return (
+            <g key={k}>
+              <line x1={x0} x2={x0} y1={m.t - 6} y2={alto - m.b} stroke={rg.color || 'var(--texto)'} strokeWidth={rg.grosor || 1.5} strokeDasharray={rg.guiones || 'none'} />
+              <text className="marca halo" x={x0 + (izq ? -6 : 6)} y={m.t - 8} textAnchor={izq ? 'end' : 'start'}>{rg.texto}</text>
+            </g>
+          );
+        })}
+        <text className="eje" x={W - 4} y={m.t - 8} textAnchor="end">{W < 520 ? 'seguro' : 'seguro desde'}</text>
+        {xt.map((v) => <text key={v} className="eje" x={X(v)} y={alto - m.b + 16} textAnchor="middle">{fmt(v)}</text>)}
+        <text className="eje" x={W - m.r} y={alto - 2} textAnchor="end">saturación (h)</text>
+        {hover && <rect x={X(t[hover.i]) - cw / 2} y={m.t + hover.f * rh} width={cw} height={rh} fill="none" stroke="var(--texto)" strokeWidth="1.5" />}
       </svg>
+      {hover && (
+        <Globo x={X(t[hover.i])} y={m.t + (hover.f + 0.5) * rh - 30} W={W} titulo={`${h.etiqueta} · ${fmtT(t[hover.i])} h`} filas={[
+          ['P90 de salir de spec', pctLog(h.p90[hover.i])], ['media', pctLog(h.p[hover.i])], ['umbral de prueba', pctLog(h.umbral)],
+          ...(fuera.some(([u, v]) => t[hover.i] > u && t[hover.i] < v) ? [['fuera del historial', '⚠']] : []),
+        ]} />
+      )}
+    </div>
+  );
+}
+
+// Cinta del tiempo óptimo: distribución de t* entre los modelos plausibles, su rango del 80 %, t* y la receta
+export function CintaT({ alto, draws, dom, rango, opt, receta, fmtT = (v) => `${fmt(v, 1)} h`, descripcion }) {
+  const [ref, W] = useAncho();
+  const [hover, setHover] = useState(null);
+  const m = { l: 12, r: 12, t: 30, b: 18 }, paso = 0.5;
+  const X = (v) => m.l + ((v - dom[0]) / (dom[1] - dom[0])) * (W - m.l - m.r);
+  const nB = Math.round((dom[1] - dom[0]) / paso) + 1, cuentas = new Array(nB).fill(0);
+  for (const v of draws) { const i = Math.round((v - dom[0]) / paso); if (i >= 0 && i < nB) cuentas[i]++; }
+  const max = Math.max(...cuentas, 1), ranura = X(dom[0] + paso) - X(dom[0]), bw = Math.max(2, Math.min(18, ranura - 2));
+  const yC = alto - m.b - 12, piso = yC - 12, Hb = Math.max(8, piso - m.t);
+  const xo = X(opt), xr = X(receta), dif = Math.abs(opt - receta) >= 0.25;
+  const mover = (ev) => {
+    const px = ev.clientX - ev.currentTarget.getBoundingClientRect().left, i = Math.round((px - X(dom[0])) / ranura);
+    setHover(i >= 0 && i < nB && cuentas[i] > 0 ? i : null);
+  };
+  return (
+    <div className="grafica cinta" ref={ref}>
+      <svg width={W} height={alto} role="img" aria-label={descripcion} onPointerMove={mover} onPointerLeave={() => setHover(null)}>
+        {cuentas.map((k, i) => {
+          if (!k) return null;
+          const c = dom[0] + i * paso, x = X(c) - bw / 2, hh = (k / max) * Hb, dentro = c >= rango[0] - 1e-9 && c <= rango[1] + 1e-9;
+          return <path key={i} d={`M${x},${piso}V${piso - hh + 2}Q${x},${piso - hh} ${x + 2},${piso - hh}H${x + bw - 2}Q${x + bw},${piso - hh} ${x + bw},${piso - hh + 2}V${piso}Z`} fill="var(--caliente)" opacity={hover === i ? 1 : dentro ? 0.8 : 0.28} />;
+        })}
+        <line x1={m.l} x2={W - m.r} y1={yC} y2={yC} className="base" />
+        <rect x={X(rango[0]) - 4} y={yC - 4} width={X(rango[1]) - X(rango[0]) + 8} height="8" rx="4" fill="var(--caliente)" opacity="0.55" />
+        <text className="eje" x={Math.min(W - 110, Math.max(110, (X(rango[0]) + X(rango[1])) / 2))} y={alto - 3} textAnchor="middle">80 % de los modelos: {rango[0] === rango[1] ? fmtT(rango[0]) : `${fmtT(rango[0]).replace(' h', '')}–${fmtT(rango[1])}`}</text>
+        {dif && <line x1={xr} x2={xr} y1={m.t - 12} y2={yC} stroke="var(--texto-3)" strokeWidth="1.5" strokeDasharray="4 3" />}
+        <line x1={xo} x2={xo} y1={m.t - 12} y2={yC} stroke="var(--acento)" strokeWidth="2" />
+        {dif && <g stroke="var(--texto-2)" strokeWidth="1.5" fill="none">
+          <line x1={xr} x2={xo + (xo < xr ? 3 : -3)} y1={m.t - 6} y2={m.t - 6} />
+          <path d={`M${xo + (xo < xr ? 8 : -8)},${m.t - 10}L${xo + (xo < xr ? 2 : -2)},${m.t - 6}L${xo + (xo < xr ? 8 : -8)},${m.t - 2}`} />
+        </g>}
+        <text className="marca halo" x={xo + (dif && xo > xr ? 6 : -6)} y={m.t - 18} textAnchor={dif && xo > xr ? 'start' : 'end'}>t*</text>
+        {dif && <text className="eje halo" x={xr + (xo < xr ? 6 : -6)} y={m.t - 18} textAnchor={xo < xr ? 'start' : 'end'}>receta</text>}
+        {!dif && <text className="eje halo" x={xo + 6} y={m.t - 18}>= receta</text>}
+        <circle cx={xo} cy={yC} r="5.5" fill="var(--acento)" stroke="var(--fondo)" strokeWidth="2" />
+      </svg>
+      {hover !== null && <Globo x={X(dom[0] + hover * paso)} y={m.t} W={W} titulo={fmtT(dom[0] + hover * paso)} filas={[['de los modelos lo eligen', `${fmt((100 * cuentas[hover]) / draws.length)} %`]]} />}
+    </div>
+  );
+}
+
+// Ridgeline de propiedades: una fila por rollo (la posición de arriba del horno arriba), un panel por propiedad.
+// Cola fuera de spec en rojo (su área es la probabilidad), límites del destino de cada rollo, media.
+// filas: [{ etiqueta, sub, critico, props: [{ nombre, unidad, curva, dominio, lo, hi, media, p10, p90, pFuera }] }]
+export function Ridgeline({ alto, filas, columnas, descripcion }) {
+  const [ref, W] = useAncho();
+  const [hover, setHover] = useState(null);
+  const nP = filas[0].props.length, cols = columnas || (W < 620 ? 1 : nP), filasP = Math.ceil(nP / cols);
+  const lab = 66, gap = 22, pw = (W - lab - gap * (cols - 1)) / cols, ph = alto / filasP;
+  const m = { t: 22, b: 22 }, nR = filas.length, rh = (ph - m.t - m.b) / (nR + 0.6), pico = 1.6 * rh;
+  const paneles = filas[0].props.map((p0, k) => {
+    const [a, b] = p0.dominio, N = p0.curva.length, xv = (i) => a + ((b - a) * i) / (N - 1);
+    let lo = Infinity, hi = -Infinity;
+    for (const f of filas) {
+      const c = f.props[k].curva, mx = Math.max(...c);
+      c.forEach((v, i) => { if (v >= 0.004 * mx) { lo = Math.min(lo, xv(i)); hi = Math.max(hi, xv(i)); } });
+      for (const l of [f.props[k].lo, f.props[k].hi]) if (Number.isFinite(l)) { lo = Math.min(lo, l); hi = Math.max(hi, l); }
+    }
+    const pad = 0.05 * (hi - lo || 1), d0 = Math.max(a, lo - pad), d1 = Math.min(b, hi + pad);
+    const x0 = lab + (k % cols) * (pw + gap), y0 = Math.floor(k / cols) * ph;
+    return { k, d0, d1, x0, y0, xv, N, nombre: p0.nombre, unidad: p0.unidad, X: (v) => x0 + ((v - d0) / (d1 - d0)) * pw };
+  });
+  const base = (P, r) => P.y0 + m.t + 0.6 * rh + (r + 1) * rh;
+  const mover = (ev) => {
+    const q = ev.currentTarget.getBoundingClientRect(), px = ev.clientX - q.left, py = ev.clientY - q.top;
+    const P = paneles.find((P) => px >= P.x0 && px <= P.x0 + pw && py >= P.y0 && py < P.y0 + ph);
+    if (!P) return setHover(null);
+    const r = Math.min(nR - 1, Math.max(0, Math.ceil((py - P.y0 - m.t - 0.6 * rh) / rh) - 1));
+    setHover({ k: P.k, r, px });
+  };
+  const limite = (pr) => [Number.isFinite(pr.lo) && `≥ ${fmt(pr.lo)}`, Number.isFinite(pr.hi) && `≤ ${fmt(pr.hi)}`].filter(Boolean).join(' y ') || 'sin límite';
+  return (
+    <div className="grafica ridge" ref={ref}>
+      <div className="leyenda">
+        <span><svg width="16" height="8"><line x1="1" y1="4" x2="15" y2="4" stroke="var(--caliente)" strokeWidth="2" /></svg>Rollo crítico</span>
+        <span><svg width="16" height="8"><line x1="1" y1="4" x2="15" y2="4" stroke="var(--texto-3)" strokeWidth="1.5" /></svg>Otros rollos</span>
+        <span><i className="muestra-roja" />fuera de spec (área = probabilidad)</span>
+        <span><svg width="10" height="12"><line x1="5" y1="0" x2="5" y2="12" stroke="var(--texto-2)" strokeDasharray="3 2" /></svg>límite del destino</span>
+        <span><svg width="10" height="12"><line x1="5" y1="0" x2="5" y2="12" stroke="var(--texto)" /></svg>media</span>
+      </div>
+      <svg width={W} height={alto} role="img" aria-label={descripcion} onPointerMove={mover} onPointerLeave={() => setHover(null)}>
+        {paneles.map((P) => (
+          <g key={P.k}>
+            <text className="ridge-tit" x={P.x0} y={P.y0 + 12}>{P.nombre}<tspan className="eje" dx="6">{P.unidad}</tspan></text>
+            {(P.k % cols === 0) && filas.map((f, r) => (
+              <text key={r} className={`mapa-nom ${f.critico ? 'critico' : ''}`} x={0} y={base(P, r) - 4}>{f.etiqueta}</text>
+            ))}
+            {filas.map((f, r) => {
+              const pr = f.props[P.k], y = base(P, r), mx = Math.max(...pr.curva) || 1;
+              const pts = [];
+              for (let i = 0; i < P.N; i++) { const v = P.xv(i); if (v >= P.d0 && v <= P.d1) pts.push([v, y - (pr.curva[i] / mx) * pico]); }
+              const linea = pts.map(([v, yy], i) => `${i ? 'L' : 'M'}${P.X(v).toFixed(1)},${yy.toFixed(1)}`).join('');
+              const area = (u, w) => {
+                const s = pts.filter(([v]) => v >= u && v <= w);
+                return s.length < 2 ? '' : `M${P.X(s[0][0])},${y}` + s.map(([v, yy]) => `L${P.X(v).toFixed(1)},${yy.toFixed(1)}`).join('') + `L${P.X(s[s.length - 1][0])},${y}Z`;
+              };
+              const lo = Number.isFinite(pr.lo) ? pr.lo : -Infinity, hi = Number.isFinite(pr.hi) ? pr.hi : Infinity;
+              const iMed = Math.round(((pr.media - P.xv(0)) / (P.xv(P.N - 1) - P.xv(0))) * (P.N - 1)), yMed = y - (pr.curva[Math.min(P.N - 1, Math.max(0, iMed))] / mx) * pico;
+              const activo = hover && hover.r === r;
+              return (
+                <g key={r}>
+                  <path d={area(-Infinity, Infinity)} fill="var(--fondo)" />
+                  <path d={area(lo, hi)} fill="var(--texto)" opacity={activo ? 0.14 : 0.07} />
+                  <path d={area(-Infinity, lo)} fill="var(--critico)" opacity="0.7" />
+                  <path d={area(hi, Infinity)} fill="var(--critico)" opacity="0.7" />
+                  <line x1={P.x0} x2={P.x0 + pw} y1={y} y2={y} stroke="var(--gris-400)" />
+                  <path d={linea} fill="none" stroke={f.critico ? 'var(--caliente)' : 'var(--texto-3)'} strokeWidth={f.critico ? 1.8 : 1.2} strokeLinejoin="round" />
+                  {pr.media >= P.d0 && pr.media <= P.d1 && <line x1={P.X(pr.media)} x2={P.X(pr.media)} y1={y} y2={yMed} stroke="var(--texto)" />}
+                  {[pr.lo, pr.hi].filter((l) => Number.isFinite(l) && l >= P.d0 && l <= P.d1).map((l) => <line key={l} x1={P.X(l)} x2={P.X(l)} y1={y + 2} y2={y - 1.25 * rh} stroke="var(--texto-2)" strokeDasharray="3 2" />)}
+                </g>
+              );
+            })}
+            {ticks(P.d0, P.d1, Math.max(2, Math.floor(pw / 70))).map((v) => <text key={v} className="eje" x={P.X(v)} y={P.y0 + ph - 6} textAnchor="middle">{fmt(v)}</text>)}
+          </g>
+        ))}
+        {hover && <line x1={hover.px} x2={hover.px} y1={paneles[hover.k].y0 + m.t} y2={paneles[hover.k].y0 + ph - m.b} stroke="rgba(212,212,212,0.3)" />}
+      </svg>
+      {hover && (() => {
+        const f = filas[hover.r], pr = f.props[hover.k], P = paneles[hover.k], u = ` ${pr.unidad}`;
+        return <Globo x={hover.px} y={base(P, hover.r) - pico} W={W} titulo={`${f.etiqueta} · ${pr.nombre}`} filas={[
+          ['media', `${fmt(pr.media, 1)}${u}`], ['rango del 80 %', `${fmt(pr.p10, 0)}–${fmt(pr.p90, 0)}${u}`],
+          ['spec del destino', limite(pr)], ['P(fuera de spec)', pctLog(pr.pFuera)],
+        ]} />;
+      })()}
     </div>
   );
 }

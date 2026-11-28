@@ -2,9 +2,9 @@
 import { SECTORES, umbral, decision, COSTOS } from './model.js';
 import { termofisicas, geometria } from './engine.js';
 import { nombreRollo } from './furnace.js';
-import { Grafica, Histograma, Densidad, Relleno } from './charts.jsx';
+import { Grafica, Relleno, MapaRiesgo, CintaT, Ridgeline } from './charts.jsx';
 import { SUBVISTAS } from './lateral.jsx';
-import { n, hrs, pct, rangoPct, Icono } from './ui.jsx';
+import { n, hrs, pct, rangoPct, Icono, useNumero, useMedia } from './ui.jsx';
 const { useState } = React;
 
 const GRIS = '#5f676a', FRIO = '#2394c4', CAL = '#e06a00';
@@ -12,31 +12,52 @@ const limTxt = (lo, hi, u) => [Number.isFinite(lo) && `≥ ${lo}`, Number.isFini
 const posLog = (v) => `${((Math.log10(Math.max(v, 1e-4)) + 4) / 4) * 100}%`;
 
 export function Tablero({ res, receta, costos, setCostos, aplicar, exportar, tVista, ocupado, sub, setSub }) {
-  const [sel, setSel] = useState(null);
+  const movil = useMedia('(max-width: 860px)');
   if (!res) return <div className="tablero"><p className="vacio">Agrega rollos a la carga para ver el modelo.</p></div>;
   const { filas, opt, tDraws, tP10, tP90, ventana, evs, critico, rollos, sims, iRec } = res;
-  const k = sel !== null && sel < rollos.length ? sel : critico;
   const x = filas.map((f) => f.t), rec = filas[iRec], dt = receta.tSat - opt.t, ahorro = rec.total - opt.total;
   const nombre = (i) => `Pos. ${i + 1} · ${nombreRollo(rollos[i])}`;
-  const fuera = ventana ? [{ desde: 2, hasta: ventana[0], relleno: 'rgba(212,212,212,0.035)' }, { desde: ventana[1], hasta: 40, relleno: 'rgba(212,212,212,0.035)' }] : [];
-  const riesgo = rollos.map((r, i) => ({
-    nombre: nombre(i), color: i === critico ? CAL : GRIS, grosor: i === critico ? 2.5 : 1.5,
-    sinLeyenda: i !== critico && i !== (critico === 0 ? 1 : 0), leyenda: i === critico ? 'Rollo crítico' : 'Otros rollos',
-    y: filas.map((f) => Math.max(f.evs[i].p, 1e-4)),
+  const sub0 = (r) => `${r.familia} ${r.espesor.toFixed(2)}`;
+  const arriba = rollos.map((_, i) => i).reverse();   // como en el horno: la posición de arriba va arriba
+  const fuera = ventana ? [{ desde: 2, hasta: ventana[0], relleno: 'rgba(212,212,212,0.035)', texto: 'fuera del historial' }, { desde: ventana[1], hasta: 40, relleno: 'rgba(212,212,212,0.035)', texto: 'fuera del historial' }] : [];
+  const delta = Math.abs(dt) >= 0.25 ? [`${dt > 0 ? '−' : '+'}${hrs(Math.abs(dt))} h vs. receta`, ...(ahorro > 0.5 ? [`ahorra ${n(ahorro)} pr`] : [])] : ['igual a la receta'];
+  const mapa = arriba.map((i) => ({
+    etiqueta: `Pos. ${i + 1}`, sub: sub0(rollos[i]), critico: i === critico, umbral: umbral(rollos[i].sector, costos),
+    p90: filas.map((f) => f.evs[i].p90), p: filas.map((f) => f.evs[i].p),
   }));
-  const sc = sims[critico];
+  const sc = sims[critico], ts = Array.from(sc.tiempos), tFin = ts[ts.length - 1];
+  // Fases del ciclo a partir de la temperatura del gas (rampa, saturación y enfriamiento)
+  const gasT = Array.from(sc.gasT), iSat = gasT.findIndex((v) => v >= receta.Tsat - 0.5), iEnf = gasT.length - 1 - [...gasT].reverse().findIndex((v) => v >= receta.Tsat - 0.5);
+  const tR = iSat >= 0 ? ts[iSat] : 0, tE = iSat >= 0 ? ts[iEnf] : tFin;
+  const fases = [{ desde: 0, hasta: tR, texto: 'rampa' }, { desde: tR, hasta: tE, relleno: 'rgba(212,212,212,0.045)', texto: 'saturación' }, { desde: tE, hasta: tFin, texto: 'enfriamiento' }];
+  const cal = Array.from(sc.caliente.T), frio = Array.from(sc.frio.T);
+  let iB = 0; cal.forEach((v, i) => { if (v - frio[i] > cal[iB] - frio[iB]) iB = i; });
   const ciclo = [
-    { nombre: 'Gas', color: '#7d8487', guiones: '5 4', y: Array.from(sc.gasT) },
+    { nombre: 'Gas', color: '#7d8487', guiones: '5 4', y: gasT },
     ...sims.map((s, i) => (i === critico ? null : { nombre: `Frío ${nombre(i)}`, color: GRIS, grosor: 1.2, sinLeyenda: true, y: Array.from(s.frio.T) })).filter(Boolean),
-    { nombre: 'Punto caliente', color: CAL, y: Array.from(sc.caliente.T) },
-    { nombre: 'Punto frío', color: FRIO, y: Array.from(sc.frio.T) },
+    { nombre: 'Punto caliente', color: CAL, y: cal },
+    { nombre: 'Punto frío', color: FRIO, y: frio },
   ];
+  // Dosis del punto frío relativa a la que pide cada rollo: todos llegan a la misma raya (1×)
+  const margen = sims.map((s, i) => Array.from(s.frio.D, (d) => d / evs[i].tReq));
+  const llegada = margen.map((mg) => {
+    const j = mg.findIndex((v) => v >= 1);
+    if (j <= 0) return j === 0 ? 0 : null;
+    return ts[j - 1] + ((1 - mg[j - 1]) / (mg[j] - mg[j - 1])) * (ts[j] - ts[j - 1]);
+  });
   const dosis = [
-    ...sims.map((s, i) => (i === critico ? null : { nombre: nombre(i), color: GRIS, grosor: 1.2, sinLeyenda: true, y: Array.from(s.frio.D) })).filter(Boolean),
-    { nombre: `Punto frío · ${nombre(critico)}`, leyenda: 'Rollo crítico', color: FRIO, y: Array.from(sc.frio.D) },
+    ...sims.map((s, i) => (i === critico ? null : { nombre: nombre(i), color: GRIS, grosor: 1.2, sinLeyenda: false, leyenda: 'Otros rollos', y: margen[i] })).filter(Boolean)
+      .map((s, k) => ({ ...s, sinLeyenda: k > 0 })),
+    { nombre: nombre(critico), leyenda: 'Rollo crítico', color: FRIO, y: margen[critico] },
   ];
-  const maxD = Math.max(1.3 * evs[critico].tReq, ...sims.map((s) => s.frio.D[s.nCuadros - 1])) * 1.05;
-  const u = umbral(rollos[critico].sector, costos);
+  const maxM = Math.max(1.3, ...margen.map((mg) => mg[mg.length - 1])) * 1.06;
+  const lc = llegada[critico];
+  const marcasDosis = [
+    ...llegada.map((t, i) => (t === null || i === critico ? null : { x: t, y: 1, color: GRIS, r: 4 })).filter(Boolean),
+    lc !== null
+      ? { x: lc, y: 1, color: FRIO, texto: `llega a las ${hrs(Math.round(lc * 10) / 10)} h`, texto2: lc <= tE ? `${hrs(Math.round((tE - lc) * 10) / 10)} h antes de enfriar` : 'ya en el enfriamiento' }
+      : { x: tFin, y: margen[critico][margen[critico].length - 1], color: FRIO, texto: `no llega (${n(margen[critico][margen[critico].length - 1], 2)}×)`, abajo: true },
+  ];
   const LEY = 38;   // alto de la leyenda y el margen de una Grafica, arriba del SVG
 
   return (
@@ -57,32 +78,34 @@ export function Tablero({ res, receta, costos, setCostos, aplicar, exportar, tVi
         <div className="sub sub-opt" data-sub="optimizacion">
           <section className="tarjeta">
             <h3>Tiempo de saturación óptimo</h3>
-            <div className="heroe"><b>{hrs(opt.t)}</b><small>h</small></div>
-            <p className="desc">80 % de los modelos plausibles: <span className="mono">{hrs(tP10)}–{hrs(tP90)} h</span>{Math.abs(dt) >= 0.25 && <> · {dt > 0 ? '−' : '+'}{hrs(Math.abs(dt))} h vs. receta{ahorro > 0.5 && <>, ahorra {n(ahorro)} pr</>}</>}</p>
+            <HeroeT t={opt.t} delta={delta} />
             {!ventana && <p className="alerta">Ningún tiempo deja la carga dentro del historial de datos: sube la temperatura o cambia de horno.</p>}
-            <Relleno max={220}>{(alto) => (
-              <Histograma alto={alto} valores={tDraws} dom={[Math.max(2, Math.min(...tDraws, opt.t, receta.tSat) - 1.5), Math.min(40, Math.max(...tDraws, opt.t, receta.tSat) + 1.5)]} paso={0.5} color={CAL} rango={[tP10, tP90]} fmt={(v) => `${hrs(v)} h`}
-                marcas={[{ x: opt.t, color: '#ff9900', texto: 't*' }, ...(Math.abs(dt) >= 0.25 ? [{ x: receta.tSat, guiones: true, texto: 'receta', izq: receta.tSat < opt.t }] : [])]} descripcion="Distribución del tiempo óptimo" />
-            )}</Relleno>
+            <Relleno max={220}>{(alto) => {
+              const lo = Math.min(...tDraws, opt.t, receta.tSat), hi = Math.max(...tDraws, opt.t, receta.tSat);
+              return <CintaT alto={alto} draws={tDraws} dom={[Math.max(2, Math.floor(lo * 2) / 2 - 1.5), Math.min(40, Math.ceil(hi * 2) / 2 + 1.5)]} rango={[tP10, tP90]} opt={opt.t} receta={receta.tSat}
+                fmtT={(v) => `${hrs(v)} h`} descripcion={`t* ${hrs(opt.t)} h; 80 % de los modelos entre ${hrs(tP10)} y ${hrs(tP90)} h; receta ${hrs(receta.tSat)} h`} />;
+            }}</Relleno>
             <button className="boton primario" onClick={aplicar} disabled={Math.abs(dt) < 0.25}>Aplicar t* a la receta</button>
           </section>
           <section className="tarjeta">
             <h3>Costo de la carga</h3>
-            <p className="desc">Horno contra pruebas y reclamos; t* es el mínimo.</p>
+            <p className="desc">Horno + pruebas y reclamos; t* es el mínimo del total.</p>
             <Relleno menos={LEY}>{(alto) => (
               <Grafica alto={alto} x={x} xDom={[2, 40]} yDom={[0, Math.max(...filas.filter((f) => f.t <= opt.t * 1.8).map((f) => f.total)) * 1.08]} xTitulo="saturación (h)" yTitulo="pr" bandas={fuera}
-                series={[{ nombre: 'Horno', color: FRIO, y: filas.map((f) => f.horno) }, { nombre: 'Pruebas y reclamos', color: '#7d8487', guiones: '5 4', y: filas.map((f) => f.calidad) }, { nombre: 'Total', color: CAL, grosor: 2.5, y: filas.map((f) => f.total) }]}
-                reglas={[{ x: receta.tSat, texto: 'receta' }]} marcas={[{ x: opt.t, y: opt.total, color: '#ff9900', texto: `t* ${hrs(opt.t)} h` }]} descripcion="Costo por tiempo de saturación" />
+                series={[{ nombre: 'Horno', color: FRIO, y: filas.map((f) => f.horno) }, { nombre: 'Pruebas y reclamos', color: '#7d8487', guiones: '5 4', y: filas.map((f) => f.calidad) }, { nombre: 'Total', color: CAL, grosor: 2.5, area: true, y: filas.map((f) => f.total) }]}
+                marcas={[
+                  ...(Math.abs(dt) >= 0.25 ? [{ x: receta.tSat, y: rec.total, color: '#7d8487', r: 4, texto: 'receta', izq: receta.tSat < opt.t, abajo: receta.tSat > opt.t }] : []),
+                  { x: opt.t, y: opt.total, color: '#ff9900', texto: `t* ${hrs(opt.t)} h`, texto2: Math.abs(dt) >= 0.25 ? delta.join(' · ') : undefined, izq: false, dy: -50 },
+                ]} descripcion="Costo por tiempo de saturación" />
             )}</Relleno>
           </section>
           <section className="tarjeta ancha">
-            <h3>Probabilidad de salir de spec</h3>
-            <p className="desc">Media por rollo; banda: 80 % de los modelos del rollo crítico.</p>
+            <h3>Mapa de riesgo por rollo</h3>
+            <p className="desc">Cada celda: P90 de salir de spec con ese tiempo de saturación. El rollo con la hora más tardía es el que limita la carga.</p>
             <Relleno menos={LEY}>{(alto) => (
-              <Grafica alto={alto} x={x} xDom={[2, 40]} yDom={[1e-4, 1]} yLog series={riesgo} xTitulo="saturación (h)" bandas={fuera}
-                yFmt={(v) => (v >= 0.01 ? `${n(100 * v)} %` : `${n(100 * v, v >= 0.001 ? 1 : 2)} %`)}
-                rango={{ y0: filas.map((f) => Math.max(f.evs[critico].p10, 1e-4)), y1: filas.map((f) => Math.max(f.evs[critico].p90, 1e-4)), color: CAL, opacidad: 0.14, borde: true }}
-                reglas={[{ y: u, texto: `umbral ${pct(u)}`, lado: 'der' }, { x: receta.tSat }]} descripcion="Probabilidad de salir de especificación por rollo" />
+              <MapaRiesgo alto={alto} t={x} filas={mapa} ventana={ventana} fmtT={hrs}
+                reglas={[{ x: opt.t, texto: `t* ${hrs(opt.t)} h`, color: 'var(--acento)', grosor: 2 }, ...(Math.abs(dt) >= 0.25 ? [{ x: receta.tSat, texto: `receta ${hrs(receta.tSat)} h`, color: 'var(--texto-3)', guiones: '4 3' }] : [])]}
+                descripcion="Mapa de riesgo: probabilidad P90 de salir de especificación por rollo y tiempo de saturación" />
             )}</Relleno>
           </section>
         </div>
@@ -108,14 +131,12 @@ export function Tablero({ res, receta, costos, setCostos, aplicar, exportar, tVi
             </div>
           </section>
           <section className="tarjeta">
-            <div className="cab-tarjeta"><h3>Propiedades predichas</h3>
-              <div className="mini-tabs">{rollos.map((r, i) => <button key={i} aria-pressed={i === k} onClick={() => setSel(i)}>{i + 1}</button>)}</div></div>
-            <p className="desc">{nombre(k)} · área roja = probabilidad de salir de spec.</p>
-            <Relleno max={3 * 190}>{(alto) => (
-              <div className="densidades">{evs[k].props.map((pr) => (
-                <div key={pr.clave}><div className="prop-cab"><span>{pr.nombre}</span><span className="mono">{n(pr.media, 1)} {pr.unidad}</span></div><Densidad pr={pr} alto={Math.max(56, Math.floor(alto / 3) - 26)} /></div>
-              ))}</div>
-            )}</Relleno>
+            <h3>Propiedades mecánicas predichas</h3>
+            <p className="desc">Con la receta actual ({hrs(receta.tSat)} h). Una fila por rollo, como están en el horno; pasa el cursor para ver los valores.</p>
+            {movil ? <Ridgeline alto={3 * 190} columnas={1} filas={arriba.map((i) => ({ etiqueta: `Pos. ${i + 1}`, critico: i === critico, props: evs[i].props }))} descripcion="Distribución predicha de cedencia, resistencia y elongación por rollo" />
+              : <Relleno menos={LEY}>{(alto) => (
+                <Ridgeline alto={alto} filas={arriba.map((i) => ({ etiqueta: `Pos. ${i + 1}`, critico: i === critico, props: evs[i].props }))} descripcion="Distribución predicha de cedencia, resistencia y elongación por rollo" />
+              )}</Relleno>}
           </section>
         </div>
       )}
@@ -124,17 +145,21 @@ export function Tablero({ res, receta, costos, setCostos, aplicar, exportar, tVi
         <div className="sub sub-termico" data-sub="termico">
           <section className="tarjeta">
             <h3>Ciclo térmico</h3>
-            <p className="desc">Rollo crítico en color; los demás puntos fríos en gris.</p>
+            <p className="desc">Área: brecha caliente–frío del rollo crítico; gris: puntos fríos de los demás.</p>
             <Relleno menos={LEY}>{(alto) => (
-              <Grafica alto={alto} x={Array.from(sc.tiempos)} xDom={[0, sc.tiempos[sc.nCuadros - 1]]} yDom={[0, 760]} series={ciclo} xTitulo="tiempo (h)" yTitulo="°C" cursorX={tVista} descripcion="Temperatura del gas y de los puntos frío y caliente" />
+              <Grafica alto={alto} x={ts} xDom={[0, tFin]} yDom={[0, 760]} series={ciclo} xTitulo="tiempo (h)" yTitulo="°C" cursorX={tVista} bandas={fases}
+                rango={{ y0: frio, y1: cal, color: '#a3a3a3', opacidad: 0.12 }}
+                cotas={cal[iB] - frio[iB] >= 20 ? [{ x: ts[iB], y0: frio[iB], y1: cal[iB], texto: `brecha ${n(cal[iB] - frio[iB])} °C` }] : []}
+                extra={(i) => [['Brecha caliente–frío', `${n(cal[i] - frio[i])} °C`]]} descripcion="Temperatura del gas y de los puntos frío y caliente, con la brecha térmica" />
             )}</Relleno>
           </section>
           <section className="tarjeta">
             <h3>Dosis del punto frío</h3>
-            <p className="desc">La línea punteada es la dosis que pide el rollo crítico.</p>
+            <p className="desc">Dosis acumulada / dosis que pide cada rollo; en 1× ya recristalizó.</p>
             <Relleno menos={LEY}>{(alto) => (
-              <Grafica alto={alto} x={Array.from(sc.tiempos)} xDom={[0, sc.tiempos[sc.nCuadros - 1]]} yDom={[0, maxD]} series={dosis} xTitulo="tiempo (h)" yTitulo="h-eq" yFmt={(v) => n(v, maxD < 3 ? 1 : 0)} cursorX={tVista}
-                reglas={[{ y: evs[critico].tReq, texto: `requerida ${n(evs[critico].tReq, 2)} h-eq` }]} descripcion="Dosis acumulada en el punto frío de cada rollo" />
+              <Grafica alto={alto} x={ts} xDom={[0, tFin]} yDom={[0, maxM]} series={dosis} xTitulo="tiempo (h)" yTitulo="× requerida" yFmt={(v) => `${n(v, maxM < 3 ? 1 : 0)}×`} cursorX={tVista}
+                bandas={fases} reglas={[{ y: 1, texto: 'dosis requerida' }]} marcas={marcasDosis}
+                extra={(i) => [['Dosis del crítico', `${n(sc.frio.D[i], 2)} h-eq`]]} descripcion="Dosis acumulada del punto frío de cada rollo relativa a su dosis requerida" />
             )}</Relleno>
           </section>
           <FichasTermo rollos={rollos} sims={sims} evs={evs} critico={critico} receta={receta} hCaras={res.hCaras} gasNombre={res.gas} />
@@ -158,6 +183,12 @@ export function Tablero({ res, receta, costos, setCostos, aplicar, exportar, tVi
       <p className="pie-tablero">Propiedades: modelo de demostración (JMAK); se reemplaza por los BART entrenados. Motor térmico r–z por volúmenes finitos.</p>
     </div>
   );
+}
+
+// Número de t* que se desliza al cambiar, con la diferencia contra la receta al lado
+function HeroeT({ t, delta }) {
+  const v = useNumero(t);
+  return <div className="heroe"><b>{Math.abs(v - t) < 0.01 ? hrs(t) : n(v, 1)}</b><small>h</small><span className="heroe-delta">{delta.map((d) => <span key={d}>{d}</span>)}</span></div>;
 }
 
 // Tablas sin columna de unidad (va junto al nombre) y con valores de dos líneas: caben lado a lado sin scroll
