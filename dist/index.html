@@ -229,7 +229,6 @@ h1, h2, h3, .heroe b { font-family: "Trade Gothic Next", "Trade Gothic LT Std", 
 .tenue { color: var(--texto-3); font-size: 12.5px; }
 .cabecera { display: flex; align-items: center; gap: 16px; height: 56px; padding: 0 20px; border-bottom: 1px solid var(--linea); position: sticky; top: 0; z-index: 20; background: rgba(4,5,6,.92); backdrop-filter: blur(8px); }
 .marca { display: flex; align-items: center; gap: 12px; min-width: 0; white-space: nowrap; }
-.marca .logo { height: 22px; width: auto; padding: 0 12px 0 0; border-right: 1px solid var(--gris-400); }
 .marca b { font-size: 15px; font-weight: 600; letter-spacing: -.02em; }
 .secciones { display: flex; gap: 4px; margin-left: auto; padding: 3px; border: 1px solid var(--gris-400); border-radius: 8px; background: var(--fondo-2); }
 .secciones button { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border: 0; border-radius: 5px; background: none; color: var(--texto-3); cursor: pointer; font-size: 13.5px; }
@@ -303,8 +302,6 @@ h1, h2, h3, .heroe b { font-family: "Trade Gothic Next", "Trade Gothic LT Std", 
 .tablero { max-width: 1440px; margin: 0 auto; padding: 16px 20px 28px; transition: opacity .3s; }
 .tablero.ocupado { opacity: .7; }
 .tablero .vacio { color: var(--texto-3); padding: 60px 0; text-align: center; }
-.filtros { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding-bottom: 14px; }
-.filtros .espacio { flex: 1; }
 .num { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--texto-2); }
 .num input { width: 64px; height: 30px; border-radius: 6px; border: 1px solid var(--gris-400); background: var(--fondo-2); padding: 0 8px; font: 13px var(--mono); }
 .num em { font-style: normal; color: var(--texto-4); font-size: 12px; }
@@ -351,72 +348,90 @@ h1, h2, h3, .heroe b { font-family: "Trade Gothic Next", "Trade Gothic LT Std", 
   .reproductor .lectura-t { min-width: 0; }
 }
 
-/* ================= Menú lateral y vistas sin scroll ================= */
+/* ================= Navegación: menú lateral (proceso y vistas), pestañas y vistas sin scroll ================= */
 .app { height: 100vh; height: 100dvh; display: grid; grid-template-columns: auto minmax(0, 1fr); overflow: hidden; }
-.app > main { min-width: 0; min-height: 0; height: 100%; overflow: hidden; }
-/* Menú lateral: 264 px expandido (cabe el patio en dos columnas), 56 px colapsado */
-.lateral { width: 264px; min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--linea); background: var(--fondo); transition: width .3s var(--curva); overflow: hidden; }
+.app > main { min-width: 0; min-height: 0; height: 100%; overflow: hidden; display: flex; flex-direction: column; }
+/* Menú lateral: 232 px expandido, 56 px colapsado. .lat-sup es un contenedor solo para móvil (cabecera) */
+.lateral { width: 232px; min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--linea); background: var(--fondo); transition: width .3s var(--curva); overflow: hidden; }
 .lateral.colapsada { width: 56px; }
-.lat-cab { flex: none; display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 12px; border-bottom: 1px solid var(--linea); }
+.lat-sup { display: contents; }
+.lat-cab { order: 0; flex: none; display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 12px; border-bottom: 1px solid var(--linea); }
 .lat-alternar { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 6px; background: none; color: var(--texto-3); cursor: pointer; }
 .lat-alternar:hover { background: var(--gris-200); color: var(--texto); }
-.lat-titulo { font-size: 14.5px; font-weight: 600; letter-spacing: -.02em; white-space: nowrap; }
-.lat-nav { flex: none; padding: 6px 8px; border-bottom: 1px solid var(--linea); }
-.lat-item { width: 100%; height: 32px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border: 0; border-radius: 6px; background: none; color: var(--texto-3); cursor: pointer; font-size: 13.5px; white-space: nowrap; text-align: left; transition: background .15s, color .15s; }
+/* Logo oficial (fondo blanco): pastilla clara con margen libre ≥ la altura de la «T»; nunca se estira ni se recolorea */
+.logo-pastilla { flex: none; display: inline-flex; padding: 7px 8px; border-radius: 6px; background: #fff; }
+.logo-pastilla img { display: block; height: 22px; width: auto; aspect-ratio: 642 / 223; }
+/* Selector de proceso (nivel 1) */
+.lat-proceso { order: 1; flex: none; display: grid; gap: 2px; padding: 8px; border-bottom: 1px solid var(--linea); }
+.lat-proceso button { height: 30px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: var(--texto-3); font-size: 13px; text-align: left; white-space: nowrap; cursor: pointer; }
+.lat-proceso button:hover:not(:disabled) { background: var(--gris-100); color: var(--texto-2); }
+.lat-proceso button[aria-checked=true] { color: var(--texto); background: var(--gris-200); font-weight: 500; }
+.lat-proceso button:disabled { cursor: not-allowed; color: var(--texto-4); }
+.pronto { flex: none; font: 500 10.5px var(--sans); font-style: normal; color: var(--texto-3); border: 1px solid var(--gris-400); border-radius: 999px; padding: 0 7px; line-height: 17px; }
+/* Vistas (nivel 2), separadas por líneas */
+.lat-nav { order: 2; flex: none; display: grid; }
+.lat-item { width: 100%; height: 44px; display: flex; align-items: center; gap: 12px; padding: 0 20px; border: 0; border-bottom: 1px solid var(--linea); background: none; color: var(--texto-3); cursor: pointer; font-size: 13.5px; white-space: nowrap; text-align: left; transition: background .15s, color .15s; }
 .lat-item svg { flex: none; }
 .lat-item:hover { background: var(--gris-100); color: var(--texto-2); }
-.lat-item[aria-current=page] { background: var(--acento-suave); color: var(--acento); box-shadow: inset 0 0 0 1px rgba(255,153,0,.3); }
-.lat-sub { display: grid; padding: 4px 0 4px 19px; }
-.lat-sub button { height: 28px; padding: 0 0 0 20px; border: 0; border-left: 1px solid var(--gris-400); background: none; color: var(--texto-3); cursor: pointer; font-size: 13px; text-align: left; }
-.lat-sub button:hover { color: var(--texto-2); }
-.lat-sub button[aria-selected=true] { color: var(--texto); border-left: 2px solid var(--acento); padding-left: 19px; }
-/* Paneles en acordeón: el abierto ocupa el alto libre */
-.lat-paneles { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.acordeon { flex: none; min-height: 0; display: flex; flex-direction: column; border-bottom: 1px solid var(--linea); }
-.acordeon.abierto { flex: 1; }
-.ac-cab { flex: none; height: 36px; display: grid; grid-template-columns: 16px auto minmax(0, 1fr) 14px; align-items: center; gap: 10px; padding: 0 16px 0 20px; border: 0; background: none; color: var(--texto-2); cursor: pointer; font-size: 13.5px; text-align: left; white-space: nowrap; }
-.ac-cab:hover:not(:disabled) { background: var(--gris-100); }
-.ac-cab:disabled { cursor: default; color: var(--texto-4); }
-.ac-cab > svg:last-child { color: var(--texto-4); transition: transform .3s var(--curva); }
-.acordeon.abierto .ac-cab { color: var(--texto); }
-.acordeon.abierto .ac-cab > svg:first-child { color: var(--acento); }
-.acordeon.abierto .ac-cab > svg:last-child { transform: rotate(180deg); }
-.ac-nombre { font-weight: 500; }
-.ac-resumen { font: 11.5px var(--mono); color: var(--texto-3); overflow: hidden; text-overflow: ellipsis; text-align: right; }
-.ac-cuerpo { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: 2px 16px 14px; animation: aparece-panel .3s var(--curva); }
-@keyframes aparece-panel { from { opacity: 0; } }
-.lat-pie { flex: none; margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 40px; padding: 0 20px; border-top: 1px solid var(--linea); }
-.lat-fuente { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--texto-3); white-space: nowrap; }
-.lat-pie .logo { height: 16px; width: auto; }
-.lat-nota { display: none; }
+.lat-item[aria-current=page] { background: var(--acento-suave); color: var(--acento); box-shadow: inset 2px 0 0 var(--acento); }
+/* Conexión, abajo: estado de la fuente y acceso a «Datos y conexión» */
+.lat-pie { order: 3; flex: none; margin-top: auto; border-top: 1px solid var(--linea); }
+.lat-conexion { width: 100%; height: 52px; display: flex; align-items: center; gap: 12px; padding: 0 20px; border: 0; background: none; color: var(--texto-2); cursor: pointer; text-align: left; }
+.lat-conexion:hover { background: var(--gris-100); }
+.lat-conexion[aria-current=page] { background: var(--acento-suave); box-shadow: inset 2px 0 0 var(--acento); }
+.lat-conexion .punto { margin: 0 4px; }
+.lc-txt { display: grid; min-width: 0; line-height: 1.3; }
+.lc-txt b { font-size: 13.5px; font-weight: 500; }
+.lat-conexion[aria-current=page] .lc-txt b { color: var(--acento); }
+.lc-txt small { font-size: 11.5px; color: var(--texto-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Colapsado: solo iconos */
-.colapsada .lat-titulo, .colapsada .lat-item span, .colapsada .ac-nombre, .colapsada .ac-resumen, .colapsada .ac-cab > svg:last-child, .colapsada .lat-fuente span, .colapsada .lat-pie .logo { display: none; }
-.colapsada .lat-item { padding: 0 12px; }
-.colapsada .ac-cab { grid-template-columns: 1fr; justify-items: center; padding: 0; }
-.colapsada .lat-pie { justify-content: center; padding: 0; }
-/* Controles dentro del menú, compactos */
-.lateral .opciones { margin-top: 4px; gap: 6px; }
-.lateral .opcion { padding: 8px 10px; }
-.lateral .ctrl { margin-top: 10px; }
-.lateral .ctrl-cab { margin-bottom: 4px; font-size: 13px; }
-.lateral .ctrl:has(.marca-ctrl) { margin-bottom: 14px; }
+.colapsada .logo-pastilla, .colapsada .lat-proceso, .colapsada .lat-item span, .colapsada .lc-txt { display: none; }
+.colapsada .lat-item { padding: 0; justify-content: center; }
+.colapsada .lat-conexion { padding: 0; justify-content: center; }
+/* Pestañas (nivel 3), arriba del contenido de la vista */
+.pestanas-barra { flex: none; display: flex; align-items: center; gap: 16px; height: 48px; padding: 0 20px; border-bottom: 1px solid var(--linea); min-width: 0; }
+.pestanas { flex: none; align-self: stretch; display: flex; gap: 24px; }
+.pestanas [role=tab] { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 0 2px; border: 0; background: none; color: var(--texto-3); font-size: 14px; cursor: pointer; white-space: nowrap; transition: color .15s; }
+.pestanas [role=tab]:hover { color: var(--texto-2); }
+.pestanas [role=tab] small { font: 11.5px var(--mono); color: var(--texto-4); font-variant-numeric: tabular-nums; }
+.pestanas [role=tab][aria-selected=true] { color: var(--texto); }
+.pestanas [role=tab][aria-selected=true] small { color: var(--texto-3); }
+.pestanas [role=tab][aria-selected=true]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--acento); animation: subrayar .3s var(--curva); }
+.pestanas [role=tab]:focus-visible { outline-offset: -2px; }
+.pestanas-extra { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 14px; white-space: nowrap; }
+.vista-titulo { margin: 0; font-size: 15px; font-weight: 600; }
+@keyframes aparece-panel { from { opacity: 0; } }
+/* Horno 3D: panel de la pestaña a la izquierda y el visor 3D siempre visible */
+.horno-cuerpo { flex: 1; min-height: 0; display: grid; grid-template-columns: 288px minmax(0, 1fr); }
+.horno-panel { min-height: 0; min-width: 0; display: flex; flex-direction: column; padding: 12px 16px 14px; border-right: 1px solid var(--linea); overflow: hidden; animation: aparece-panel .3s var(--curva); }
+.horno-panel > * { flex: none; }
+.vista-horno .visor { height: 100%; min-height: 0; }
+.hp-titulo { margin: 18px 0 0; font-size: 13.5px; font-weight: 600; display: flex; align-items: center; gap: 8px; font-family: var(--sans); }
+.hp-titulo:first-child { margin-top: 2px; }
+.horno-panel .opciones { margin-top: 8px; gap: 6px; }
+.horno-panel .opcion { padding: 8px 10px; }
+.horno-panel .ctrl { margin-top: 10px; }
+.horno-panel .ctrl-cab { margin-bottom: 4px; font-size: 13px; }
+.horno-panel .ctrl:has(.marca-ctrl) { margin-bottom: 14px; }
 .en-linea .ctrl { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; }
 .en-linea .ctrl-cab { margin: 0; }
-.panel-carga { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.panel-carga .marco-pila { flex: 1; min-height: 140px; margin-top: 8px; }
+.horno-panel > .panel-carga { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.panel-carga .marco-pila { flex: 1; min-height: 140px; margin-top: 18px; }
 .panel-carga .patio { flex: none; margin-top: 12px; }
-.lateral .fichas { overflow: hidden; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.lateral .ficha { padding: 0 6px 0 4px; font-size: 11.5px; }
+.horno-panel .fichas { overflow: hidden; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.horno-panel .ficha { padding: 0 6px 0 4px; font-size: 11.5px; }
 .ajustes-rollo { display: flex; flex-direction: column; }
-/* Vista Horno: el visor ocupa todo */
-.vista-horno .visor { height: 100%; }
-/* Dashboard: sub-vistas que llenan la pantalla */
-.vista-tablero .tablero { height: 100%; max-width: none; display: flex; flex-direction: column; padding: 12px 20px 10px; }
-.tablero .filtros { flex: none; padding-bottom: 12px; gap: 14px; }
-.segmentos { display: none; gap: 2px; padding: 3px; border: 1px solid var(--gris-400); border-radius: 8px; background: var(--fondo-2); }
-.menu-colapsado .segmentos { display: inline-flex; }
-.segmentos button { height: 28px; padding: 0 10px; border: 0; border-radius: 5px; background: none; color: var(--texto-3); cursor: pointer; font-size: 13px; }
-.segmentos button[aria-selected=true] { background: var(--acento-suave); color: var(--acento); box-shadow: inset 0 0 0 1px rgba(255,153,0,.35); }
+.elegir-rollo { display: grid; gap: 6px; }
+.elegir-rollo p { margin: 0 0 4px; }
+.opcion-rollo { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--gris-400); background: var(--fondo-2); cursor: pointer; font: 12.5px var(--mono); text-align: left; white-space: nowrap; overflow: hidden; }
+.opcion-rollo:hover { border-color: var(--gris-500); background: var(--gris-200); }
+.opcion-rollo b { color: var(--texto-3); }
+.opcion-rollo span { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+/* Dashboard: sub-vistas (pestañas) que llenan la pantalla */
+.vista-tablero .tablero { flex: 1; min-height: 0; max-width: none; margin: 0; display: flex; flex-direction: column; padding: 0; }
+.tablero > .sub { margin: 12px 20px 0; }
+.tablero .pestanas-extra .nota-costos { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tablero .pestanas-extra .num input { height: 28px; }
 .sub { flex: 1; min-height: 0; display: grid; border-top: 1px solid var(--linea); border-left: 1px solid var(--linea); animation: aparece-panel .3s var(--curva); }
 .sub .tarjeta { min-height: 0; display: flex; flex-direction: column; }
 .sub .tarjeta > * { flex: none; }
@@ -444,38 +459,48 @@ h1, h2, h3, .heroe b { font-family: "Trade Gothic Next", "Trade Gothic LT Std", 
 .sub-tablas { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
 .sub-tablas .tabla th, .sub-tablas .tabla td { padding: 5px 6px; }
 .tabla td .unidad { margin-left: 6px; font: 10.5px var(--mono); font-style: normal; color: var(--texto-4); white-space: nowrap; }
-.tablero .filtros { flex-wrap: nowrap; white-space: nowrap; }
-.tablero .filtros .nota-costos { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.tablero .filtros .espacio { flex: 1 0 0; }
 .rejilla-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 14px; }
 .rejilla-2 .ctrl-cab { font-size: 12.5px; gap: 4px; }
 .rejilla-2 .valor { min-width: 0; padding: 0 5px; font-size: 12px; }
 .sub-tablas .tabla .grupo-fila td { padding-top: 8px; }
-.tablero .pie-tablero { flex: none; margin: 8px 0 0; }
-/* Secciones por construir */
-.pendiente { max-width: 520px; padding: 24px; display: grid; justify-items: center; gap: 10px; text-align: center; color: var(--texto-3); }
-.pendiente > svg { color: var(--acento); }
-.pendiente h2 { margin: 4px 0 0; font-size: 20px; font-weight: 600; color: var(--texto); }
-.pendiente p { margin: 0; font-size: 14px; line-height: 1.6; }
-/* Móvil: el menú se vuelve barra inferior y los paneles van debajo del visor (aquí la página sí desplaza) */
+.tablero .pie-tablero { flex: none; margin: 8px 20px 10px; }
+/* Móvil: cabecera arriba (logo, proceso y conexión), barra inferior con las 3 vistas, pestañas deslizables;
+   el visor va arriba del panel de la pestaña y aquí la página sí desplaza a lo alto */
 @media (max-width: 860px) {
   .app { display: flex; flex-direction: column; height: auto; min-height: 100vh; overflow: visible; padding-bottom: 64px; }
   .app > main { order: 1; height: auto; overflow: visible; }
   .lateral { display: contents; }
-  .lat-cab { order: 0; position: sticky; top: 0; z-index: 20; padding: 0 16px; background: rgba(4,5,6,.92); backdrop-filter: blur(8px); }
+  .lat-sup { order: 0; position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--linea); background: rgba(4,5,6,.94); backdrop-filter: blur(8px); }
+  .lat-cab { height: auto; padding: 0; border: 0; }
   .lat-alternar { display: none; }
-  .lat-paneles { order: 2; }
-  .lat-pie { order: 3; justify-content: flex-start; gap: 16px; }
-  .lat-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); border-top: 1px solid var(--linea); border-bottom: 0; background: rgba(4,5,6,.95); backdrop-filter: blur(8px); }
-  .lat-item { height: 48px; flex-direction: column; justify-content: center; gap: 3px; padding: 0 2px; font-size: 11px; }
+  .logo-pastilla { padding: 5px 6px; }
+  .logo-pastilla img { height: 18px; }
+  .lat-proceso { flex: 1; min-width: 0; display: flex; gap: 2px; padding: 0; border: 0; overflow: hidden; }
+  .lat-proceso button { height: 30px; padding: 0 8px; font-size: 12.5px; gap: 6px; min-width: 0; }
+  .lat-proceso button:disabled .lp-nombre { overflow: hidden; text-overflow: ellipsis; }
+  .lat-proceso button:disabled { flex: 1 1 auto; justify-content: flex-start; }
+  .pronto { font-size: 10px; padding: 0 5px; }
+  .lat-pie { flex: none; margin: 0; border: 0; }
+  .lat-conexion { width: 36px; height: 36px; padding: 0; justify-content: center; border-radius: 6px; }
+  .lat-conexion .lc-txt { display: none; }
+  .lat-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); border-top: 1px solid var(--linea); background: rgba(4,5,6,.95); backdrop-filter: blur(8px); }
+  .lat-item { height: 48px; flex-direction: column; justify-content: center; gap: 3px; padding: 0 2px; border: 0; border-radius: 6px; font-size: 11px; }
+  .lat-item[aria-current=page] { box-shadow: inset 0 0 0 1px rgba(255,153,0,.3); }
   .lat-item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-  .lat-sub { display: none; }
-  .acordeon.abierto { flex: none; }
-  .ac-cuerpo { overflow: visible; }
+  /* Pestañas: solo la fila de pestañas desplaza a lo ancho; los controles extra bajan a otra fila */
+  .pestanas-barra { position: sticky; top: 52px; z-index: 15; height: auto; flex-wrap: wrap; gap: 0 16px; padding: 0 16px; background: rgba(4,5,6,.94); backdrop-filter: blur(8px); }
+  .pestanas { flex: 1 1 100%; min-width: 0; height: 44px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .pestanas::-webkit-scrollbar { display: none; }
+  .pestanas [role=tab] { flex: none; }
+  .pestanas-extra { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-start; gap: 8px 14px; padding: 8px 0; white-space: normal; border-top: 1px solid var(--linea); }
+  .vista-titulo { line-height: 44px; }
+  .horno-cuerpo { display: flex; flex-direction: column; }
+  .vista-horno .visor { order: -1; height: 56vh; min-height: 380px; flex: none; }
+  .estado-campanas { top: auto; bottom: 72px; }   /* arriba del reproductor: no encima de las herramientas */
+  .horno-panel { border-right: 0; overflow: visible; padding: 14px 16px 18px; }
   .panel-carga .marco-pila { flex: none; height: 260px; }
-  .segmentos { display: inline-flex; }
-  .tablero .filtros { flex-wrap: wrap; white-space: normal; }
   .vista-tablero .tablero { height: auto; }
+  .tablero > .sub { margin: 12px 16px 0; }
   .sub { display: flex; flex-direction: column; }
   .relleno { flex: none !important; height: 260px; }
   .sub-tablas .tabla-envoltura { overflow-x: auto; }
@@ -483,7 +508,11 @@ h1, h2, h3, .heroe b { font-family: "Trade Gothic Next", "Trade Gothic LT Std", 
 
 /* ================= Planta en vivo (hoja de cálculo de ingeniería) ================= */
 .vista-planta { position: relative; }
-.planta { height: 100%; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; --fila: 28px; }
+.planta { flex: 1; min-height: 0; display: flex; flex-direction: column; --fila: 28px; }
+.planta > * { flex: none; }
+.planta > .pv-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; animation: aparece-panel .3s var(--curva); }
+.pv-panel > * { flex: none; }
+.pv-panel > .pv-cuerpo, .pv-panel > .pv-tend-cuerpo { flex: 1; min-height: 0; }
 .planta.d-compacta { --fila: 22px; }
 .planta .espacio { flex: 1 1 0; min-width: 0; }
 .punto.tenue { background: var(--gris-500); }
@@ -603,19 +632,24 @@ svg.mini.critico path { stroke: #ff8a66; }
 .planta .corto { display: none; }
 .pv-falla { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--gris-300); font-size: 12px; }
 .pv-falla select { flex: 1; min-width: 0; }
-/* Registro */
-.pv-registro { border-top: 1px solid var(--linea); background: var(--fondo); }
-.pv-reg-cab { width: 100%; height: 32px; display: flex; align-items: center; gap: 12px; padding: 0 16px; border: 0; background: none; color: var(--texto-2); cursor: pointer; font-size: 12.5px; text-align: left; white-space: nowrap; overflow: hidden; }
-.pv-reg-cab:hover { background: var(--gris-100); }
-.pv-reg-cab > svg { flex: none; color: var(--texto-4); transform: rotate(180deg); transition: transform .25s var(--curva); }
-.pv-registro.abierto .pv-reg-cab > svg { transform: none; }
-.pv-reg-ultimo { display: inline-flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.pv-registro ol { list-style: none; margin: 0; padding: 0 16px 6px; display: grid; }
-.pv-registro li { display: grid; grid-template-columns: 48px 40px minmax(0, 1fr); gap: 10px; align-items: center; height: 21px; font-size: 12px; white-space: nowrap; overflow: hidden; }
+/* Pestañas Alarmas, Tendencias y Eventos */
+.hoja-alarmas th, .hoja-alarmas td { text-align: left; }
+.hoja-alarmas td.pv-msg { width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--texto-2); }
+.pv-registro { list-style: none; margin: 0; padding: 4px 16px; display: grid; align-content: start; }
+.pv-registro li { display: grid; grid-template-columns: 48px 40px minmax(0, 1fr); gap: 10px; align-items: center; height: 24px; font-size: 12.5px; white-space: nowrap; overflow: hidden; border-bottom: 1px solid var(--linea); }
 .pv-registro li > span:last-child { display: inline-flex; align-items: center; gap: 7px; overflow: hidden; text-overflow: ellipsis; }
 .pv-registro li.al.alta b { color: #ff8a66; } .pv-registro li.al.media b { color: #ffd479; }
 .pv-reg-base { border: 0; background: none; padding: 0; color: var(--texto); cursor: pointer; text-align: left; font-size: 12px; }
 .pv-reg-base:hover { color: var(--acento); }
+.pv-filtros .ctrl { margin: 0; }
+.pv-tend .switch, .pv-eventos .switch { width: 220px; }
+.pv-tend-sub { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pv-tend-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) 380px; }
+.pv-tend-graf { min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 8px 16px 10px; }
+.pv-tend-graf > .relleno { flex: 1; }
+.pv-tend-lado { min-height: 0; overflow: hidden; padding: 2px 16px 10px; border-left: 1px solid var(--linea); }
+.pv-tend-lado h3 { margin: 10px 0 2px; font-size: 12.5px; font-weight: 600; font-family: var(--sans); }
+.pv-tend-lado h3 small { font-weight: 400; color: var(--texto-4); margin-left: 4px; font-size: 11px; }
 /* Escritorio angosto: se ocultan textos secundarios para que todo quepa en una fila */
 @media (max-width: 1360px) {
   .pv-kpis { gap: 16px; } .pv-filtros { gap: 8px; padding: 6px 12px; } .pv-kpis { padding: 8px 12px; }
@@ -639,6 +673,9 @@ svg.mini.critico path { stroke: #ff8a66; }
   .hoja .c-base { position: sticky; left: 0; background: var(--fondo); z-index: 1; }
   .pv-detalle { position: fixed; top: auto; left: 0; right: 0; bottom: 64px; width: auto; max-height: 76vh; overflow-y: auto; z-index: 35; border-left: 0; border-top: 1px solid var(--gris-400); border-radius: 12px 12px 0 0; box-shadow: 0 -18px 40px rgba(0,0,0,.6); }
   .pv-detalle > .relleno { flex: none; height: 200px; }
+  .pv-tend-cuerpo { display: flex; flex-direction: column; }
+  .pv-tend-lado { border-left: 0; border-top: 1px solid var(--linea); }
+  .pv-tend .switch, .pv-eventos .switch { width: auto; }
 }
 
 /* ================= Gráficas del dashboard (P0.4) ================= */
@@ -666,22 +703,12 @@ svg.mini.critico path { stroke: #ff8a66; }
   .v-sup .escala { margin-top: 10px; }
   .e3d.frio span { left: auto; right: 12px; text-align: right; }
   .marca b, .cabecera .marca { overflow: hidden; text-overflow: ellipsis; }
-  .lat-cab .marca, .lat-cab .logo { min-width: 0; }
   .lat-nav .lat-item span { font-size: 10.5px; }
-}
-
-/* P0.8: en móvil cada panel abre como hoja inferior sobre la barra */
-.hoja-cab, .hoja-fondo { display: none; }
-@media (max-width: 860px) {
-  .acordeon.abierto .ac-cuerpo { position: fixed; left: 0; right: 0; bottom: 64px; z-index: 40; max-height: 68vh; overflow-y: auto; padding: 0 16px 16px; background: var(--fondo); border-top: 1px solid var(--gris-400); border-radius: 12px 12px 0 0; box-shadow: 0 -18px 40px rgba(0,0,0,.6); }
-  .hoja-cab { display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 1; padding: 10px 0; background: var(--fondo); font-size: 15px; }
-  .hoja-fondo { display: block; position: fixed; inset: 0 0 64px 0; z-index: 39; background: rgba(0,0,0,.45); }
-  .ac-cab > svg:last-child { transform: none !important; }
 }
 
 /* Datos y conexión */
 .vista-datos { overflow: hidden; }
-.datos { height: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; }
+.datos { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; }
 .dt-tarjeta { padding: 16px 18px; border-right: 1px solid var(--linea); min-width: 0; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .dt-tarjeta:last-child { border-right: 0; }
 .dt-tarjeta h3 { margin: 0; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
@@ -707,7 +734,7 @@ svg.mini.critico path { stroke: #ff8a66; }
 
 /* ---------- Accesibilidad (P1.6) ---------- */
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.barra:focus-visible, .ficha:focus-visible, .lat-item:focus-visible, .ac-cab:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; z-index: 3; }
+.barra:focus-visible, .ficha:focus-visible, .lat-item:focus-visible, .lat-conexion:focus-visible, .lat-proceso button:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; z-index: 3; }
 .grafica .ver-tabla { position: absolute; top: -4px; right: 0; z-index: 2; background: transparent; border: 1px solid transparent; border-radius: 6px; color: var(--texto-3); font: inherit; font-size: 11.5px; padding: 1px 6px; cursor: pointer; opacity: .75; }
 .grafica .ver-tabla:hover, .grafica .ver-tabla:focus-visible { opacity: 1; color: var(--texto); border-color: var(--gris-400); }
 .tabla-fondo { position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,.6); display: grid; place-items: center; padding: 16px; }
@@ -4997,7 +5024,7 @@ void main() {
   }
 
   // src/planta.jsx
-  var { useState: useState4, useEffect: useEffect4, useMemo, useRef: useRef4, useLayoutEffect: useLayoutEffect3, useSyncExternalStore } = React;
+  var { useState: useState4, useEffect: useEffect4, useMemo, useRef: useRef4, useCallback, useSyncExternalStore } = React;
   var FRIO = "#2394c4";
   var CAL = "#e06a00";
   var GRIS = "#5f676a";
@@ -5028,10 +5055,6 @@ void main() {
   }
   var nivelFuente = (e) => !e ? "tenue" : e.error ? "critico" : e.conectado ? e.nombre === "demo" ? "ok" : "ok" : "aviso";
   var textoFuente = (e) => !e ? "Demo · datos simulados" : e.nombre === "demo" ? `Demo · ×${n(e.velocidad)} · ejemplo` : e.nombre === "repeticion" ? `Repetición CSV · ×${n(e.velocidad)}${e.terminado ? " · terminó" : ""}` : e.conectado ? `En vivo${e.latenciaMs != null ? ` · ${n(e.latenciaMs)} ms` : ""}` : "Gateway · sin conexión";
-  function EstadoFuente() {
-    const e = useFuente();
-    return /* @__PURE__ */ React.createElement("span", { className: "lat-fuente", title: e?.error || "Fuente de datos de Planta en vivo" }, /* @__PURE__ */ React.createElement("i", { className: `punto ${nivelFuente(e)}` }), /* @__PURE__ */ React.createElement("span", null, textoFuente(e)));
-  }
   var COLS = [
     { id: "base", t: "Base", ord: (f) => f.id },
     { id: "horno", t: "Horno", ord: (f) => f.horno, sec: true },
@@ -5131,15 +5154,23 @@ void main() {
     }
   }
   function useAlto() {
-    const ref = useRef4(null), [h, setH] = useState4(0);
-    useLayoutEffect3(() => {
-      const ro = new ResizeObserver(([e]) => setH(Math.floor(e.contentRect.height)));
-      ro.observe(ref.current);
-      return () => ro.disconnect();
+    const [h, setH] = useState4(0), ro = useRef4(null);
+    const ref = useCallback((el) => {
+      if (ro.current) {
+        ro.current.disconnect();
+        ro.current = null;
+      }
+      if (!el) return;
+      ro.current = new ResizeObserver(([e]) => setH(Math.floor(e.contentRect.height)));
+      ro.current.observe(el);
     }, []);
     return [ref, h];
   }
-  function PlantaEnVivo({ abrirEnSimulador, avisar: avisar2, movil }) {
+  function Paginas({ pag, total, poner }) {
+    if (total <= 1) return null;
+    return /* @__PURE__ */ React.createElement("span", { className: "pv-pag", "aria-label": "Páginas" }, /* @__PURE__ */ React.createElement("button", { className: "icono", onClick: () => poner(Math.max(0, pag - 1)), disabled: pag === 0, "aria-label": "Página anterior" }, /* @__PURE__ */ React.createElement(Icono.abajo, { t: 14 })), /* @__PURE__ */ React.createElement("span", { className: "mono" }, pag + 1, "/", total), /* @__PURE__ */ React.createElement("button", { className: "icono", onClick: () => poner(Math.min(total - 1, pag + 1)), disabled: pag === total - 1, "aria-label": "Página siguiente" }, /* @__PURE__ */ React.createElement(Icono.abajo, { t: 14 })));
+  }
+  function PlantaEnVivo({ abrirEnSimulador, avisar: avisar2, movil, pestana, ir }) {
     useEffect4(() => {
       asegurarFuente();
     }, []);
@@ -5152,7 +5183,6 @@ void main() {
     const [sel, setSel] = useState4(null);
     const [densidadPref, setDensidad] = useState4(null);
     const [pagina, setPagina] = useState4(0);
-    const [registro, setRegistro] = useState4(false);
     const [refCuerpo, altoCuerpo] = useAlto();
     const filtrar = (k, v) => {
       setFiltros((f) => ({ ...f, [k]: v }));
@@ -5190,6 +5220,7 @@ void main() {
       setSel(id);
       const k = paginas.findIndex((p) => p.some((f) => f.id === id));
       if (k >= 0) setPagina(k);
+      if (pestana !== "bases") ir({ pestana: "bases" });
     };
     const alternarRollos = (id) => setAbiertas((s) => {
       const t = new Set(s);
@@ -5225,13 +5256,15 @@ void main() {
       else navigator.clipboard?.writeText(crearTSV(hojas[0].filas)).then(() => avisar2("Tabla copiada: pégala en Excel"), () => avisar2("El navegador no permitió copiar"));
     };
     const sinDatos = !d.filas.length;
-    return /* @__PURE__ */ React.createElement("div", { className: `planta d-${densidad}`, onKeyDown: teclas }, /* @__PURE__ */ React.createElement(Indicadores, { d, fuente }), /* @__PURE__ */ React.createElement("div", { className: "pv-filtros", role: "toolbar", "aria-label": "Filtros de la tabla" }, /* @__PURE__ */ React.createElement(Selector, { etiqueta: "Nave", valor: filtros.nave, cambiar: (v) => filtrar("nave", v), opciones: [["todas", "Todas las naves"], ...naves.map((x) => [x, x])] }), /* @__PURE__ */ React.createElement(Selector, { etiqueta: "Horno", valor: filtros.horno, cambiar: (v) => filtrar("horno", v), opciones: [["todos", "Todos los hornos"], ...Object.keys(HORNOS).map((k) => [k, HORNO_CORTO[k]])] }), /* @__PURE__ */ React.createElement(Selector, { etiqueta: "Fase", valor: filtros.fase, cambiar: (v) => filtrar("fase", v), opciones: [["todas", "Todas las fases"], ...Object.entries(FASES2).map(([k, v]) => [k, v.nombre])] }), /* @__PURE__ */ React.createElement("label", { className: "pv-chk" }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: filtros.alarma, onChange: (e) => filtrar("alarma", e.target.checked) }), "Con alarma"), /* @__PURE__ */ React.createElement("label", { className: "pv-chk" }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: filtros.riesgo, onChange: (e) => filtrar("riesgo", e.target.checked) }), "En riesgo"), /* @__PURE__ */ React.createElement("input", { className: "pv-buscar", type: "search", placeholder: "Buscar base o rollo", value: filtros.buscar, onChange: (e) => filtrar("buscar", e.target.value), "aria-label": "Buscar base o rollo" }), /* @__PURE__ */ React.createElement("span", { className: "espacio" }), paginas.length > 1 && /* @__PURE__ */ React.createElement("span", { className: "pv-pag", "aria-label": "Páginas" }, /* @__PURE__ */ React.createElement("button", { className: "icono", onClick: () => setPagina(Math.max(0, pag - 1)), disabled: pag === 0, "aria-label": "Página anterior" }, /* @__PURE__ */ React.createElement(Icono.abajo, { t: 14 })), /* @__PURE__ */ React.createElement("span", { className: "mono" }, pag + 1, "/", paginas.length), /* @__PURE__ */ React.createElement("button", { className: "icono", onClick: () => setPagina(Math.min(paginas.length - 1, pag + 1)), disabled: pag === paginas.length - 1, "aria-label": "Página siguiente" }, /* @__PURE__ */ React.createElement(Icono.abajo, { t: 14 }))), !movil && /* @__PURE__ */ React.createElement("button", { className: "icono", "aria-pressed": densidad === "compacta", onClick: () => setDensidad(densidad === "compacta" ? "normal" : "compacta"), title: `Filas ${densidad === "compacta" ? "normales" : "compactas"}`, "aria-label": "Densidad de filas" }, /* @__PURE__ */ React.createElement(Icono.filas, null)), /* @__PURE__ */ React.createElement("button", { className: "icono", onClick: () => exportar("tsv"), title: "Copiar la tabla (se pega en Excel)", "aria-label": "Copiar la tabla" }, /* @__PURE__ */ React.createElement(Icono.copiar, null)), /* @__PURE__ */ React.createElement("button", { className: "boton chico", "data-exportar": "xlsx", onClick: () => exportar("xlsx"), disabled: sinDatos, title: "Bases y rollos visibles, con unidades" }, /* @__PURE__ */ React.createElement(Icono.bajar, { t: 14 }), "Excel"), /* @__PURE__ */ React.createElement("button", { className: "boton chico", "data-exportar": "csv", onClick: () => exportar("csv"), disabled: sinDatos, title: "CSV UTF-8, una fila por rollo" }, "CSV")), /* @__PURE__ */ React.createElement("div", { className: "pv-cuerpo", ref: refCuerpo }, sinDatos ? /* @__PURE__ */ React.createElement("div", { className: "pv-vacio" }, fuente?.error ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("b", null, "Sin datos de la fuente"), /* @__PURE__ */ React.createElement("span", null, fuente.error)) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("b", null, "Conectando…"), /* @__PURE__ */ React.createElement("span", null, "Esperando la foto inicial de las bases"))) : /* @__PURE__ */ React.createElement("div", { className: "pv-tabla", tabIndex: 0, "aria-label": "Tabla de bases (flechas para moverse, Enter despliega los rollos)" }, /* @__PURE__ */ React.createElement("table", { className: "hoja" }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, cols.map((c) => /* @__PURE__ */ React.createElement("th", { key: c.id, className: `c-${c.id}`, "aria-sort": orden.col === c.id ? orden.dir > 0 ? "ascending" : "descending" : void 0 }, c.ord ? /* @__PURE__ */ React.createElement("button", { onClick: () => setOrden((o) => ({ col: c.id, dir: o.col === c.id ? -o.dir : 1 })), title: `Ordenar por ${c.t}` }, /* @__PURE__ */ React.createElement(Corto, { l: c.t, c: c.tc }), orden.col === c.id && /* @__PURE__ */ React.createElement("i", null, orden.dir > 0 ? "▲" : "▼")) : /* @__PURE__ */ React.createElement("span", null, c.t), c.u && /* @__PURE__ */ React.createElement("small", null, c.u))))), /* @__PURE__ */ React.createElement("tbody", null, enPagina.map((f) => [
+    const alarma = foto.registro.find((r) => r.tipo === "alarma" && /activa$/.test(r.texto));
+    const nAlarmas = foto.alarmasActivas.length;
+    return /* @__PURE__ */ React.createElement("div", { className: `planta d-${densidad}` }, /* @__PURE__ */ React.createElement(Pestanas, { vista: "en-vivo", pestana, ir, resumenes: { alarmas: nAlarmas ? n(nAlarmas) : "" } }), /* @__PURE__ */ React.createElement(Indicadores, { d, fuente }), /* @__PURE__ */ React.createElement("p", { className: "sr-only", role: "status", "aria-live": "polite", "aria-atomic": "true" }, alarma ? `Alarma ${alarma.severidad === "alta" ? "alta" : "de aviso"} en ${alarma.base}: ${alarma.mensaje}` : "Sin alarmas activas recientes"), pestana === "alarmas" && /* @__PURE__ */ React.createElement(PestanaAlarmas, { foto, d, irA, movil }), pestana === "tendencias" && /* @__PURE__ */ React.createElement(PestanaTendencias, { d, sel, setSel, irA }), pestana === "eventos" && /* @__PURE__ */ React.createElement(PestanaEventos, { foto, irA, movil }), pestana === "bases" && /* @__PURE__ */ React.createElement("div", { className: "pv-panel pv-bases", ...panelDe("bases"), onKeyDown: teclas }, /* @__PURE__ */ React.createElement("div", { className: "pv-filtros", role: "toolbar", "aria-label": "Filtros de la tabla" }, /* @__PURE__ */ React.createElement(Selector, { etiqueta: "Nave", valor: filtros.nave, cambiar: (v) => filtrar("nave", v), opciones: [["todas", "Todas las naves"], ...naves.map((x) => [x, x])] }), /* @__PURE__ */ React.createElement(Selector, { etiqueta: "Horno", valor: filtros.horno, cambiar: (v) => filtrar("horno", v), opciones: [["todos", "Todos los hornos"], ...Object.keys(HORNOS).map((k) => [k, HORNO_CORTO[k]])] }), /* @__PURE__ */ React.createElement(Selector, { etiqueta: "Fase", valor: filtros.fase, cambiar: (v) => filtrar("fase", v), opciones: [["todas", "Todas las fases"], ...Object.entries(FASES2).map(([k, v]) => [k, v.nombre])] }), /* @__PURE__ */ React.createElement("label", { className: "pv-chk" }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: filtros.alarma, onChange: (e) => filtrar("alarma", e.target.checked) }), "Con alarma"), /* @__PURE__ */ React.createElement("label", { className: "pv-chk" }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: filtros.riesgo, onChange: (e) => filtrar("riesgo", e.target.checked) }), "En riesgo"), /* @__PURE__ */ React.createElement("input", { className: "pv-buscar", type: "search", placeholder: "Buscar base o rollo", value: filtros.buscar, onChange: (e) => filtrar("buscar", e.target.value), "aria-label": "Buscar base o rollo" }), /* @__PURE__ */ React.createElement("span", { className: "espacio" }), /* @__PURE__ */ React.createElement(Paginas, { pag, total: paginas.length, poner: setPagina }), !movil && /* @__PURE__ */ React.createElement("button", { className: "icono", "aria-pressed": densidad === "compacta", onClick: () => setDensidad(densidad === "compacta" ? "normal" : "compacta"), title: `Filas ${densidad === "compacta" ? "normales" : "compactas"}`, "aria-label": "Densidad de filas" }, /* @__PURE__ */ React.createElement(Icono.filas, null)), /* @__PURE__ */ React.createElement("button", { className: "icono", onClick: () => exportar("tsv"), title: "Copiar la tabla (se pega en Excel)", "aria-label": "Copiar la tabla" }, /* @__PURE__ */ React.createElement(Icono.copiar, null)), /* @__PURE__ */ React.createElement("button", { className: "boton chico", "data-exportar": "xlsx", onClick: () => exportar("xlsx"), disabled: sinDatos, title: "Bases y rollos visibles, con unidades" }, /* @__PURE__ */ React.createElement(Icono.bajar, { t: 14 }), "Excel"), /* @__PURE__ */ React.createElement("button", { className: "boton chico", "data-exportar": "csv", onClick: () => exportar("csv"), disabled: sinDatos, title: "CSV UTF-8, una fila por rollo" }, "CSV")), /* @__PURE__ */ React.createElement("div", { className: "pv-cuerpo", ref: refCuerpo }, sinDatos ? /* @__PURE__ */ React.createElement("div", { className: "pv-vacio" }, fuente?.error ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("b", null, "Sin datos de la fuente"), /* @__PURE__ */ React.createElement("span", null, fuente.error)) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("b", null, "Conectando…"), /* @__PURE__ */ React.createElement("span", null, "Esperando la foto inicial de las bases"))) : /* @__PURE__ */ React.createElement("div", { className: "pv-tabla", tabIndex: 0, "aria-label": "Tabla de bases (flechas para moverse, Enter despliega los rollos)" }, /* @__PURE__ */ React.createElement("table", { className: "hoja" }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, cols.map((c) => /* @__PURE__ */ React.createElement("th", { key: c.id, className: `c-${c.id}`, "aria-sort": orden.col === c.id ? orden.dir > 0 ? "ascending" : "descending" : void 0 }, c.ord ? /* @__PURE__ */ React.createElement("button", { onClick: () => setOrden((o) => ({ col: c.id, dir: o.col === c.id ? -o.dir : 1 })), title: `Ordenar por ${c.t}` }, /* @__PURE__ */ React.createElement(Corto, { l: c.t, c: c.tc }), orden.col === c.id && /* @__PURE__ */ React.createElement("i", null, orden.dir > 0 ? "▲" : "▼")) : /* @__PURE__ */ React.createElement("span", null, c.t), c.u && /* @__PURE__ */ React.createElement("small", null, c.u))))), /* @__PURE__ */ React.createElement("tbody", null, enPagina.map((f) => [
       /* @__PURE__ */ React.createElement("tr", { key: f.id, "data-base": f.id, className: `pv-fila ${sel === f.id ? "sel" : ""}`, onClick: () => setSel(sel === f.id ? null : f.id), "aria-selected": sel === f.id }, cols.map((c) => /* @__PURE__ */ React.createElement("td", { key: c.id, className: `c-${c.id} ${f.marcas[c.id] ? `m-${f.marcas[c.id]}` : ""}`, "data-col": c.id }, c.id === "base" ? /* @__PURE__ */ React.createElement("span", { className: "pv-base" }, /* @__PURE__ */ React.createElement("button", { className: `pv-expandir ${abiertas.has(f.id) ? "abierta" : ""}`, onClick: (e) => {
         e.stopPropagation();
         alternarRollos(f.id);
       }, "aria-expanded": abiertas.has(f.id), "aria-label": `Rollos de ${f.id}`, disabled: !f.rollos.length }, /* @__PURE__ */ React.createElement(Icono.abajo, { t: 12 })), celda(c.id, f, d.tRef)) : celda(c.id, f, d.tRef)))),
       ...abiertas.has(f.id) ? f.rollos.map((r) => /* @__PURE__ */ React.createElement(FilaRollo, { key: `${f.id}-${r.posicion}`, r, f, cols, tRef: d.tRef, sel: sel === f.id })) : []
-    ]), !enPagina.length && /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("td", { colSpan: cols.length, className: "tenue pv-ninguna" }, "Ninguna base coincide con los filtros"))))), elegida && /* @__PURE__ */ React.createElement(Detalle, { f: elegida, tRef: d.tRef, cerrar: () => setSel(null), abrir: () => abrirEnSimulador(elegida.b), demo: fuente?.nombre === "demo", avisar: avisar2 })), /* @__PURE__ */ React.createElement(Registro, { foto, abierto: registro, alternar: () => setRegistro((r) => !r), irA }));
+    ]), !enPagina.length && /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("td", { colSpan: cols.length, className: "tenue pv-ninguna" }, "Ninguna base coincide con los filtros"))))), elegida && /* @__PURE__ */ React.createElement(Detalle, { f: elegida, tRef: d.tRef, cerrar: () => setSel(null), abrir: () => abrirEnSimulador(elegida.b), demo: fuente?.nombre === "demo", avisar: avisar2 }))));
   }
   function FilaRollo({ r, f, cols, tRef, sel }) {
     const k = Math.max(1, cols.findIndex((c) => ["tfrio", "dosis"].includes(c.id)));
@@ -5252,15 +5285,8 @@ void main() {
       conectar("gateway", { url });
     } }, /* @__PURE__ */ React.createElement("input", { value: url, onChange: (e) => setUrl(e.target.value), placeholder: "wss://gateway.planta/ws", "aria-label": "URL del gateway", spellCheck: false }), /* @__PURE__ */ React.createElement("button", { className: "boton chico", type: "submit" }, "Conectar"))), /* @__PURE__ */ React.createElement("div", { className: "pv-fuente-estado" }, /* @__PURE__ */ React.createElement("i", { className: `punto ${nivelFuente(fuente)}` }), fuente?.error ? /* @__PURE__ */ React.createElement("span", { className: "pv-fuente-error" }, fuente.error, restante !== null && ` · reintento ${n(fuente.intentos || 1)} en ${n(restante)} s`) : /* @__PURE__ */ React.createElement("span", null, textoFuente(fuente), tipo === "demo" && " (datos simulados)"))));
   }
-  function Detalle({ f, tRef, cerrar, abrir, demo, avisar: avisar2 }) {
+  function seriesBase(f, graf) {
     const b = f.b, plan = f.plan, ini = plan ? Date.parse(plan.inicio_ciclo) : null;
-    const [falla, setFalla] = useState4(FALLAS_DEMO[0][0]);
-    const [graf, setGraf] = useState4("T");
-    useEffect4(() => {
-      const k = (e) => e.key === "Escape" && cerrar();
-      addEventListener("keydown", k);
-      return () => removeEventListener("keydown", k);
-    }, []);
     const est = [];
     for (const p of b.serieEst || []) {
       const t = Date.parse(p[0]);
@@ -5300,67 +5326,227 @@ void main() {
       yDom = [0, Math.max(1.2, ...series.flatMap((s) => s.y)) * 1.05];
     }
     const rango = xDom[1] - xDom[0], xFmt = (v) => n(v, rango < 0.5 ? 2 : rango < 3 ? 1 : 0);
-    const vars = Object.keys(VARIABLES).filter((k) => b.valores[k]);
+    return { hay, xs, series, xDom, yDom, bandas, xFmt };
+  }
+  function GraficaBase({ f, graf, min = 90, max = 260, xTitulo }) {
+    const g = seriesBase(f, graf);
+    if (!g.hay) return /* @__PURE__ */ React.createElement("p", { className: "pv-espera tenue" }, EN_PROCESO.includes(f.fase) ? "Esperando estimaciones del gemelo…" : "Sin proceso en curso: las tendencias empiezan con el calentamiento.");
+    return /* @__PURE__ */ React.createElement(Relleno, { menos: 38, min, max }, (alto) => /* @__PURE__ */ React.createElement(
+      Grafica,
+      {
+        alto,
+        x: g.xs,
+        series: g.series,
+        xDom: g.xDom,
+        yDom: g.yDom,
+        xFmt: g.xFmt,
+        xTitulo,
+        yTitulo: graf === "T" ? "°C" : "×",
+        yFmt: graf === "T" ? void 0 : (v) => n(v, 1),
+        bandas: g.bandas,
+        reglas: graf === "D" ? [{ y: 1, texto: "requerida", lado: "der" }] : [],
+        descripcion: `${graf === "T" ? "Temperaturas" : "Dosis sobre requerida"} de la base ${f.id}`
+      }
+    ));
+  }
+  function ListaRollos({ f }) {
+    return /* @__PURE__ */ React.createElement("ul", { className: "pv-det-rollos" }, f.rollos.map((r) => /* @__PURE__ */ React.createElement("li", { key: r.posicion, "data-rollo": r.rollo }, /* @__PURE__ */ React.createElement("span", { className: "nom" }, /* @__PURE__ */ React.createElement("b", { className: "mono" }, r.posicion), /* @__PURE__ */ React.createElement("span", { className: "mono" }, r.rollo), r.familia, " ", n(r.espesor, 2), /* @__PURE__ */ React.createElement("em", null, SECTORES[r.destino]?.nombre || r.destino)), /* @__PURE__ */ React.createElement("span", { className: f.post ? "" : "previo" }, /* @__PURE__ */ React.createElement(Riesgo, { est: r.est, umbral: r.umbral })), f.post && r.dec ? /* @__PURE__ */ React.createElement(Accion, { a: { texto: r.dec.texto, nivel: r.dec.nivel } }) : /* @__PURE__ */ React.createElement(Dosis, { m: r.margen }))));
+  }
+  function ListaSenales({ f, tRef }) {
+    const b = f.b, vars = Object.keys(VARIABLES).filter((k) => b.valores[k]);
     const calidad = (k) => {
       const v = b.valores[k];
       if (f.caidos.includes(k) && v.q === "good") return ["tenue", "dato viejo o congelado"];
       return { good: ["ok", "buena"], uncertain: ["aviso", "dudosa"], bad: ["critico", "mala"] }[v.q] || ["aviso", v.q];
     };
-    return /* @__PURE__ */ React.createElement("aside", { className: "pv-detalle", "aria-label": `Detalle de la base ${f.id}` }, /* @__PURE__ */ React.createElement("div", { className: "pv-det-cab" }, /* @__PURE__ */ React.createElement("h2", null, /* @__PURE__ */ React.createElement("span", { className: "mono" }, f.id), /* @__PURE__ */ React.createElement(Fase, { f: f.fase })), /* @__PURE__ */ React.createElement("button", { className: "boton primario chico", onClick: abrir, disabled: !b.carga?.length || !b.receta, title: "Carga y receta de esta base en la vista Horno 3D" }, /* @__PURE__ */ React.createElement(Icono.horno, { t: 14 }), "Abrir en el simulador"), /* @__PURE__ */ React.createElement("button", { className: "icono", onClick: cerrar, "aria-label": "Cerrar detalle", title: "Cerrar (Esc)" }, /* @__PURE__ */ React.createElement(Icono.cerrar, { t: 14 }))), /* @__PURE__ */ React.createElement("p", { className: "pv-det-sub tenue" }, f.nave, " · ", nombreHorno(f.horno), b.receta && /* @__PURE__ */ React.createElement(React.Fragment, null, " · receta ", n(b.receta.Tsat), " °C · ", n(b.receta.tSat), " h"), f.finSat && /* @__PURE__ */ React.createElement(React.Fragment, null, " · fin de saturación ", hora(f.finSat, tRef))), f.alarmas.length > 0 && /* @__PURE__ */ React.createElement("ul", { className: "pv-det-alarmas" }, f.alarmas.slice(0, 3).map((a) => /* @__PURE__ */ React.createElement("li", { key: a.codigo }, /* @__PURE__ */ React.createElement("i", { className: `punto ${a.severidad === "alta" ? "critico" : "aviso"}` }), /* @__PURE__ */ React.createElement("b", null, a.codigo), /* @__PURE__ */ React.createElement("span", null, a.mensaje)))), /* @__PURE__ */ React.createElement("div", { className: "pv-det-graf" }, /* @__PURE__ */ React.createElement("h3", null, "Tendencias ", /* @__PURE__ */ React.createElement("small", null, "t ciclo (h)")), /* @__PURE__ */ React.createElement(Switch, { chico: true, opciones: [["T", "Temperatura"], ["D", "Dosis / req."]], valor: graf, onChange: setGraf })), hay ? /* @__PURE__ */ React.createElement(Relleno, { menos: 38, min: 90, max: 260 }, (alto) => /* @__PURE__ */ React.createElement(
-      Grafica,
-      {
-        alto,
-        x: xs,
-        series,
-        xDom,
-        yDom,
-        xFmt,
-        yTitulo: graf === "T" ? "°C" : "×",
-        yFmt: graf === "T" ? void 0 : (v) => n(v, 1),
-        bandas,
-        reglas: graf === "D" ? [{ y: 1, texto: "requerida", lado: "der" }] : [],
-        descripcion: `${graf === "T" ? "Temperaturas" : "Dosis sobre requerida"} de la base ${f.id}`
-      }
-    )) : /* @__PURE__ */ React.createElement("p", { className: "pv-espera tenue" }, EN_PROCESO.includes(f.fase) ? "Esperando estimaciones del gemelo…" : "Sin proceso en curso: las tendencias empiezan con el calentamiento."), /* @__PURE__ */ React.createElement("h3", null, "Rollos ", /* @__PURE__ */ React.createElement("small", null, "P(fuera) media y P10–P90, escala log · ", f.post ? "decisión" : "dosis / requerida")), /* @__PURE__ */ React.createElement("ul", { className: "pv-det-rollos" }, f.rollos.map((r) => /* @__PURE__ */ React.createElement("li", { key: r.posicion, "data-rollo": r.rollo }, /* @__PURE__ */ React.createElement("span", { className: "nom" }, /* @__PURE__ */ React.createElement("b", { className: "mono" }, r.posicion), /* @__PURE__ */ React.createElement("span", { className: "mono" }, r.rollo), r.familia, " ", n(r.espesor, 2), /* @__PURE__ */ React.createElement("em", null, SECTORES[r.destino]?.nombre || r.destino)), /* @__PURE__ */ React.createElement("span", { className: f.post ? "" : "previo" }, /* @__PURE__ */ React.createElement(Riesgo, { est: r.est, umbral: r.umbral })), f.post && r.dec ? /* @__PURE__ */ React.createElement(Accion, { a: { texto: r.dec.texto, nivel: r.dec.nivel } }) : /* @__PURE__ */ React.createElement(Dosis, { m: r.margen })))), /* @__PURE__ */ React.createElement("h3", null, "Señales ", /* @__PURE__ */ React.createElement("small", null, "valor · última llegada · calidad")), /* @__PURE__ */ React.createElement("ul", { className: "pv-det-senales", style: { "--n": Math.ceil(vars.length / 2) } }, vars.map((k) => {
+    return /* @__PURE__ */ React.createElement("ul", { className: "pv-det-senales", style: { "--n": Math.ceil(vars.length / 2) } }, vars.map((k) => {
       const v = b.valores[k], [nv, txt] = calidad(k);
       return /* @__PURE__ */ React.createElement("li", { key: k, title: `${VARIABLES[k][0]}: calidad ${txt}` }, /* @__PURE__ */ React.createElement("span", null, VARIABLES[k][0]), /* @__PURE__ */ React.createElement("b", { className: "mono" }, num(v.v, k === "vent_rpm" ? 0 : 1), /* @__PURE__ */ React.createElement("em", null, VARIABLES[k][1])), /* @__PURE__ */ React.createElement("span", { className: "mono tenue" }, hora(Date.parse(v.t), tRef)), /* @__PURE__ */ React.createElement("i", { className: `punto ${nv}`, "aria-label": `calidad ${txt}` }));
-    })), demo && /* @__PURE__ */ React.createElement("form", { className: "pv-falla", onSubmit: (e) => {
+    }));
+  }
+  var subtitulo = (f, tRef) => /* @__PURE__ */ React.createElement(React.Fragment, null, f.nave, " · ", nombreHorno(f.horno), f.b.receta && /* @__PURE__ */ React.createElement(React.Fragment, null, " · receta ", n(f.b.receta.Tsat), " °C · ", n(f.b.receta.tSat), " h"), f.finSat && /* @__PURE__ */ React.createElement(React.Fragment, null, " · fin de saturación ", hora(f.finSat, tRef)));
+  function Detalle({ f, tRef, cerrar, abrir, demo, avisar: avisar2 }) {
+    const b = f.b;
+    const [falla, setFalla] = useState4(FALLAS_DEMO[0][0]);
+    const [graf, setGraf] = useState4("T");
+    useEffect4(() => {
+      const k = (e) => e.key === "Escape" && cerrar();
+      addEventListener("keydown", k);
+      return () => removeEventListener("keydown", k);
+    }, []);
+    return /* @__PURE__ */ React.createElement("aside", { className: "pv-detalle", "aria-label": `Detalle de la base ${f.id}` }, /* @__PURE__ */ React.createElement("div", { className: "pv-det-cab" }, /* @__PURE__ */ React.createElement("h2", null, /* @__PURE__ */ React.createElement("span", { className: "mono" }, f.id), /* @__PURE__ */ React.createElement(Fase, { f: f.fase })), /* @__PURE__ */ React.createElement("button", { className: "boton primario chico", onClick: abrir, disabled: !b.carga?.length || !b.receta, title: "Carga y receta de esta base en la vista Horno 3D" }, /* @__PURE__ */ React.createElement(Icono.horno, { t: 14 }), "Abrir en el simulador"), /* @__PURE__ */ React.createElement("button", { className: "icono", onClick: cerrar, "aria-label": "Cerrar detalle", title: "Cerrar (Esc)" }, /* @__PURE__ */ React.createElement(Icono.cerrar, { t: 14 }))), /* @__PURE__ */ React.createElement("p", { className: "pv-det-sub tenue" }, subtitulo(f, tRef)), f.alarmas.length > 0 && /* @__PURE__ */ React.createElement("ul", { className: "pv-det-alarmas" }, f.alarmas.slice(0, 3).map((a) => /* @__PURE__ */ React.createElement("li", { key: a.codigo }, /* @__PURE__ */ React.createElement("i", { className: `punto ${a.severidad === "alta" ? "critico" : "aviso"}` }), /* @__PURE__ */ React.createElement("b", null, a.codigo), /* @__PURE__ */ React.createElement("span", null, a.mensaje)))), /* @__PURE__ */ React.createElement("div", { className: "pv-det-graf" }, /* @__PURE__ */ React.createElement("h3", null, "Tendencias ", /* @__PURE__ */ React.createElement("small", null, "t ciclo (h)")), /* @__PURE__ */ React.createElement(Switch, { chico: true, opciones: [["T", "Temperatura"], ["D", "Dosis / req."]], valor: graf, onChange: setGraf })), /* @__PURE__ */ React.createElement(GraficaBase, { f, graf }), /* @__PURE__ */ React.createElement("h3", null, "Rollos ", /* @__PURE__ */ React.createElement("small", null, "P(fuera) media y P10–P90, escala log · ", f.post ? "decisión" : "dosis / requerida")), /* @__PURE__ */ React.createElement(ListaRollos, { f }), /* @__PURE__ */ React.createElement("h3", null, "Señales ", /* @__PURE__ */ React.createElement("small", null, "valor · última llegada · calidad")), /* @__PURE__ */ React.createElement(ListaSenales, { f, tRef }), demo && /* @__PURE__ */ React.createElement("form", { className: "pv-falla", onSubmit: (e) => {
       e.preventDefault();
       inyectarFalla(f.id, falla);
       avisar2(`Falla simulada en ${f.id}: ${FALLAS_DEMO.find((x) => x[0] === falla)[1].toLowerCase()}`);
     } }, /* @__PURE__ */ React.createElement("span", { className: "tenue" }, "Demo"), /* @__PURE__ */ React.createElement("select", { value: falla, onChange: (e) => setFalla(e.target.value), "aria-label": "Falla a simular" }, FALLAS_DEMO.map(([v, t]) => /* @__PURE__ */ React.createElement("option", { key: v, value: v }, t))), /* @__PURE__ */ React.createElement("button", { className: "boton chico", type: "submit", disabled: !EN_PROCESO.includes(f.fase), title: EN_PROCESO.includes(f.fase) ? "Inyecta la falla en la simulación" : "Solo con el proceso en curso" }, "Simular falla")));
   }
-  function Registro({ foto, abierto, alternar, irA }) {
-    const ultimos = foto.registro.slice(0, 6);
-    const alarma = foto.registro.find((r) => r.tipo === "alarma" && /activa$/.test(r.texto));
+  var SEV_TXT = { alta: "Alta", media: "Media", baja: "Baja" };
+  function PestanaAlarmas({ foto, d, irA, movil }) {
+    const [ref, alto] = useAlto(), [pag, setPag] = useState4(0);
+    const lista = [...foto.alarmasActivas].sort((a, b) => (SEV2[b.severidad] || 0) - (SEV2[a.severidad] || 0) || (Date.parse(b.t) || 0) - (Date.parse(a.t) || 0));
+    const cap = movil ? Infinity : Math.max(1, Math.floor((alto - 34) / FILA.normal));
+    const total = Math.max(1, Math.ceil(lista.length / cap)), p = Math.min(pag, total - 1);
+    const fila = (id) => d.filas.find((f) => f.id === id);
+    const altas = lista.filter((a) => a.severidad === "alta").length;
+    return /* @__PURE__ */ React.createElement("div", { className: "pv-panel pv-alarmas", ...panelDe("alarmas") }, /* @__PURE__ */ React.createElement("div", { className: "pv-filtros" }, /* @__PURE__ */ React.createElement("span", { className: "tenue" }, lista.length ? `${n(lista.length)} ${lista.length === 1 ? "alarma activa" : "alarmas activas"}${altas ? ` · ${n(altas)} ${altas === 1 ? "alta" : "altas"}` : ""} · toca una base para ver su detalle` : "Sin alarmas activas"), /* @__PURE__ */ React.createElement("span", { className: "espacio" }), /* @__PURE__ */ React.createElement(Paginas, { pag: p, total, poner: setPag })), /* @__PURE__ */ React.createElement("div", { className: "pv-cuerpo", ref }, lista.length ? /* @__PURE__ */ React.createElement("div", { className: "pv-tabla" }, /* @__PURE__ */ React.createElement("table", { className: "hoja hoja-alarmas" }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("th", null, "Severidad"), /* @__PURE__ */ React.createElement("th", null, "Base"), /* @__PURE__ */ React.createElement("th", null, "Fase"), /* @__PURE__ */ React.createElement("th", null, "Código"), /* @__PURE__ */ React.createElement("th", null, "Mensaje"), /* @__PURE__ */ React.createElement("th", null, "Desde"))), /* @__PURE__ */ React.createElement("tbody", null, lista.slice(p * cap, (p + 1) * cap).map((a) => /* @__PURE__ */ React.createElement("tr", { key: `${a.base}-${a.codigo}`, className: "pv-fila", "data-base": a.base, onClick: () => irA(a.base) }, /* @__PURE__ */ React.createElement("td", null, /* @__PURE__ */ React.createElement("span", { className: "accion" }, /* @__PURE__ */ React.createElement("i", { className: `punto ${a.severidad === "alta" ? "critico" : "aviso"}` }), SEV_TXT[a.severidad] || a.severidad)), /* @__PURE__ */ React.createElement("td", null, /* @__PURE__ */ React.createElement("button", { className: "mono pv-reg-base", onClick: (e) => {
+      e.stopPropagation();
+      irA(a.base);
+    } }, a.base)), /* @__PURE__ */ React.createElement("td", null, /* @__PURE__ */ React.createElement(Fase, { f: fila(a.base)?.fase })), /* @__PURE__ */ React.createElement("td", { className: "mono" }, a.codigo), /* @__PURE__ */ React.createElement("td", { className: "pv-msg" }, a.mensaje), /* @__PURE__ */ React.createElement("td", { className: "mono" }, hora(Date.parse(a.t), d.tRef))))))) : /* @__PURE__ */ React.createElement("div", { className: "pv-vacio" }, /* @__PURE__ */ React.createElement("b", null, "Sin alarmas activas"), /* @__PURE__ */ React.createElement("span", null, "Aparecen aquí en cuanto la fuente las reporta."))));
+  }
+  function PestanaTendencias({ d, sel, setSel, irA }) {
+    const [graf, setGraf] = useState4("T");
+    const activa = d.filas.find((f2) => EN_PROCESO.includes(f2.fase)) || d.filas[0];
+    const f = sel && d.filas.find((x) => x.id === sel) || activa;
+    return /* @__PURE__ */ React.createElement("div", { className: "pv-panel pv-tend", ...panelDe("tendencias") }, /* @__PURE__ */ React.createElement("div", { className: "pv-filtros" }, f && /* @__PURE__ */ React.createElement(Selector, { etiqueta: "Base", valor: f.id, cambiar: setSel, opciones: d.filas.map((x) => [x.id, `${x.id} · ${FASES2[x.fase]?.nombre || "sin fase"}`]) }), /* @__PURE__ */ React.createElement(Switch, { chico: true, opciones: [["T", "Temperatura"], ["D", "Dosis / req."]], valor: graf, onChange: setGraf }), f && /* @__PURE__ */ React.createElement("span", { className: "tenue pv-tend-sub" }, subtitulo(f, d.tRef)), /* @__PURE__ */ React.createElement("span", { className: "espacio" }), f && /* @__PURE__ */ React.createElement("button", { className: "boton chico", onClick: () => irA(f.id) }, "Ver en Bases")), f ? /* @__PURE__ */ React.createElement("div", { className: "pv-tend-cuerpo" }, /* @__PURE__ */ React.createElement("div", { className: "pv-tend-graf" }, /* @__PURE__ */ React.createElement(GraficaBase, { f, graf, min: 160, max: 2e3, xTitulo: "t ciclo (h)" })), /* @__PURE__ */ React.createElement("div", { className: "pv-tend-lado" }, /* @__PURE__ */ React.createElement("h3", null, "Rollos ", /* @__PURE__ */ React.createElement("small", null, "P(fuera) · ", f.post ? "decisión" : "dosis / requerida")), /* @__PURE__ */ React.createElement(ListaRollos, { f }), /* @__PURE__ */ React.createElement("h3", null, "Señales ", /* @__PURE__ */ React.createElement("small", null, "valor · última llegada · calidad")), /* @__PURE__ */ React.createElement(ListaSenales, { f, tRef: d.tRef }))) : /* @__PURE__ */ React.createElement("div", { className: "pv-vacio" }, /* @__PURE__ */ React.createElement("b", null, "Conectando…"), /* @__PURE__ */ React.createElement("span", null, "Esperando la foto inicial de las bases")));
+  }
+  function PestanaEventos({ foto, irA, movil }) {
+    const [ref, alto] = useAlto(), [pag, setPag] = useState4(0), [tipo, setTipo] = useState4("todos");
+    const lista = foto.registro.filter((r) => tipo === "todos" || r.tipo === tipo);
+    const cap = movil ? 60 : Math.max(1, Math.floor((alto - 4) / 24));
+    const total = Math.max(1, Math.ceil(lista.length / cap)), p = Math.min(pag, total - 1);
     const linea = (r, i) => {
       const [cod, est] = r.tipo === "alarma" ? r.texto.split(" ") : [r.texto];
       return /* @__PURE__ */ React.createElement("li", { key: i, className: r.tipo === "alarma" ? `al ${est === "activa" ? r.severidad : "normal"}` : "ev" }, /* @__PURE__ */ React.createElement("span", { className: "mono tenue" }, hora(Date.parse(r.t))), /* @__PURE__ */ React.createElement("button", { className: "mono pv-reg-base", onClick: () => irA(r.base) }, r.base), r.tipo === "alarma" ? /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("i", { className: `punto ${est === "activa" ? r.severidad === "alta" ? "critico" : "aviso" : "ok"}` }), /* @__PURE__ */ React.createElement("b", null, cod), " ", est === "activa" ? r.mensaje : "normalizada") : /* @__PURE__ */ React.createElement("span", { className: "tenue" }, EVENTOS[r.texto] || r.texto));
     };
-    return /* @__PURE__ */ React.createElement("section", { className: `pv-registro ${abierto ? "abierto" : ""}`, "aria-label": "Registro de eventos y alarmas" }, /* @__PURE__ */ React.createElement("p", { className: "sr-only", role: "status", "aria-live": "polite", "aria-atomic": "true" }, alarma ? `Alarma ${alarma.severidad === "alta" ? "alta" : "de aviso"} en ${alarma.base}: ${alarma.mensaje}` : "Sin alarmas activas recientes"), /* @__PURE__ */ React.createElement("button", { className: "pv-reg-cab", onClick: alternar, "aria-expanded": abierto }, /* @__PURE__ */ React.createElement("span", { className: "etiqueta" }, "Registro"), !abierto && (alarma ? /* @__PURE__ */ React.createElement("span", { className: "pv-reg-ultimo" }, /* @__PURE__ */ React.createElement("i", { className: `punto ${alarma.severidad === "alta" ? "critico" : "aviso"}` }), /* @__PURE__ */ React.createElement("b", { className: "mono" }, alarma.base), alarma.texto.split(" ")[0], " · ", alarma.mensaje) : /* @__PURE__ */ React.createElement("span", { className: "tenue" }, "Sin alarmas activas recientes")), /* @__PURE__ */ React.createElement("span", { className: "espacio" }), /* @__PURE__ */ React.createElement("span", { className: "tenue" }, abierto ? "últimos 6" : `${n(foto.registro.length)} eventos`), /* @__PURE__ */ React.createElement(Icono.abajo, { t: 14 })), abierto && /* @__PURE__ */ React.createElement("ol", { "aria-live": "polite" }, ultimos.map(linea), !ultimos.length && /* @__PURE__ */ React.createElement("li", { className: "tenue" }, "Sin eventos todavía")));
+    return /* @__PURE__ */ React.createElement("div", { className: "pv-panel pv-eventos", ...panelDe("eventos") }, /* @__PURE__ */ React.createElement("div", { className: "pv-filtros" }, /* @__PURE__ */ React.createElement(Switch, { chico: true, opciones: [["todos", "Todos"], ["alarma", "Alarmas"], ["evento", "Ciclo"]], valor: tipo, onChange: (v) => {
+      setTipo(v);
+      setPag(0);
+    } }), /* @__PURE__ */ React.createElement("span", { className: "tenue" }, n(lista.length), " ", lista.length === 1 ? "registro" : "registros", " · lo más reciente arriba"), /* @__PURE__ */ React.createElement("span", { className: "espacio" }), /* @__PURE__ */ React.createElement(Paginas, { pag: p, total, poner: setPag })), /* @__PURE__ */ React.createElement("div", { className: "pv-cuerpo", ref }, /* @__PURE__ */ React.createElement("ol", { className: "pv-registro", "aria-live": "polite" }, lista.slice(p * cap, (p + 1) * cap).map(linea), !lista.length && /* @__PURE__ */ React.createElement("li", { className: "tenue" }, "Sin eventos todavía"))));
   }
 
-  // src/lateral.jsx
-  var SECCIONES = [
-    { id: "horno", nombre: "Horno 3D", Ic: Icono.horno },
-    { id: "dashboard", nombre: "Dashboard", Ic: Icono.tablero },
-    { id: "planta", nombre: "Planta en vivo", Ic: Icono.planta },
-    { id: "datos", nombre: "Datos y conexión", Ic: Icono.datos }
+  // src/navegacion.js
+  var PROCESOS = [
+    { id: "recocido", nombre: "Recocido" },
+    { id: "laminado", nombre: "Laminado en frío", proximamente: true }
   ];
-  var SUBVISTAS = [
-    { id: "optimizacion", nombre: "Optimización" },
-    { id: "rollos", nombre: "Rollos" },
-    { id: "termico", nombre: "Térmico" },
-    { id: "tablas", nombre: "Tablas" }
+  var VISTAS = [
+    { id: "horno", nombre: "Horno 3D", pestanas: [{ id: "carga", nombre: "Carga" }, { id: "receta", nombre: "Receta" }, { id: "rollo", nombre: "Rollo" }] },
+    { id: "dashboard", nombre: "Dashboard", pestanas: [{ id: "optimizacion", nombre: "Optimización" }, { id: "rollos", nombre: "Rollos" }, { id: "termico", nombre: "Térmico" }, { id: "tablas", nombre: "Tablas" }] },
+    { id: "en-vivo", nombre: "En vivo", pestanas: [{ id: "bases", nombre: "Bases" }, { id: "alarmas", nombre: "Alarmas" }, { id: "tendencias", nombre: "Tendencias" }, { id: "eventos", nombre: "Eventos" }] }
   ];
-  function Lateral({ colapsada, alternar, seccion, setSeccion, sub: sub2, setSub, paneles, abierto, abrir }) {
-    return /* @__PURE__ */ React.createElement("aside", { className: `lateral ${colapsada ? "colapsada" : ""}`, "aria-label": "Menú" }, /* @__PURE__ */ React.createElement("div", { className: "lat-cab" }, /* @__PURE__ */ React.createElement("button", { className: "lat-alternar", onClick: alternar, "aria-label": colapsada ? "Expandir menú" : "Colapsar menú", title: `${colapsada ? "Expandir" : "Colapsar"} menú ( [ )` }, /* @__PURE__ */ React.createElement(Icono.barra, null)), /* @__PURE__ */ React.createElement("b", { className: "lat-titulo" }, "Recocido en campana")), /* @__PURE__ */ React.createElement("nav", { className: "lat-nav", "aria-label": "Secciones" }, SECCIONES.map(({ id, nombre, Ic }, i) => /* @__PURE__ */ React.createElement("div", { key: id }, /* @__PURE__ */ React.createElement("button", { className: "lat-item", "data-seccion": id, "aria-current": seccion === id ? "page" : void 0, onClick: () => setSeccion(id), title: `${nombre} (${i + 1})` }, /* @__PURE__ */ React.createElement(Ic, null), /* @__PURE__ */ React.createElement("span", null, nombre)), id === "dashboard" && seccion === "dashboard" && !colapsada && /* @__PURE__ */ React.createElement("div", { className: "lat-sub", role: "tablist", "aria-label": "Sub-vistas del dashboard" }, SUBVISTAS.map((s) => /* @__PURE__ */ React.createElement("button", { key: s.id, role: "tab", "data-sub": s.id, "aria-selected": sub2 === s.id, onClick: () => setSub(s.id) }, s.nombre)))))), paneles && /* @__PURE__ */ React.createElement("div", { className: "lat-paneles" }, paneles.map(({ id, nombre, Ic, resumen, contenido, deshabilitado }) => {
-      const si = abierto === id && !colapsada;
-      return /* @__PURE__ */ React.createElement("section", { key: id, className: `acordeon ${si ? "abierto" : ""}`, "data-panel": id }, /* @__PURE__ */ React.createElement("button", { className: "ac-cab", "aria-expanded": si, disabled: deshabilitado, onClick: () => abrir(si ? null : id), title: nombre }, /* @__PURE__ */ React.createElement(Ic, null), /* @__PURE__ */ React.createElement("span", { className: "ac-nombre" }, nombre), /* @__PURE__ */ React.createElement("span", { className: "ac-resumen" }, resumen), /* @__PURE__ */ React.createElement(Icono.abajo, { t: 14 })), si && /* @__PURE__ */ React.createElement("div", { className: "ac-cuerpo" }, /* @__PURE__ */ React.createElement("div", { className: "hoja-cab" }, /* @__PURE__ */ React.createElement("b", null, nombre), /* @__PURE__ */ React.createElement("button", { className: "icono", "aria-label": "Cerrar panel", onClick: () => abrir(null) }, /* @__PURE__ */ React.createElement(Icono.cerrar, null))), contenido), si && /* @__PURE__ */ React.createElement("div", { className: "hoja-fondo", onClick: () => abrir(null) }));
-    })), /* @__PURE__ */ React.createElement("div", { className: "lat-pie" }, /* @__PURE__ */ React.createElement(EstadoFuente, null), /* @__PURE__ */ React.createElement("img", { src: "ternium-logo.svg", alt: "Ternium", className: "logo", onError: (e) => {
-      e.currentTarget.style.display = "none";
-    } }), /* @__PURE__ */ React.createElement("span", { className: "lat-nota" }, "Prototipo académico · reto Ternium")));
+  var CONEXION = { id: "conexion", nombre: "Conexión", pestanas: [] };
+  var TODAS = [...VISTAS, CONEXION];
+  var POR_DEFECTO = { proceso: "recocido", vista: "horno", pestana: "carga" };
+  var vistaDe = (id) => TODAS.find((v) => v.id === id) || null;
+  var pestanasDe = (vista) => (vistaDe(vista) || VISTAS[0]).pestanas;
+  function normalizar2({ proceso, vista, pestana } = {}) {
+    const p = PROCESOS.find((x) => x.id === proceso && !x.proximamente) ? proceso : POR_DEFECTO.proceso;
+    const v = vistaDe(vista) ? vista : POR_DEFECTO.vista;
+    const ps = pestanasDe(v);
+    const t = ps.length ? ps.some((x) => x.id === pestana) ? pestana : ps[0].id : null;
+    return { proceso: p, vista: v, pestana: t };
   }
+  function leerHash(hash = "") {
+    const [proceso, vista, pestana] = String(hash).replace(/^#\/?/, "").split("/").map((s) => {
+      try {
+        return decodeURIComponent(s).trim().toLowerCase();
+      } catch {
+        return "";
+      }
+    });
+    return normalizar2({ proceso, vista, pestana });
+  }
+  var hashDe = (nav) => {
+    const { proceso, vista, pestana } = normalizar2(nav);
+    return `#/${proceso}/${vista}${pestana ? `/${pestana}` : ""}`;
+  };
+  function useNavegacion() {
+    const { useState: useState8, useEffect: useEffect6, useRef: useRef7 } = React;
+    const [nav, setNav] = useState8(() => leerHash(location.hash));
+    const navR = useRef7(nav), ultimas = useRef7({});
+    navR.current = nav;
+    ultimas.current[nav.vista] = nav.pestana;
+    useEffect6(() => {
+      const leer2 = () => {
+        const n2 = leerHash(location.hash), h = hashDe(n2);
+        if (location.hash !== h) history.replaceState(history.state, "", h);
+        setNav((a) => a.proceso === n2.proceso && a.vista === n2.vista && a.pestana === n2.pestana ? a : n2);
+      };
+      leer2();
+      addEventListener("hashchange", leer2);
+      addEventListener("popstate", leer2);
+      return () => {
+        removeEventListener("hashchange", leer2);
+        removeEventListener("popstate", leer2);
+      };
+    }, []);
+    const ir = (cambio, { reemplazar = false } = {}) => {
+      const a = navR.current, vista = cambio.vista || a.vista;
+      const pestana = cambio.pestana || (vista === a.vista ? a.pestana : ultimas.current[vista]);
+      const n2 = normalizar2({ proceso: cambio.proceso || a.proceso, vista, pestana }), h = hashDe(n2);
+      if (h === location.hash) return;
+      if (reemplazar) history.replaceState(history.state, "", h);
+      else history.pushState(history.state, "", h);
+      navR.current = n2;
+      setNav(n2);
+    };
+    return { nav, ir };
+  }
+
+  // assets/ternium-logo.png
+  var ternium_logo_default = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAoIAAADfCAMAAABVoUInAAAAllBMVEUjHyD///8kICH//v/8/PzJx8gkHiAgHh/Hx8cgHB0nIySUkJFZV1j6+vodGRoqJicnISMhGx0hISEZFRb09PQwLC0cHBwiIiKQjI1eWluWkpM9OTo3MzTEwsMdFxnNzc3u6utCPj8UEBHb2dpzc3NQUFCFgYKno6Ti4OFIREWwsLB+fH1taWrn5eabmZq8urtlY2SrqaqyyqUDAAAgAElEQVR4nO1diWKqOhCFgNJESVTApWrVqt1b2///uTczYVPQ2ooXfc25vZsKhnCYLZMZyzYwqBVW3QMw+OswFDSoGYaCBjXDUNCgZhgKGtQMQ0GDmmEoaFAzchR04dcVoTDYqxr9X4Zr+/n/blHQd/3dj1803Bzr3K2/DC4Y/vZdSinoxvfTvRbEw85fmntN4/+rKDAybwv6KCCdq4HvO76zc0XuFY3/7wJvXJkUBPr505ubxhVhNn3KLgUv4Gkzq3tMBocxncJv3ymjIJqC06jfZ9cCy5JctMK8DAxbqlf3sAwOwxJMqk2pFEQlfNPvDawrgYRr4bLlZE8QPEOtXq/ucRl8A6G41SiXgjZScHBFUpBzwW6d/Pjtj76RgpcOyRjfR0HXaTCL1f2QHItmEwbrtfIUdJzW1Qz/D4N53k1ebhgKGvxjGAoa1AxDQYOaYShoUDMMBQ1qhqGgQc0wFDSoGYaCBjXDUNCgZhgKGtQMQ0GDmmEoaFAzDAUNaoahoEHNMBQ0qBmGggY1w1DQoGYYChrUDENBg5phKGhQMwwFDWqGoaBBzTAUNKgZhoIGNcNQ0KBmGAoa1AxDQYOaYShoUDMMBQ1qhqGgQc0wFDSoGeejIBf4w5qq0+12ms0Kx1wKQ8FrxdkoyJVkigvevUMCNrtVDroMhoLXirNRUEjFJZORgDMwi1c55lIYCl4rzqeIGdJOBFIJTlr5zDAUvFacUxFbCqj3MA6AjPCfM8NQ8FpxPkXM4dD7yaPjf4w9HqgqB10GQ8FrxfkUsZCCAwMd35m/Ks+rcMylMBS8VpyNgoxHgQAZiBx0lm9GERvsQeUUZIIL+LF6g17vIW1KGM6e8UV4E99lwqrcPTEUvFZUTkHOFAcvWA6C3mvc6xgbEobO4wJ0c6AYx5h19aahoeC1onIKCkaCTgwGr6Gb9Ad2kQ/z4YSpgFlSqTOECQ0FrxXV24LMAhkoWP81pFaKmoM+9QVeroTHBYasqw8TGgpeK6qnIOlZJUkGUj9M109aU/vObAQCUoqIVy4HDQWvFZVTUFk8UDx4Jd6Ftp8oY90C3rU3CxEFQfUZOIaC14rq3REF7m4wCpF4PvxKnWL8P7zgOB8Rj4SRggYxqlfEgqug/eSgCtZ6OJF/rq954YQPvPq8BUPBa0VlFOSYlyCY7PXU/Xpu7wVJxeUq4AJ7wnM8CP7FTuaKoeC1ojopqCQoYKZ6vX479P39HLRRKIbLZ0sKySOGwUIL/n3qhRgKXisqoyCTQkglgkFvPfdtey8HtUkIJ398RilocRCHGKg59UIMBa8VFSpiwQQPov46PCAB7dQ9cZx5ayKVF3GJWa2Ggn8W1SliAWKQKxktQ61r93JQ+yeO6ztPK08GKuIVMNBQ8GpRGQVFoECnyvFSE/AABzNp6NuzURQEgltGEf9dVGcLMiChnDTixZDD9CP+aXPxZY1JDadfiKHgtaIyCkoVRHLccNK8hO9BZMVQtawgccZQ8FpxMgWFhel/Fut0OyADnTwFjgJIxPeHKBgoiYvLDFMK4Ut/HqMxFLxWVCAFKagi77odNXN+TkESmMvXPjgzFrkleufdj1WzoeC14mQKMlzisLjodPjXbxgIYhAzWmdrJS2uIoruYMbhTy/EUPBacboiZrRTHXyRD8c/zgYsYSHw5XHhKe/eQ/4xKX/sIRsKXitOl4JciUBE99GjczgmfYh/6B8786HikaeEJYUyUvDv4HRbEMUWl8BAF+MsPxaDbvKH79pPq8EgYIpz9vMwoaHgteJkCnIVyCgYfzjh9/HAcg5ifJAMQvi5GUUBLtj9PKvaUPBacboURHdYtdATOWZRpMhAJKFOKCS8PEtdCemHMBS8VvyagugHg9/Amp07y1r9xhXeA/826g96vSZWhGseX5fwWApyZUkFLP8xMPjJz7D79ERgwSis38NhiJY6Pent3+PXFKQt6cDDblOx1a+iMfsoaM8fev1B566psDbmsRdyNAUtAebrL/IiGIbhf+6pnx1gi4MxTs8UV/wKxf7vpSBFT5hoNsXKd5zfRWNKGQinmn32uWIBfMfRIepjKagsgbUcfkwlymz8xXHnBhWn0FF9zJarezi/wO9tQYrfYWkEkIF+ZQy07ZB+plgAJLCioxXLsRQEWWFJ6+crgIyin+LypAxDZQSPFscVgj8lBeGRAwaCqAIZSNuUKgKdyg9t53EsIyDhsTiWgoFg6jfCguEy0AUKmQBkM1IQxgbS8ApNwRMUMQMGgqIcuY5/OEf1xyTUW++c8DYKVOVSUDEeMOvnJOT8N+r7/FCcWGhZlPL2pygoOVq/cj1HT+TQbqWfwo+/3Pedp9foaDF4LAXFPWZp/5yCESg5zOP56XHnBpcRevkYzmdRUEXa27/GCVIQ7GBkoO8ekaR6PNx4w7EuTLj5PPZCjqWgjDazxi/wHJHNdXG2Fm9vYHRT+JnONu3LG9/3+DEF0QkRQopmt2khA6ui3j68LCzcFcDI6j4ghI4OTbPfRZDo7l5gKyCvnVyN6zh/g4Ig+xSTUnQ6XbYOw7NT0HGGE25NJIaBDvmjhoJ/hoKMXhOs22XPwMAK3ZByOCEWAAmEAutTHEhfMBT8MxSUihIEwT+MUAufn4IOkPBp5FkK6xLut7YNBf8MBQW5hSIKoqewWle4HD75JX5jze6x5sLeKTYU/DsUxCUzZQUT3LJe5arIXvjoIvvOx4Ibd6SIP0hB8ES4sILxzHEodvKLu/kjUAEa+OU778Ox3N9IzFDwz1AQl4MiZKDONP3FzfwxKKcaCwU/vRopuIs/RMGA8uUYb3a7SgIDf3EXS5Glq7pZ4qqbhKbjpZdU1k4/Ja3HC76bWX10slYUOtvwyePJLtsO9TdvYx1JZl1gFgBQML4G+N3+X6+OaF+AWZ1Ok/GXSoMxbspEX9dmRcY57uZh8eam1IiXYMLNM1PwJAidupKt2h69RnwfBVjaMJ0ABpaFFT1ko9lEuPi9e1zELXWBQtDyRtkjFX5WURrlX+N4RUytGoTVbYrg5WAJy58hy3FI/sJNKMuXz4lkQfRBVbiSBUCkoRMOIyQD5cflEvyPloICBKHMUYzheg+7zQ67Yawk+CP1110cB71gIgPP8zCf8X+/RswwUwTzRb78ar0QNzX2MDfBcZattWIqiEAWRY3sQ5RB44e+E756zMPMU00LjaPzBS1dsyH9P6lX3koO8t0bTwXFtCymcIX48tIUcDcB5qzib/4veo9XjqMpSLOPS2QVa+GkzJbjuETCzetYMHqqWcAw9pNVSnc1r5CkbwE89JwrlWbSHE1BCSYF2pMx8JmC68pJwZn0pCpsHcGZUGfonXcqwDZG0cCQifIi08m+w9EUpNbqAqykl1B3c6iUhloKzl8+MU2aphMcjghsNr5+ssOUfy51tQOLEdsqYiOxLEhz/PYl3HKQ+RWU+8D5MB2KO8PM/oJNxbUauDgKCngKcfVc4NYqcXmGwvf4kRQUMogenV9WTdgPao/jLG/b5Acw2olj4dalJvwEwzD2iRPZ61NmP4Wq0USLcfwmTp1nnEg3TKGGG5hJQXcKIpiXbrGz+OVR8I5mqdvVztkl5nV/hx9JQcajNx0PrE4I6nIem9dJhFmwLN6ewVin04WZ7TQHwWOyCKM9EzexHefDCS5YxzjaI8ZmoNRmQgP/C/9rZeO58TzBi/SjvPiLY6AFc9TtdDpNTiL68sb3Pb6lIIXhQE7AgwZXuPp1PFDX+nCzwF/Kk/nmLTqw6tGNpjo+qOmX5+7TatBXgS7XzzGHVvxiKzuxK6OgjRS8QnV2vfiWglzio8WspupY1tspnoimoJ9fWfbD+e1IYRucvfGsZkdOnvRi4FZeDqpj156OAtDeipMNBPp0aCh4dfiegrhTlVu82eXylKIJbkq9tDNieDN87lOV1gMx305TBOvQdbQn4m6fEM7xsuDgFdJqCYzTUPD68C0FKd5k0VZ90MKn2IB6S4gfL369v6zGHvfIxkIrcN8AwcpRtFFUs25LEWMOgxO2Jp7EKAr6g4aC14cj3BFOTqoCGeiesl8Yjwx1a2zn/WMtgDeeYJ5ih3eIdzsY9R/qoknb304NThzwS1ZC4eYSkKfGFrw+HENB3EDLZXt+KgOJhE7YeBjTIiy1PwQXQtEyx74BgjvCufA2ZPrl4Mcry6SPl6OBZEIZKXiN+JaCFL8AQUSb5U6LxcDR75u3BUfWcVoZw5AcBz6q/e5I545z7nmTmb0jB10/Xj6mOPl0AV6NZRkKXh++twUx3MGj5zC03UPtDb8D0OX9sR0Fgmow4OKutjA5FcrYv/baVMDQQHjr9213xN36h4sFQDhThoLXhwMUtIGCXHS6TW55zwc6DO9ybTvyh6af6zj+bPh80vKR93mY/74d3g76w/xLlVKQujWC8PZEIJQnvF6/3x8Men3dSxkfKIqfpqsTWN2A52xcCrTfNZtY3BDrAMKhJLe7HTgYvhGfdQWPInyq0+02ledhqMoTwvM80BqeVJgvV3TbmqoLR3ms1x/AWXILll04n4dWvD5v4XoEU3n7R3Kyp7MXqKoZwzVSiVvHtSgSojcY0IVjKREG4qHbaXZVt9nl1INQwKXAeGHUdC5dx5Fm+cAN+IaCrNlpKvb8w/3CbtyGDmw1zKScb1aR4lgC5Pc5n8wbHjZEwTtePtzmP1OtFIwkGMSKeyIaPXxsZtOb2Wz68vGwhtcpexaIFURBegsxecUKVLYQ2LnrdFUT/HsxbsMJbm5mmzUco7qgGIRHxwHLZLMJH4yCpvTU+uFrOp02Zo2X4edC6YrKhZEpOCtDlvb7Il9whCozBkom5909jvghZJSOD+s95XJy0UpHmqlAIVW5xAds/Na6mU7hwj9Wz5jELBm+Dw9X1BHKGr/dTrGuQ+Ol9bbm2G0ajvxe7HxHQUt1BR//YL9w/EE37sfpO0+Pn1HgKTD7lPpNW6UYHvNeDolBckzC9/xL1VIQxQbno8cliPQwCZC6PrpXz4ryuEFgZAuGutba620rxkTRVwWL4UxnacPTOeL4iMPMrFrD4bDVgg+vqKMpCNrR4zt+LMXyYYJEKawBd7trOvgW/mhbWT3GThNE3+L2Nj3vDnQsFr45wRjFXJZpM8JT4lk/HhbUbNqaDJ/0KhXJF+cdS59JlCoMxKekd3PjfXoBrRdEPJniAzfgMAUlEj1a/swT9v008b4xXEScUonI+Tghn01IFc0OjMOlkI99NimICkat3p04KuBjhXbqL4+GxuPYg5ukZL7GJMoUMU1vyQjEAmPRrU6ydzHE6rSBB3fgmqlpnHvvuDPMvgpEe+oma+Lpxbw/qHvu7Y6LqxamlqPe8Vu5QmQgby2GGdXJeQvXjXGOaJNuXxhhdDYb/8p39C0MnXXEPOm13rVFFa/R43tfE7QUqLzQw1xfgu/q/RcuHPeyEFr6nkRBUPdWtPR/vlnTJfU78ZjQ2c3a+WC/6OaQQARqfcgi9e3djfXVUlDItycnDpH7aXgKpxpeDR8F8APNpvS09GuWURC0orVekqAA9uJ5nLWFq05SBo/pZpUpZhtEr2EqbbKL8Z3N4r6gRSgQpT/ltHKZMt0OTH07/fpp4YI4LiexRjZAykVLr7ztJzto3Dbz+PMspliyxwfZ6Ly/eZijKCaN9AKSu4CHv69E4ZEpuQHfuSPeZObaP+knQs+t//4xwhrc6P5yygBMXODvh1QO9Iy9z/0mqZu2lz0PBXuDD9vOKLH9VS7YoRFq4yg7AIU+b6SfayvQi1QJL3XXQAoqcD/AVPvwExpNPTCuHpM18fy0Y87azbi3Oy7hDZO+GU7LylJ5mkBB1k4bYhUoSIvqXKZZ6fA8KCvntnwmGZquPeqr9TutBMQznDwb4AKu4LbIaBZf1+7Sgb/qiRPdETSXlz6d7WiAgFh+rPtkJMD5qXI+eHnixDq5XbC6g+hhrzXou+kuqHT8VVIwWoJ56+K0Fip60picWWTlvQVUUJw30mdmLTz1HkvRZKbacPuaODMtJ7EhbjzspLb9ufhL0Lz+GuyOy/N0FACGBFIwu9WdDjwD7ZTyN8XLJqEwSyerzbc2NKzTtCS/PRjM7SS9PY2ChbRob69ADi7Jtt2RUiFOVvim4uS7AzfgMAWZWmr2HS0F/c1qgV67TrFDsxhTTztdbQn+PuUTzgJiUL4c+u6dQVZKwaVr56nnprEnvaUFFM9yEuQ3D6FHyTIKtpU3BWYl+tsldwQc0i7MDOjSRIrcCP4aJgptW/mAzLHdQr1FJlrpSFq5sFe3A++1/fS8hQvSltE0naz2tp00iIcJX7se3KTPtuumE+3r5+JZfNC2i3wGSZzYCT9zRfbp7ygI1Lvpq6030zEkNmdO7Gg36PHt+3v+O+h0LBTK8MgdFyCvhILg5nqq30+pr42ep1mjMZ2FscWufRR3E+S8kWYT4305CvJX/cl0D4wPgocL8FwtMdJv4CoPG8dupZ8aXzk7yJ9T1fV8+xPWStxzUMRW7vvhwtppalNRCuq/MkXcjgOcMXp26nitX934/uKjsWuUzdZOHomKTvASePAs4gOx9wbsoyAue20mj2XSL8lhTueF9v36y9Yzk2dbVyAKMqHQnjqynlIlFOQRUnCltS/oQvj2xptSHldMqvXtktiihxN+WjK3l2WHghMYuBuLQTehIAMKwlWNnDgTyJ3JBpVxct6nt6vR52trEyas1YpwxSjcnI3wTBTsxxQEdfq5JMffXz7CiFofSzefNe/b79pvmX08vI1Gb8Pp3CWDJUa4kLjAcaB/zKEFOntZwkBt+eqABIVBaKDv07dnEVi/qmV/HLRRy0TwiYGCowyDSiio7iPhRe+JtR068xW8j2sXwpIBjz6cWAqCYs1HPnYpuG5p6RbfVwrmjNAjhs+xdkJB+0k7x41PDIJ70vMG96tZaGc7CBsWBiBzXZbOKAXjL12SVffx7DHlef2Bak9zIsDV2x+X7Uh6QkrVV2r1nrs7zitTAThHB27AAUWMSrbgh2SK102jkI8jilFS3ffv7/lpEMHw2L7HlVAQs3bFMBUJ7nwNFh9jkjrh4PrTa+iHOh3cdUYsV91hm4Krd4zHhE64eVhHnudF67fhGL6bPtd20ngjTmj4oDyMh6Gww/t662amhz/h1r+g4CC53ZQr7E7HIpAY3vWAhtFDtlrmk0B/nGDlXZBA8HxIBa5bFs+ceri+0T1wAw64I65dmp2llUISNFoOF7jsgYuceEfOuH9Gm7Qcy4kcQ8CqKBgFIgrjewF/jzAAzTBFVlC6hYUhlDgPzZlaexUxSr2Q8ms9hWuoGMvA5auEKslUow4eBQE1OcF4FshCJd5iKqHb+0ZLsWdXxIPQzun/x55uPoWE4d49yP7cPIfOF0wSTQcDPiFHs5pDjq+kEN3fKuKy+oGJCUhPa+OViv5x3L5BWwjPuYlQU1BYfLI8LnGxGkUME7hKLt22vyTuhZeMSktQMDeYvGuxDFohXKRH7lKQCkU0Fh51W8YEAOrFyOUWVVDiOP7nvYjgkRZK6J2ZkYy+nDQj6GOnUem5bMFlmh7q2y9Rn1PCAyYsWDIK1DKdLt92lov7iCUzqXA9bZ1dt7MAn+53FAz1+QsUTNZ+51+fUcCVTjzFHAqyk8+c5oRFiESwCP+dIuYs4ks/jGMQ4aKpcOOu6sLThotPmCzSQtOU4jL+615FjFr4RQXpTn3JqJWOSBRxMruO8yU87GgQQ+HWGP6cxt38BiXlnN8duYnvNmLcV3DRHdwsiok+8OSs8vO8CiLe7XYx/NbELfVSRlmwxx3B1XbvDtyAA4q4VA/rh3H2uNC9YDjdRHTRdNLf+TxiS38Tst0b/TspCGRZuMmCQLjpN+86uHW3qdf5kR9ykVDAcV72KmKQgssJaFWqF6/Tuij7K3FHkoAbSI3AE9zrNrvYC7dDGVHc2qTnmQu2lXF0LkU8zRjwiM15433dFO8UIsrNM5qnFtITWSiVwN1kKUV9Zwhz1D3gI+yloOvq+GkWjNX0c5z59HVRZ+EIpCHtJvVt92BwpprQNOOvevs+mmmj4lTCI9FItKQbpqsXBQo684VgRc9whyq28xhJlQvlUp9Xqd6SuwG2FTA3p9jO5RFntHDaqjiP04QUtvvi5fbQJ/HbxPN3nCGj2diL/VLQTf/KS5zw8W1ca+0chmlTcnKLduo3wcGKKMhe4pwB3wmjQt4d1nD4yKbqOXm9SMGhoETSHexS0B9hpaZ85ihluD0nt8RxxgyXPbMBnJ2CTxNZdDM/3GQR2R+i+56fTozfzt30un9NQTvhMf1FccDlxzqg1gs1VnBi1Fg9wL0kuAx5SCFXYwta4t1PAiaz4gIj2gXtbOU+zcsrUHA+AUOwGKLdpeBcwRSLLL5KqdpgG8YRWPB51tu39PwU3HiyuLi/yiJjbZGXgnpOxex0CrrxIhwG/6nxAqhfGZC5R2tE+095XlCcTkg+8ZOowXkpaFmTOBIO3sawmGyGFIyyR+E2eb1AwRds39MpKPJdCk652lp/o07DQq9RkxuIAe1/S8FbTxSXHNpuGrSLyjKyvtxkIfI0RYyJ94j5y5vy4M4I8e2+33MDpQLWIeo/2/43sZlKKChEsnThOv5n8VZgtNbLPPSX5PUCBT/ByShZK92l4NBS2xv7secUTPyNn0hB8DDzqw1np2D4VlL32GonHLFt7m19QNuxHxVQkBIzsSnr0+NIcKrjifEEyWuXglQWaxCtvut7UpEt+OomC3CUU7d7OMyFt0zztdM1ul0K+rh7RhRvxS4FPymZNJO2lPQGV3wT33HHbf9TCoIJ3PZK6iq20/kKwRvJT4um4LACRUx/zmevzxZtO8Iyt5yUoLY395/yvGBxkbVev/fyzd76imzBD1y60MVIStojo2XivaRO2zx5fZeCSxSC4nuPeMGsrRI7jPJIuXWTXtQaXvl3itjFPLOSZKt2mr21xN0EO2ISJjRdwjhJES9X474ua0/bqWhTe8zy+twRbe/yfq/Xmx0Wg9XEBdlLnGEFZlhJNXGBa1IfuQmMsUvBL88Dq+7uWwqirrFymynJ+gZr8CaOTftOm1rxZgM8syJ27bXgxW1TbR0VczHR2xN81x1ht/bpFPymJXb9EDyaU55duCeruxpbkE91jgDYgkvBWXMXna6wWtmyvZDEH75LwRbu5CmxodM14jjGtG+YmRRs08pyNv6zuyNtTxR5kCni8hTfZEL/1xSUTLVDJ677WxYirChTZpks4DoNmS2cpQxsdgRrZf1RFrhuzClyt0XBB4WLGrIgTXJUIbNi3zANBS8OiisRKFy42JvAWpEi1qIWFfEsqw+cQt2BlszVERnhjukSCn5K2lK3PygTd/TbN0xDwYuDVIGSij/GUeMym7AiCsbp9jgfJTWocXVErLKHYESFL1hJ4j6dtODGpYpYx57n+4ZpKHiBCDBCHU3LdhBXSEFhOa4udG07G1UsqCGF5/XbmRhuU580UbAF24yV7uTfpopf3HIew1Dw4gBCEOghgvFybxeUityRdEelM/tsj9q7gFdGub2lbaZLFxcoSJtYi/7Ili1ou8Ut5zEMBS8OcSdD0W/P7bCcgxW5I/GGDwxN7zbxTDaV5b6+jfUjWNEWHDFqabHfHdELosXNljEMBS8OFJEXgej1V+EeOVidLZjb11GArh6R3S9KKJUFW3BEK22HKIhTbhtFfD0UTNAElwR3EeohV09Ba+Q7SZZK4RtKMKJk6DgbeksR0w0+pIhLqZLAUPBicXcX8Q21tC4wpJoFuoSClLbxHQHhfkm9y9dQ8M9QsNMJ+HiZVXSqmoLWyMlWz9zvMeKaa4aCf4aC6o4p61nX+PDd6qWgGKVVKpL8yYMYCWowW+IRGwqW4+opeIcBaq+0K0817sizpqAu2WHb31FwTYEXQ8E/RMFmE+vxi48ST6EaW3DixAvArj/7LEQFCxhzKm5ZDE0bCu7B1VNQ3Qlc/VcbWsY9gzsSB2VQx98MBv1vT8cFlfM0FPwzFOwqbimBNSQKqriq1ZEkLuje6LqJB0H7fhkzivjvUDABe5477jmCMgyjz7rCd6MktMyVxG0NWO4KO43sraZwaRS0dO0LQ8EKwd7CHQ5WIwVZmFRe86clRWKRfZzqSmNuc3bgpVMQB80ZMxSsDsLiQ+cMQRkmlzqTyrfDGS9Je0b3Q1GZN44Fw5OXL52CQm9ByxX6NRQ8GcrbnIOC1jSxBZ330lLZ2MKRScpNsK5HEWNhGBizkYIVImAqV3KsMgpy8ZVk1Tth2cZB2tQlFJ2J768veGkUxMCRFMJQsDpgAzhqj1ExBaVA/a6rKbiT4nxw7DKIxR05jwvNalw+BWljpFHE1YFP7pnXb+WvpaJkrVV6i512sY0jKF+pPnXmans02lvW6NIoiLtgwH7O9R0xFDwRuMneG1TfDJbJke/EnbedVQkFmWCjNJPQ31tN4dIoSH68VFlNaEPBUwFTDhfTcnLXUpE7IuNYD9ytx/4Ai0ixrfCg4LdpWfDsVl8ABQUfJXmUvg+GqpK5jghY3UZ4UTo+Q8GTcT4KWstkY4e9HGB1CerzmryP1RS+0oUZd5ONp24Kcko0i8flW1QPKnOXOl0sHf1mpGB1OB8FxUeSNm2HY4XlG/Ml3oCO3nvSJM3fX9zt31NQcpFS0HafBRW3zijYwcLtX0YKVoczUnCUte1a9biFPcpzAUIp1mmhaN9Oe8TVT0GLqVytmgc0WvOrN13F1eTdULA6nI+CbBLqao7As1lfYI02kbklSshNKmpce5yNp14KdppgIqwzCjaYVDxXqb95J4RsOUYRV4cz2oJiEy89u749CliESwvZJ4K2r4vM4R9PacGO2inYBVm9yNWwft5up93tyPvx3DFSsDqcUQp6n9QNmuTgchxYTOa6TLFo5jt2UnT4dm/F/Ro8Ym6pnKJ9nGDgPE6MmPQAAAeuSURBVFtA7Cq18V1DwepwLgpi6ILpRRcfO4BRTwaRrQWzx2QvMdqC67Rr+gVQkKkg14jLeWP5ljngMX85jqFghTgXBdHz4LdJdBpO+rW4F8rz6EAuok2so3U3YS93i+ulIBNc8OjBsWMjwbefPvsD1cfeQXhR3uQRGztnFGzhqnHWEcBQ8Mc4Y2haWRMMDfrU5ct1lq8T7gms4SbVa9oOD1Vx+MnS4vN1U5Cj287bSRdZHOT8dnI/ENi0g3G2nvvUTDWdrCGmm3XS6q2Ggj/G2RQx7tALVk5cx9V3qf3jx0N79PawQXM+1x56I8XlUBB7Nkk1DfHhoK6B6NA/rLHkEp88zNB8cMK3LFNmiENvGgr+HueTggo7A3/p2kkJEf10MyfNlL7H75MsUaZ2CjJsXsLkW1zzKcmk9J3lZkbVmeBh8l9klqaAFBRGEZ+Ac1FQBJEUko2XbqKK41tJ/YD8eO2Okqqfg1z9wbopiBta0HGa2rG7jiQMk0fHxzI87mwssvaKH4aCJ+Jsihjfx/7VMyowr5ty6pQEN+02gn++r73oXqWKrG4KMtpNasnxezLAVBLGleqc5UQGmRT8whQGo4hPwNk8YuzFGgWqP57Z4VZfUjv/73D5LIXVvBwKctxWBTTsr+euHrgW1n7cLg8M2okEhz6drCkYHNxQ8ASci4IKm68Hig/6vdu092dGwLj9YfjheR63VJD2FamdgoxR/4l+bzFLh5x7cPxbD5G5Iw181owiPgG/piC6GzIaZlVhpqqk3xXSVC4omOu4flJsi/rtOs7867m4vxjbpbFpelZsWIP7JgvnxQTEUWqhNfaNskHmGxVOskS+ajq7TfNlWyWNpxm7j1r5hThCOHsW1F+9kQ6wQWPOktCmekTw+5OVdOL8TCvOls/XbRgf7gwFPAwHunX9eQqStmKi3Ypx23plJQ89NicUkj+/zuaxJ0wt+sAtedqsFiwoNomlc6+GyXkXmKfMWOHE9Lnx7bA1hJ9Wa7X7foJVq6U/cztmVm4Vg/HRcDi8xa8YjkrGLZUIgsnD0k9dYsd5+mrfo4iEp2qVjO/jQSiRZ/YKv6+FZx6XDNta4Ghb+M3l80Wjgl+t2zZFw/fjz1MQjXCYQ+HFYFxho7nCgVzhRMObk/brx0tjdnMzm81eWqtnpayAFz8vcBmZq/S82C+ibBsyrvZZgWL41fCpsr6qBHjLow/B8Hiu76DgOgmL4y7mEmlFPeykFM+fw5cbQOPlYa2oZRe24uHp+MDeRRGdHg9yCwsTU7I1L6GQjDi2pmN758vjeNUeStYS2Z8f4V+noG4dAjIhBugMlU/GSiCpWILE+8IZsC4hl8IezaKoZ3DWGS5FxJDUMLHY9UHCiTGLSm+GZyWqVEORDBX49Wg5pN3h4TsC4rsua1gybuoAgIPGfr70NRa1kqQ9+GkjFXh/62jgM7N0MzOlSiiIOWsSx71nvhRVDMFKdyoqk5IZ/jwF8UG38uKJS4uLonGjFIkNFJo48SyWmZiLLCh3eve8VN1IZJQib6TMFoTbLIXeB39AXug36WlBwZedFr+FTqzb9RbGTaPFXo16yBbnyVAYyzXFEwFuyc8eEU4d86hOjuAlUp54jUbpnvmi6ibxFofS47Mr+OsUpPvBs65KNJmqRLEw0LdRJC16snVLUppcS2JVo2KrbKCgFWgpG5/Zol7KhQ9KjnFHcpcPttjVPWKBgHDX2fYbHMmi5Xlh3Ci4dZNtFH3UXptR1jd218yuW+E5csdJbcDFPUGLCp5b+oHcN1/4ZDLdMI1bB8Xgn6eg1jGcJ20NGYt1VfGTeCutTrPbhY91SfDAZ7FBM2q03U9LyUk4JOe1dN+R4llRVArFmnDWbmd/8AJbfsInmqAvVX6AuJEAKSlIEpdoTEHyDl0CiQ9Kp3N31+x0mlgSDIav0vHFVE7HpUi+E49ESUUx0v3k9ZfPV7NDp+2ywo7Dwgz8dQqiXY5F8pNbIdBoKzHrtVqyRHbLmPZMtW1VdEfQZKNGYBoc+3iX9PUl5oBd1el2Ot1ut9CvOAG9CR8S2MwzxzQUX0InMOoeoDsgSxftupgncBJqIIrmm6Kmtcn4JI4vG5aUVPIDaalkkQckWbGh1J75glMqeKa61G6l7NnLzvTXKWhQNwwFDWqGoaBBzTAUNKgZhoIGNcNQ0KBmGAoa1AxDQYOaYShoUDMMBQ1qhqGgQc0wFDSoGYaCBjXDUNCgZhgKGtQMQ0GDmmEoaFAzDAUNaoahoEHNMBQ0qBmGggY1w1DQoGYYChrUDENBg5qxn4Kubd/0+73vT3EZoA3pbJijoG/bt/3B90ca1IneYNDv3+SLb+akoO1Oo0G/7iEeiwBLpYiWn3uC3PB2cDWP0F9Fr9/rJf2DdiiILV3Czc1N41owm04b06znGl3U++Z6xv9HMbu5uZmGe6SgGxtU14Vs+FgG1b268f81uHmybVMwaURe9xCPhev4ADdHwcQnMbhk2LpBXpki1jTceu/C4R7xisGlIW7knENGQWzAm3ZLuXz49Ht7uK7rXtMzZEDY8oivh4Aa/va/r2z0fxSuvaNrrT0fNDD4RzAUNKgZhoIGNcNQ0KBmGAoa1AxDQYOaYShoUDP+AwOMFguBMc90AAAAAElFTkSuQmCC";
+
+  // src/lateral.jsx
+  var ICONOS = { horno: Icono.horno, dashboard: Icono.tablero, "en-vivo": Icono.planta };
+  function Lateral({ colapsada, alternar, nav, ir }) {
+    const fuente = useFuente(), nivel = nivelFuente(fuente), estado = textoFuente(fuente);
+    return /* @__PURE__ */ React.createElement("aside", { className: `lateral ${colapsada ? "colapsada" : ""}`, "aria-label": "Menú" }, /* @__PURE__ */ React.createElement("div", { className: "lat-sup" }, /* @__PURE__ */ React.createElement("div", { className: "lat-cab" }, /* @__PURE__ */ React.createElement("button", { className: "lat-alternar", onClick: alternar, "aria-label": colapsada ? "Expandir menú" : "Colapsar menú", title: `${colapsada ? "Expandir" : "Colapsar"} menú ( [ )` }, /* @__PURE__ */ React.createElement(Icono.barra, null)), /* @__PURE__ */ React.createElement("span", { className: "logo-pastilla" }, /* @__PURE__ */ React.createElement("img", { src: ternium_logo_default, alt: "Ternium", width: "642", height: "223" }))), /* @__PURE__ */ React.createElement("div", { className: "lat-proceso", role: "radiogroup", "aria-label": "Proceso" }, PROCESOS.map((p) => /* @__PURE__ */ React.createElement(
+      "button",
+      {
+        key: p.id,
+        role: "radio",
+        "data-proceso": p.id,
+        "aria-checked": nav.proceso === p.id,
+        disabled: p.proximamente,
+        onClick: () => ir({ proceso: p.id }),
+        title: p.proximamente ? `${p.nombre}: próximamente` : p.nombre
+      },
+      /* @__PURE__ */ React.createElement("span", { className: "lp-nombre" }, p.nombre),
+      p.proximamente && /* @__PURE__ */ React.createElement("em", { className: "pronto" }, "próximamente")
+    ))), /* @__PURE__ */ React.createElement("div", { className: "lat-pie" }, /* @__PURE__ */ React.createElement(
+      "button",
+      {
+        className: "lat-conexion",
+        "data-vista": CONEXION.id,
+        "aria-current": nav.vista === CONEXION.id ? "page" : void 0,
+        onClick: () => ir({ vista: CONEXION.id }),
+        title: fuente?.error || `Conexión: ${estado}`,
+        "aria-label": `Conexión: ${estado}`
+      },
+      /* @__PURE__ */ React.createElement("i", { className: `punto ${nivel}` }),
+      /* @__PURE__ */ React.createElement("span", { className: "lc-txt" }, /* @__PURE__ */ React.createElement("b", null, "Conexión"), /* @__PURE__ */ React.createElement("small", null, estado))
+    ))), /* @__PURE__ */ React.createElement("nav", { className: "lat-nav", "aria-label": "Vistas" }, VISTAS.map(({ id, nombre }, i) => {
+      const Ic = ICONOS[id];
+      return /* @__PURE__ */ React.createElement("button", { key: id, className: "lat-item", "data-vista": id, "aria-current": nav.vista === id ? "page" : void 0, onClick: () => ir({ vista: id }), title: `${nombre} (${i + 1})` }, /* @__PURE__ */ React.createElement(Ic, null), /* @__PURE__ */ React.createElement("span", null, nombre));
+    })));
+  }
+  function Pestanas({ vista, pestana, ir, resumenes = {}, extra }) {
+    const ps = pestanasDe(vista), nombre = vistaDe(vista)?.nombre || "";
+    const teclas = (e) => {
+      const i = ps.findIndex((p) => p.id === pestana);
+      const j = e.key === "ArrowRight" ? (i + 1) % ps.length : e.key === "ArrowLeft" ? (i - 1 + ps.length) % ps.length : e.key === "Home" ? 0 : e.key === "End" ? ps.length - 1 : -1;
+      if (j < 0) return;
+      e.preventDefault();
+      ir({ pestana: ps[j].id });
+      requestAnimationFrame(() => document.getElementById(`pestana-${ps[j].id}`)?.focus());
+    };
+    return /* @__PURE__ */ React.createElement("div", { className: "pestanas-barra" }, /* @__PURE__ */ React.createElement("div", { className: "pestanas", role: "tablist", "aria-label": `Secciones de ${nombre}`, onKeyDown: teclas }, ps.map((p) => /* @__PURE__ */ React.createElement(
+      "button",
+      {
+        key: p.id,
+        id: `pestana-${p.id}`,
+        role: "tab",
+        "data-pestana": p.id,
+        "aria-selected": pestana === p.id,
+        "aria-controls": "panel-pestana",
+        tabIndex: pestana === p.id ? 0 : -1,
+        onClick: () => ir({ pestana: p.id })
+      },
+      /* @__PURE__ */ React.createElement("span", null, p.nombre),
+      resumenes[p.id] != null && resumenes[p.id] !== "" && /* @__PURE__ */ React.createElement("small", null, resumenes[p.id])
+    ))), extra && /* @__PURE__ */ React.createElement("div", { className: "pestanas-extra" }, extra));
+  }
+  var panelDe = (pestana) => ({ role: "tabpanel", id: "panel-pestana", "aria-labelledby": `pestana-${pestana}`, "data-pestana": pestana });
 
   // src/tablero.jsx
   var { useState: useState5 } = React;
@@ -5369,9 +5555,11 @@ void main() {
   var CAL2 = "#e06a00";
   var limTxt = (lo, hi, u) => [Number.isFinite(lo) && `≥ ${lo}`, Number.isFinite(hi) && `≤ ${hi}`].filter(Boolean).join(" · ") || "libre";
   var posLog2 = (v) => `${(Math.log10(Math.max(v, 1e-4)) + 4) / 4 * 100}%`;
-  function Tablero({ res, receta, costos, setCostos, aplicar, exportar, tVista, ocupado, sub: sub2, setSub }) {
+  function Tablero({ res, receta, costos, setCostos, aplicar, exportar, tVista, ocupado, pestana: sub2, ir }) {
     const movil = useMedia("(max-width: 860px)");
-    if (!res) return /* @__PURE__ */ React.createElement("div", { className: "tablero" }, /* @__PURE__ */ React.createElement("p", { className: "vacio" }, "Agrega rollos a la carga para ver el modelo."));
+    const extra = /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("span", { className: "etiqueta" }, "Receta ", n(receta.Tsat), " °C · ", hrs(receta.tSat), " h"), /* @__PURE__ */ React.createElement("label", { className: "num" }, "Hora de horno", /* @__PURE__ */ React.createElement("input", { type: "number", min: "1", max: "60", value: costos.hora, onChange: (e) => setCostos((c) => ({ ...c, hora: +e.target.value || 1 })) }), /* @__PURE__ */ React.createElement("em", null, "pr")), /* @__PURE__ */ React.createElement("label", { className: "num" }, "Re-recocer un rollo", /* @__PURE__ */ React.createElement("input", { type: "number", min: "5", max: "300", value: costos.interno, onChange: (e) => setCostos((c) => ({ ...c, interno: +e.target.value || 5 })) }), /* @__PURE__ */ React.createElement("em", null, "pr")), /* @__PURE__ */ React.createElement("span", { className: "tenue nota-costos", title: "pr = costo de una prueba de tensión · costos de ejemplo" }, "pr = costo de una prueba de tensión · costos de ejemplo"), /* @__PURE__ */ React.createElement("button", { className: "boton chico", onClick: exportar, disabled: !res }, /* @__PURE__ */ React.createElement(Icono.bajar, { t: 14 }), "CSV"));
+    const barra = /* @__PURE__ */ React.createElement(Pestanas, { vista: "dashboard", pestana: sub2, ir, extra });
+    if (!res) return /* @__PURE__ */ React.createElement("div", { className: "tablero" }, barra, /* @__PURE__ */ React.createElement("p", { className: "vacio" }, "Agrega rollos a la carga para ver el modelo."));
     const { filas, opt, tDraws, tP10, tP90, ventana, evs, critico, rollos, sims, iRec } = res;
     const x = filas.map((f) => f.t), rec = filas[iRec], dt = receta.tSat - opt.t, ahorro = rec.total - opt.total;
     const nombre = (i) => `Pos. ${i + 1} · ${nombreRollo(rollos[i])}`;
@@ -5419,7 +5607,7 @@ void main() {
       lc !== null ? { x: lc, y: 1, color: FRIO2, texto: `llega a las ${hrs(Math.round(lc * 10) / 10)} h`, texto2: lc <= tE ? `${hrs(Math.round((tE - lc) * 10) / 10)} h antes de enfriar` : "ya en el enfriamiento" } : { x: tFin, y: margen[critico][margen[critico].length - 1], color: FRIO2, texto: `no llega (${n(margen[critico][margen[critico].length - 1], 2)}×)`, abajo: true }
     ];
     const LEY = 38;
-    return /* @__PURE__ */ React.createElement("div", { className: `tablero ${ocupado ? "ocupado" : ""}` }, /* @__PURE__ */ React.createElement("div", { className: "filtros" }, /* @__PURE__ */ React.createElement("div", { className: "segmentos", role: "tablist", "aria-label": "Sub-vistas del dashboard" }, SUBVISTAS.map((s) => /* @__PURE__ */ React.createElement("button", { key: s.id, role: "tab", "aria-selected": sub2 === s.id, onClick: () => setSub(s.id) }, s.nombre))), /* @__PURE__ */ React.createElement("span", { className: "etiqueta" }, "Receta ", n(receta.Tsat), " °C · ", hrs(receta.tSat), " h"), /* @__PURE__ */ React.createElement("label", { className: "num" }, "Hora de horno", /* @__PURE__ */ React.createElement("input", { type: "number", min: "1", max: "60", value: costos.hora, onChange: (e) => setCostos((c) => ({ ...c, hora: +e.target.value || 1 })) }), /* @__PURE__ */ React.createElement("em", null, "pr")), /* @__PURE__ */ React.createElement("label", { className: "num" }, "Re-recocer un rollo", /* @__PURE__ */ React.createElement("input", { type: "number", min: "5", max: "300", value: costos.interno, onChange: (e) => setCostos((c) => ({ ...c, interno: +e.target.value || 5 })) }), /* @__PURE__ */ React.createElement("em", null, "pr")), /* @__PURE__ */ React.createElement("span", { className: "tenue nota-costos", title: "pr = costo de una prueba de tensión · costos de ejemplo" }, "pr = costo de una prueba de tensión · costos de ejemplo"), /* @__PURE__ */ React.createElement("span", { className: "espacio" }), /* @__PURE__ */ React.createElement("button", { className: "boton", onClick: exportar }, /* @__PURE__ */ React.createElement(Icono.bajar, { t: 14 }), "CSV")), sub2 === "optimizacion" && /* @__PURE__ */ React.createElement("div", { className: "sub sub-opt", "data-sub": "optimizacion" }, /* @__PURE__ */ React.createElement("section", { className: "tarjeta" }, /* @__PURE__ */ React.createElement("h3", null, "Tiempo de saturación óptimo"), /* @__PURE__ */ React.createElement(HeroeT, { t: opt.t, delta }), !ventana && /* @__PURE__ */ React.createElement("p", { className: "alerta" }, "Ningún tiempo deja la carga dentro del historial de datos: sube la temperatura o cambia de horno."), /* @__PURE__ */ React.createElement(Relleno, { max: 220 }, (alto) => {
+    return /* @__PURE__ */ React.createElement("div", { className: `tablero ${ocupado ? "ocupado" : ""}` }, barra, sub2 === "optimizacion" && /* @__PURE__ */ React.createElement("div", { className: "sub sub-opt", "data-sub": "optimizacion", ...panelDe("optimizacion") }, /* @__PURE__ */ React.createElement("section", { className: "tarjeta" }, /* @__PURE__ */ React.createElement("h3", null, "Tiempo de saturación óptimo"), /* @__PURE__ */ React.createElement(HeroeT, { t: opt.t, delta }), !ventana && /* @__PURE__ */ React.createElement("p", { className: "alerta" }, "Ningún tiempo deja la carga dentro del historial de datos: sube la temperatura o cambia de horno."), /* @__PURE__ */ React.createElement(Relleno, { max: 220 }, (alto) => {
       const lo = Math.min(...tDraws, opt.t, receta.tSat), hi = Math.max(...tDraws, opt.t, receta.tSat);
       return /* @__PURE__ */ React.createElement(
         CintaT,
@@ -5462,10 +5650,10 @@ void main() {
         reglas: [{ x: opt.t, texto: `t* ${hrs(opt.t)} h`, color: "var(--acento)", grosor: 2 }, ...Math.abs(dt) >= 0.25 ? [{ x: receta.tSat, texto: `receta ${hrs(receta.tSat)} h`, color: "var(--texto-3)", guiones: "4 3" }] : []],
         descripcion: "Mapa de riesgo: probabilidad P90 de salir de especificación por rollo y tiempo de saturación"
       }
-    )))), sub2 === "rollos" && /* @__PURE__ */ React.createElement("div", { className: "sub sub-rollos", "data-sub": "rollos" }, /* @__PURE__ */ React.createElement("section", { className: "tarjeta" }, /* @__PURE__ */ React.createElement("h3", null, "Riesgo por rollo con la receta"), /* @__PURE__ */ React.createElement("p", { className: "desc" }, "Punto: media. Barra: 80 % de los modelos plausibles. Raya: umbral para mandar a laboratorio."), /* @__PURE__ */ React.createElement("div", { className: "intervalos" }, rollos.map((r, i) => i).reverse().map((i) => {
+    )))), sub2 === "rollos" && /* @__PURE__ */ React.createElement("div", { className: "sub sub-rollos", "data-sub": "rollos", ...panelDe("rollos") }, /* @__PURE__ */ React.createElement("section", { className: "tarjeta" }, /* @__PURE__ */ React.createElement("h3", null, "Riesgo por rollo con la receta"), /* @__PURE__ */ React.createElement("p", { className: "desc" }, "Punto: media. Barra: 80 % de los modelos plausibles. Raya: umbral para mandar a laboratorio."), /* @__PURE__ */ React.createElement("div", { className: "intervalos" }, rollos.map((r, i) => i).reverse().map((i) => {
       const ev = evs[i], d = decision(ev, rollos[i].sector, costos), um = umbral(rollos[i].sector, costos);
       return /* @__PURE__ */ React.createElement("div", { key: i, className: `intervalo ${i === critico ? "critico" : ""}` }, /* @__PURE__ */ React.createElement("span", { className: "nom" }, /* @__PURE__ */ React.createElement("b", null, i + 1), nombreRollo(rollos[i]), /* @__PURE__ */ React.createElement("em", null, SECTORES[rollos[i].sector].nombre)), /* @__PURE__ */ React.createElement("span", { className: "via" }, /* @__PURE__ */ React.createElement("i", { className: "rango", style: { left: posLog2(ev.p10), width: `calc(${posLog2(ev.p90)} - ${posLog2(ev.p10)})` } }), /* @__PURE__ */ React.createElement("i", { className: "umbral", style: { left: posLog2(um) } }), /* @__PURE__ */ React.createElement("i", { className: "media", style: { left: posLog2(ev.p) } })), /* @__PURE__ */ React.createElement("span", { className: `badge ${d.nivel === "ok" ? "verde" : d.nivel === "aviso" ? "ambar" : "rojo"}` }, d.texto));
-    }), /* @__PURE__ */ React.createElement("div", { className: "eje-int" }, /* @__PURE__ */ React.createElement("span", null), /* @__PURE__ */ React.createElement("span", { className: "via" }, /* @__PURE__ */ React.createElement("em", { style: { left: "0%" } }, "0.01 %"), /* @__PURE__ */ React.createElement("em", { style: { left: "25%" } }, "0.1 %"), /* @__PURE__ */ React.createElement("em", { style: { left: "50%" } }, "1 %"), /* @__PURE__ */ React.createElement("em", { style: { left: "75%" } }, "10 %"), /* @__PURE__ */ React.createElement("em", { style: { left: "100%" } }, "100 %")), /* @__PURE__ */ React.createElement("span", null)))), /* @__PURE__ */ React.createElement("section", { className: "tarjeta" }, /* @__PURE__ */ React.createElement("h3", null, "Propiedades mecánicas predichas"), /* @__PURE__ */ React.createElement("p", { className: "desc" }, "Con la receta actual (", hrs(receta.tSat), " h). Una fila por rollo, como están en el horno; pasa el cursor para ver los valores."), movil ? /* @__PURE__ */ React.createElement(Ridgeline, { alto: 3 * 190, columnas: 1, filas: arriba.map((i) => ({ etiqueta: `Pos. ${i + 1}`, critico: i === critico, props: evs[i].props })), descripcion: "Distribución predicha de cedencia, resistencia y elongación por rollo" }) : /* @__PURE__ */ React.createElement(Relleno, { menos: LEY }, (alto) => /* @__PURE__ */ React.createElement(Ridgeline, { alto, filas: arriba.map((i) => ({ etiqueta: `Pos. ${i + 1}`, critico: i === critico, props: evs[i].props })), descripcion: "Distribución predicha de cedencia, resistencia y elongación por rollo" })))), sub2 === "termico" && /* @__PURE__ */ React.createElement("div", { className: "sub sub-termico", "data-sub": "termico" }, /* @__PURE__ */ React.createElement("section", { className: "tarjeta" }, /* @__PURE__ */ React.createElement("h3", null, "Ciclo térmico"), /* @__PURE__ */ React.createElement("p", { className: "desc" }, "Área: brecha caliente–frío del rollo crítico; gris: puntos fríos de los demás."), /* @__PURE__ */ React.createElement(Relleno, { menos: LEY }, (alto) => /* @__PURE__ */ React.createElement(
+    }), /* @__PURE__ */ React.createElement("div", { className: "eje-int" }, /* @__PURE__ */ React.createElement("span", null), /* @__PURE__ */ React.createElement("span", { className: "via" }, /* @__PURE__ */ React.createElement("em", { style: { left: "0%" } }, "0.01 %"), /* @__PURE__ */ React.createElement("em", { style: { left: "25%" } }, "0.1 %"), /* @__PURE__ */ React.createElement("em", { style: { left: "50%" } }, "1 %"), /* @__PURE__ */ React.createElement("em", { style: { left: "75%" } }, "10 %"), /* @__PURE__ */ React.createElement("em", { style: { left: "100%" } }, "100 %")), /* @__PURE__ */ React.createElement("span", null)))), /* @__PURE__ */ React.createElement("section", { className: "tarjeta" }, /* @__PURE__ */ React.createElement("h3", null, "Propiedades mecánicas predichas"), /* @__PURE__ */ React.createElement("p", { className: "desc" }, "Con la receta actual (", hrs(receta.tSat), " h). Una fila por rollo, como están en el horno; pasa el cursor para ver los valores."), movil ? /* @__PURE__ */ React.createElement(Ridgeline, { alto: 3 * 190, columnas: 1, filas: arriba.map((i) => ({ etiqueta: `Pos. ${i + 1}`, critico: i === critico, props: evs[i].props })), descripcion: "Distribución predicha de cedencia, resistencia y elongación por rollo" }) : /* @__PURE__ */ React.createElement(Relleno, { menos: LEY }, (alto) => /* @__PURE__ */ React.createElement(Ridgeline, { alto, filas: arriba.map((i) => ({ etiqueta: `Pos. ${i + 1}`, critico: i === critico, props: evs[i].props })), descripcion: "Distribución predicha de cedencia, resistencia y elongación por rollo" })))), sub2 === "termico" && /* @__PURE__ */ React.createElement("div", { className: "sub sub-termico", "data-sub": "termico", ...panelDe("termico") }, /* @__PURE__ */ React.createElement("section", { className: "tarjeta" }, /* @__PURE__ */ React.createElement("h3", null, "Ciclo térmico"), /* @__PURE__ */ React.createElement("p", { className: "desc" }, "Área: brecha caliente–frío del rollo crítico; gris: puntos fríos de los demás."), /* @__PURE__ */ React.createElement(Relleno, { menos: LEY }, (alto) => /* @__PURE__ */ React.createElement(
       Grafica,
       {
         alto,
@@ -5500,7 +5688,7 @@ void main() {
         extra: (i) => [["Dosis del crítico", `${n(sc.frio.D[i], 2)} h-eq`]],
         descripcion: "Dosis acumulada del punto frío de cada rollo relativa a su dosis requerida"
       }
-    ))), /* @__PURE__ */ React.createElement(FichasTermo, { rollos, sims, evs, critico, receta, hCaras: res.hCaras, gasNombre: res.gas })), sub2 === "tablas" && /* @__PURE__ */ React.createElement("div", { className: "sub sub-tablas", "data-sub": "tablas" }, /* @__PURE__ */ React.createElement("section", { className: "tarjeta" }, /* @__PURE__ */ React.createElement("h3", null, "Propiedades mecánicas predichas"), /* @__PURE__ */ React.createElement("p", { className: "desc" }, "Mediana y rango del 80 % con la receta actual."), /* @__PURE__ */ React.createElement(TablaMecanica, { rollos, evs, critico, costos })), /* @__PURE__ */ React.createElement("section", { className: "tarjeta" }, /* @__PURE__ */ React.createElement("h3", null, "Parámetros termofísicos"), /* @__PURE__ */ React.createElement("p", { className: "desc" }, "Propiedades a la temperatura de saturación y respuesta del rollo."), /* @__PURE__ */ React.createElement(TablaTermo, { rollos, sims, evs, critico, receta, hCaras: res.hCaras, gasNombre: res.gas }))), /* @__PURE__ */ React.createElement("p", { className: "pie-tablero" }, "Propiedades: modelo de demostración (JMAK); se reemplaza por los BART entrenados. Motor térmico r–z por volúmenes finitos."));
+    ))), /* @__PURE__ */ React.createElement(FichasTermo, { rollos, sims, evs, critico, receta, hCaras: res.hCaras, gasNombre: res.gas })), sub2 === "tablas" && /* @__PURE__ */ React.createElement("div", { className: "sub sub-tablas", "data-sub": "tablas", ...panelDe("tablas") }, /* @__PURE__ */ React.createElement("section", { className: "tarjeta" }, /* @__PURE__ */ React.createElement("h3", null, "Propiedades mecánicas predichas"), /* @__PURE__ */ React.createElement("p", { className: "desc" }, "Mediana y rango del 80 % con la receta actual."), /* @__PURE__ */ React.createElement(TablaMecanica, { rollos, evs, critico, costos })), /* @__PURE__ */ React.createElement("section", { className: "tarjeta" }, /* @__PURE__ */ React.createElement("h3", null, "Parámetros termofísicos"), /* @__PURE__ */ React.createElement("p", { className: "desc" }, "Propiedades a la temperatura de saturación y respuesta del rollo."), /* @__PURE__ */ React.createElement(TablaTermo, { rollos, sims, evs, critico, receta, hCaras: res.hCaras, gasNombre: res.gas }))), /* @__PURE__ */ React.createElement("p", { className: "pie-tablero" }, "Propiedades: modelo de demostración (JMAK); se reemplaza por los BART entrenados. Motor térmico r–z por volúmenes finitos."));
   }
   function HeroeT({ t, delta }) {
     const v = useNumero(t);
@@ -5581,8 +5769,8 @@ void main() {
   var ser = (k, v) => v === Infinity ? "∞" : v === -Infinity ? "-∞" : v;
   var des = (k, v) => v === "∞" ? Infinity : v === "-∞" ? -Infinity : v;
   var copia = (o) => JSON.parse(JSON.stringify(o, ser), des);
-  var POR_DEFECTO = copia({ costos: COSTOS, sectores: SECTORES });
-  var porDefecto = () => copia(POR_DEFECTO);
+  var POR_DEFECTO2 = copia({ costos: COSTOS, sectores: SECTORES });
+  var porDefecto = () => copia(POR_DEFECTO2);
   var leer = () => {
     try {
       return JSON.parse(localStorage.getItem(CLAVE) || "null", des);
@@ -5970,9 +6158,7 @@ void main() {
     const [rollos, setRollos] = useState7(CARGA_INICIAL);
     const [seleccion, setSeleccion] = useState7(null);
     const [costos, setCostos] = useState7(() => ({ ...cargarConfig().costos }));
-    const [seccion, setSeccion] = useState7("horno");
-    const [sub2, setSub] = useState7("optimizacion");
-    const [panelAbierto, setPanelAbierto] = useState7(typeof window !== "undefined" && window.matchMedia("(max-width: 860px)").matches ? null : "carga");
+    const { nav, ir } = useNavegacion();
     const [colapsadaPref, setColapsadaPref] = useState7(() => {
       try {
         return localStorage.getItem("recocido.menu") === "colapsado";
@@ -6114,8 +6300,7 @@ void main() {
       setReceta({ Tsat: b.receta.Tsat, tSat: b.receta.tSat });
       setRollos(l);
       setSeleccion(null);
-      setSeccion("horno");
-      setPanelAbierto("carga");
+      ir({ vista: "horno", pestana: "carga" });
       avisar2(`${b.base}: ${l.length} rollos · ${n(b.receta.Tsat)} °C · ${hrs(b.receta.tSat)} h en el simulador`);
     };
     const importarRollos = (lista) => {
@@ -6123,8 +6308,7 @@ void main() {
       while (l.length > 1 && pila(l).altura > H.alturaMax + 1e-6) l = l.slice(0, -1);
       setRollos(l);
       setSeleccion(null);
-      setSeccion("horno");
-      setPanelAbierto("carga");
+      ir({ vista: "horno", pestana: "carga" });
       avisar2(`${l.length} de ${lista.length} rollos importados al simulador${l.length < lista.length ? " (los demás no caben en el horno)" : ""}`);
     };
     const aplicar = () => {
@@ -6148,67 +6332,53 @@ void main() {
     };
     useEffect5(() => {
       const k = (e) => {
-        if (e.target.closest && e.target.closest("input, textarea, select")) return;
+        if (e.target.closest && e.target.closest("input, textarea, select, [role=tablist]")) return;
         if (e.key === " ") {
           if (e.target.closest && e.target.closest("button, [role=button]")) return;
           e.preventDefault();
           alternarR.current();
         } else if (e.key === "ArrowRight") buscarR.current(tAnim.current + 0.5);
         else if (e.key === "ArrowLeft") buscarR.current(tAnim.current - 0.5);
-        else if (/^[1-4]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) setSeccion(SECCIONES[+e.key - 1].id);
+        else if (/^[1-3]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) irR.current({ vista: VISTAS[+e.key - 1].id });
         else if (e.key === "[") alternarMenuR.current();
       };
       addEventListener("keydown", k);
       return () => removeEventListener("keydown", k);
     }, []);
     const alternarR = useRef6(alternar), buscarR = useRef6(buscar);
-    const alternarMenuR = useRef6(alternarMenu);
+    const alternarMenuR = useRef6(alternarMenu), irR = useRef6(ir);
     alternarR.current = alternar;
     buscarR.current = buscar;
     alternarMenuR.current = alternarMenu;
+    irR.current = ir;
+    const selPrevia = useRef6(seleccion);
     useEffect5(() => {
-      if (seleccion) {
-        setPanelAbierto("rollo");
-        if (colapsadaPref && !movil) alternarMenu();
-      } else setPanelAbierto((p) => p === "rollo" ? "carga" : p);
+      if (selPrevia.current === seleccion) return;
+      selPrevia.current = seleccion;
+      if (nav.vista !== "horno") return;
+      if (seleccion) ir({ pestana: "rollo" }, { reemplazar: true });
+      else if (nav.pestana === "rollo") ir({ pestana: "carga" }, { reemplazar: true });
     }, [seleccion]);
-    const abrirPanel = (id) => {
-      if (colapsada) alternarMenu();
-      setPanelAbierto(id);
-    };
     const kSel = rollos.findIndex((r) => r.id === seleccion);
     const altura = pila(rollos).altura;
-    const paneles = seccion === "horno" ? [
-      { id: "horno", nombre: "Horno", Ic: Icono.horno, resumen: H.nombre.split(" · ")[0], contenido: /* @__PURE__ */ React.createElement(PanelHorno, { horno, cambiarHorno }) },
-      { id: "receta", nombre: "Receta", Ic: Icono.receta, resumen: `${n(receta.Tsat)} °C · ${hrs(receta.tSat)} h`, contenido: /* @__PURE__ */ React.createElement(PanelReceta, { receta, setReceta, tOpt: res ? res.opt.t : null }) },
+    const resumenHorno = {
+      carga: `${rollos.length}/${MAX_ROLLOS} · ${n(altura, 1)} m`,
+      receta: `${n(receta.Tsat)} °C · ${hrs(receta.tSat)} h`,
+      rollo: kSel >= 0 ? `Pos. ${kSel + 1}` : ""
+    };
+    const contenidoHorno = nav.vista !== "horno" ? null : nav.pestana === "carga" ? /* @__PURE__ */ React.createElement(Pila, { horno, rollos, setRollos, seleccion, setSeleccion, critico: criticoId, niveles, avisar: avisar2, nuevoId }) : nav.pestana === "receta" ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(PanelReceta, { receta, setReceta, tOpt: res ? res.opt.t : null }), /* @__PURE__ */ React.createElement("h3", { className: "hp-titulo" }, "Tipo de horno ", /* @__PURE__ */ React.createElement("em", { className: "badge naranja" }, "ejemplo")), /* @__PURE__ */ React.createElement(PanelHorno, { horno, cambiarHorno })) : kSel >= 0 ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("h3", { className: "hp-titulo" }, "Pos. ", kSel + 1, " · ", nombreRollo(rollos[kSel])), /* @__PURE__ */ React.createElement(
+      PanelRollo,
       {
-        id: "carga",
-        nombre: "Carga",
-        Ic: Icono.pila,
-        resumen: `${rollos.length}/${MAX_ROLLOS} · ${n(altura, 1)} m`,
-        contenido: /* @__PURE__ */ React.createElement(Pila, { horno, rollos, setRollos, seleccion, setSeleccion, critico: criticoId, niveles, avisar: avisar2, nuevoId })
-      },
-      {
-        id: "rollo",
-        nombre: "Rollo",
-        Ic: Icono.rollo,
-        deshabilitado: kSel < 0,
-        resumen: kSel >= 0 ? `Pos. ${kSel + 1} · ${rollos[kSel].familia} ${rollos[kSel].espesor.toFixed(2)}` : "elige uno en la pila o el 3D",
-        contenido: kSel >= 0 && /* @__PURE__ */ React.createElement(
-          PanelRollo,
-          {
-            r: rollos[kSel],
-            k: kSel,
-            alturaLibre: H.alturaMax - altura,
-            set: (cambio) => setRollos((l) => l.map((r) => r.id === seleccion ? { ...r, ...cambio } : r)),
-            quitar: () => {
-              setRollos((l) => l.filter((r) => r.id !== seleccion));
-              setSeleccion(null);
-            }
-          }
-        )
+        r: rollos[kSel],
+        k: kSel,
+        alturaLibre: H.alturaMax - altura,
+        set: (cambio) => setRollos((l) => l.map((r) => r.id === seleccion ? { ...r, ...cambio } : r)),
+        quitar: () => {
+          setRollos((l) => l.filter((r) => r.id !== seleccion));
+          setSeleccion(null);
+        }
       }
-    ] : null;
+    )) : /* @__PURE__ */ React.createElement("div", { className: "elegir-rollo" }, /* @__PURE__ */ React.createElement("p", { className: "tenue" }, rollos.length ? "Elige un rollo aquí, en la pila o en el horno 3D para editarlo." : "La carga está vacía: agrega rollos en la pestaña Carga."), rollos.map((r, k) => k).reverse().map((k) => /* @__PURE__ */ React.createElement("button", { key: rollos[k].id, className: "opcion-rollo", "data-id": rollos[k].id, onClick: () => setSeleccion(rollos[k].id) }, /* @__PURE__ */ React.createElement("b", { className: "mono" }, k + 1), /* @__PURE__ */ React.createElement("span", null, nombreRollo(rollos[k])), niveles && niveles[rollos[k].id] && /* @__PURE__ */ React.createElement("i", { className: `punto ${niveles[rollos[k].id]}` }))));
     const listo = !!completo || !rollos.length;
     useEffect5(() => {
       window.arranque?.paso(`Interfaz montada: simulando ${rollos.length} rollos y ${CANDIDATOS.length} tiempos de saturación`);
@@ -6219,20 +6389,7 @@ void main() {
         window.arranque?.listo();
       }
     }, [listo]);
-    return /* @__PURE__ */ React.createElement(React.Fragment, null, !listo && /* @__PURE__ */ React.createElement("div", { className: "carga", role: "status" }, /* @__PURE__ */ React.createElement("div", { className: "carga-caja" }, /* @__PURE__ */ React.createElement("div", { className: "carga-titulo" }, /* @__PURE__ */ React.createElement("b", null, "Recocido en campana")), /* @__PURE__ */ React.createElement("div", { className: "barra-carga" }, /* @__PURE__ */ React.createElement("i", { style: { width: `${Math.max(8, progreso * 100)}%` } })), /* @__PURE__ */ React.createElement("p", { className: "tenue" }, /* @__PURE__ */ React.createElement(Spinner, null), " Simulando ", rollos.length, " rollos y ", CANDIDATOS.length, " tiempos de saturación"))), /* @__PURE__ */ React.createElement("div", { className: `app ${colapsada ? "menu-colapsado" : ""}` }, /* @__PURE__ */ React.createElement(
-      Lateral,
-      {
-        colapsada,
-        alternar: alternarMenu,
-        seccion,
-        setSeccion,
-        sub: sub2,
-        setSub,
-        paneles,
-        abierto: panelAbierto,
-        abrir: abrirPanel
-      }
-    ), seccion === "horno" && /* @__PURE__ */ React.createElement("main", { className: "vista-horno" }, /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement(React.Fragment, null, !listo && /* @__PURE__ */ React.createElement("div", { className: "carga", role: "status" }, /* @__PURE__ */ React.createElement("div", { className: "carga-caja" }, /* @__PURE__ */ React.createElement("div", { className: "carga-titulo" }, /* @__PURE__ */ React.createElement("b", null, "Recocido en campana")), /* @__PURE__ */ React.createElement("div", { className: "barra-carga" }, /* @__PURE__ */ React.createElement("i", { style: { width: `${Math.max(8, progreso * 100)}%` } })), /* @__PURE__ */ React.createElement("p", { className: "tenue" }, /* @__PURE__ */ React.createElement(Spinner, null), " Simulando ", rollos.length, " rollos y ", CANDIDATOS.length, " tiempos de saturación"))), /* @__PURE__ */ React.createElement("div", { className: `app ${colapsada ? "menu-colapsado" : ""}` }, /* @__PURE__ */ React.createElement(Lateral, { colapsada, alternar: alternarMenu, nav, ir }), nav.vista === "horno" && /* @__PURE__ */ React.createElement("main", { className: "vista-horno" }, /* @__PURE__ */ React.createElement(Pestanas, { vista: "horno", pestana: nav.pestana, ir, resumenes: resumenHorno }), /* @__PURE__ */ React.createElement("div", { className: "horno-cuerpo" }, /* @__PURE__ */ React.createElement("section", { className: `horno-panel hp-${nav.pestana}`, ...panelDe(nav.pestana) }, contenidoHorno), /* @__PURE__ */ React.createElement(
       Visor,
       {
         escenaRef,
@@ -6254,7 +6411,7 @@ void main() {
         setVel,
         ocupado
       }
-    )), seccion === "dashboard" && /* @__PURE__ */ React.createElement("main", { className: "vista-tablero" }, /* @__PURE__ */ React.createElement(Tablero, { res, receta, costos, setCostos, aplicar, exportar, tVista, ocupado, sub: sub2, setSub })), seccion === "planta" && /* @__PURE__ */ React.createElement("main", { className: "vista-planta" }, /* @__PURE__ */ React.createElement(PlantaEnVivo, { abrirEnSimulador, avisar: avisar2, movil })), seccion === "datos" && /* @__PURE__ */ React.createElement("main", { className: "vista-datos" }, /* @__PURE__ */ React.createElement(DatosConexion, { costos, setCostos, importarRollos, avisar: avisar2 })), /* @__PURE__ */ React.createElement("div", { className: aviso ? "toast" : "sr-only", role: "status", "aria-live": "polite", "aria-atomic": "true" }, aviso)));
+    ))), nav.vista === "dashboard" && /* @__PURE__ */ React.createElement("main", { className: "vista-tablero" }, /* @__PURE__ */ React.createElement(Tablero, { res, receta, costos, setCostos, aplicar, exportar, tVista, ocupado, pestana: nav.pestana, ir })), nav.vista === "en-vivo" && /* @__PURE__ */ React.createElement("main", { className: "vista-planta" }, /* @__PURE__ */ React.createElement(PlantaEnVivo, { abrirEnSimulador, avisar: avisar2, movil, pestana: nav.pestana, ir })), nav.vista === "conexion" && /* @__PURE__ */ React.createElement("main", { className: "vista-datos" }, /* @__PURE__ */ React.createElement("div", { className: "pestanas-barra" }, /* @__PURE__ */ React.createElement("h2", { className: "vista-titulo" }, "Datos y conexión")), /* @__PURE__ */ React.createElement(DatosConexion, { costos, setCostos, importarRollos, avisar: avisar2 })), /* @__PURE__ */ React.createElement("div", { className: aviso ? "toast" : "sr-only", role: "status", "aria-live": "polite", "aria-atomic": "true" }, aviso)));
   }
   ReactDOM.createRoot(document.getElementById("raiz")).render(/* @__PURE__ */ React.createElement(App, null));
 })();

@@ -3,7 +3,7 @@ import { SECTORES, umbral, decision, COSTOS } from './model.js';
 import { termofisicas, geometria } from './engine.js';
 import { nombreRollo } from './furnace.js';
 import { Grafica, Relleno, MapaRiesgo, CintaT, Ridgeline } from './charts.jsx';
-import { SUBVISTAS } from './lateral.jsx';
+import { Pestanas, panelDe } from './lateral.jsx';
 import { n, hrs, pct, rangoPct, Icono, useNumero, useMedia } from './ui.jsx';
 const { useState } = React;
 
@@ -11,9 +11,18 @@ const GRIS = '#5f676a', FRIO = '#2394c4', CAL = '#e06a00';
 const limTxt = (lo, hi, u) => [Number.isFinite(lo) && `≥ ${lo}`, Number.isFinite(hi) && `≤ ${hi}`].filter(Boolean).join(' · ') || 'libre';
 const posLog = (v) => `${((Math.log10(Math.max(v, 1e-4)) + 4) / 4) * 100}%`;
 
-export function Tablero({ res, receta, costos, setCostos, aplicar, exportar, tVista, ocupado, sub, setSub }) {
+// pestana: optimizacion | rollos | termico | tablas (la elige la navegación; ver src/navegacion.js)
+export function Tablero({ res, receta, costos, setCostos, aplicar, exportar, tVista, ocupado, pestana: sub, ir }) {
   const movil = useMedia('(max-width: 860px)');
-  if (!res) return <div className="tablero"><p className="vacio">Agrega rollos a la carga para ver el modelo.</p></div>;
+  const extra = (<>
+    <span className="etiqueta">Receta {n(receta.Tsat)} °C · {hrs(receta.tSat)} h</span>
+    <label className="num">Hora de horno<input type="number" min="1" max="60" value={costos.hora} onChange={(e) => setCostos((c) => ({ ...c, hora: +e.target.value || 1 }))} /><em>pr</em></label>
+    <label className="num">Re-recocer un rollo<input type="number" min="5" max="300" value={costos.interno} onChange={(e) => setCostos((c) => ({ ...c, interno: +e.target.value || 5 }))} /><em>pr</em></label>
+    <span className="tenue nota-costos" title="pr = costo de una prueba de tensión · costos de ejemplo">pr = costo de una prueba de tensión · costos de ejemplo</span>
+    <button className="boton chico" onClick={exportar} disabled={!res}><Icono.bajar t={14} />CSV</button>
+  </>);
+  const barra = <Pestanas vista="dashboard" pestana={sub} ir={ir} extra={extra} />;
+  if (!res) return <div className="tablero">{barra}<p className="vacio">Agrega rollos a la carga para ver el modelo.</p></div>;
   const { filas, opt, tDraws, tP10, tP90, ventana, evs, critico, rollos, sims, iRec } = res;
   const x = filas.map((f) => f.t), rec = filas[iRec], dt = receta.tSat - opt.t, ahorro = rec.total - opt.total;
   const nombre = (i) => `Pos. ${i + 1} · ${nombreRollo(rollos[i])}`;
@@ -62,20 +71,10 @@ export function Tablero({ res, receta, costos, setCostos, aplicar, exportar, tVi
 
   return (
     <div className={`tablero ${ocupado ? 'ocupado' : ''}`}>
-      <div className="filtros">
-        <div className="segmentos" role="tablist" aria-label="Sub-vistas del dashboard">
-          {SUBVISTAS.map((s) => <button key={s.id} role="tab" aria-selected={sub === s.id} onClick={() => setSub(s.id)}>{s.nombre}</button>)}
-        </div>
-        <span className="etiqueta">Receta {n(receta.Tsat)} °C · {hrs(receta.tSat)} h</span>
-        <label className="num">Hora de horno<input type="number" min="1" max="60" value={costos.hora} onChange={(e) => setCostos((c) => ({ ...c, hora: +e.target.value || 1 }))} /><em>pr</em></label>
-        <label className="num">Re-recocer un rollo<input type="number" min="5" max="300" value={costos.interno} onChange={(e) => setCostos((c) => ({ ...c, interno: +e.target.value || 5 }))} /><em>pr</em></label>
-        <span className="tenue nota-costos" title="pr = costo de una prueba de tensión · costos de ejemplo">pr = costo de una prueba de tensión · costos de ejemplo</span>
-        <span className="espacio" />
-        <button className="boton" onClick={exportar}><Icono.bajar t={14} />CSV</button>
-      </div>
+      {barra}
 
       {sub === 'optimizacion' && (
-        <div className="sub sub-opt" data-sub="optimizacion">
+        <div className="sub sub-opt" data-sub="optimizacion" {...panelDe('optimizacion')}>
           <section className="tarjeta">
             <h3>Tiempo de saturación óptimo</h3>
             <HeroeT t={opt.t} delta={delta} />
@@ -112,7 +111,7 @@ export function Tablero({ res, receta, costos, setCostos, aplicar, exportar, tVi
       )}
 
       {sub === 'rollos' && (
-        <div className="sub sub-rollos" data-sub="rollos">
+        <div className="sub sub-rollos" data-sub="rollos" {...panelDe('rollos')}>
           <section className="tarjeta">
             <h3>Riesgo por rollo con la receta</h3>
             <p className="desc">Punto: media. Barra: 80 % de los modelos plausibles. Raya: umbral para mandar a laboratorio.</p>
@@ -142,7 +141,7 @@ export function Tablero({ res, receta, costos, setCostos, aplicar, exportar, tVi
       )}
 
       {sub === 'termico' && (
-        <div className="sub sub-termico" data-sub="termico">
+        <div className="sub sub-termico" data-sub="termico" {...panelDe('termico')}>
           <section className="tarjeta">
             <h3>Ciclo térmico</h3>
             <p className="desc">Área: brecha caliente–frío del rollo crítico; gris: puntos fríos de los demás.</p>
@@ -167,7 +166,7 @@ export function Tablero({ res, receta, costos, setCostos, aplicar, exportar, tVi
       )}
 
       {sub === 'tablas' && (
-        <div className="sub sub-tablas" data-sub="tablas">
+        <div className="sub sub-tablas" data-sub="tablas" {...panelDe('tablas')}>
           <section className="tarjeta">
             <h3>Propiedades mecánicas predichas</h3>
             <p className="desc">Mediana y rango del 80 % con la receta actual.</p>

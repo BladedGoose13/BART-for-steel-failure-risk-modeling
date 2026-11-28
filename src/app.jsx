@@ -2,10 +2,11 @@
 import { COSTOS, cargarTablaModelo, evaluar, optimizarCarga, rolloCritico, decision } from './model.js';
 import { gas, T_ENFRIAMIENTO } from './engine.js';
 import { calcular, CANDIDATOS } from './worker.js';
-import { HORNOS, PATIO, MAX_ROLLOS, pila, paraMotor } from './furnace.js';
+import { HORNOS, PATIO, MAX_ROLLOS, pila, paraMotor, nombreRollo } from './furnace.js';
 import { PanelHorno, PanelReceta, Pila, PanelRollo, Visor } from './horno.jsx';
 import { Tablero, lineasTermo } from './tablero.jsx';
-import { Lateral, SECCIONES } from './lateral.jsx';
+import { Lateral, Pestanas, panelDe } from './lateral.jsx';
+import { useNavegacion, VISTAS } from './navegacion.js';
 import { PlantaEnVivo } from './planta.jsx';
 import { DatosConexion } from './datos.jsx';
 import { cargarConfig, guardarConfig, configActual } from './datos/config.js';
@@ -13,7 +14,7 @@ import { SECTORES } from './model.js';
 
 // Modelo de propiedades: demo por defecto; con ?tabla=<url del JSON> se usa la tabla de consulta del BART (docs/02)
 try { const u = new URLSearchParams(location.search).get('tabla'); if (u) cargarTablaModelo(u).catch((e) => console.warn(e.message)); } catch { /* sin URL */ }
-import { n, hrs, Spinner, Icono, useMedia } from './ui.jsx';
+import { n, hrs, Spinner, useMedia } from './ui.jsx';
 
 const { useState, useEffect, useRef, useMemo } = React;
 const Q = 250;
@@ -62,9 +63,7 @@ function App() {
   const [rollos, setRollos] = useState(CARGA_INICIAL);
   const [seleccion, setSeleccion] = useState(null);
   const [costos, setCostos] = useState(() => ({ ...cargarConfig().costos }));
-  const [seccion, setSeccion] = useState('horno');
-  const [sub, setSub] = useState('optimizacion');
-  const [panelAbierto, setPanelAbierto] = useState(typeof window !== 'undefined' && window.matchMedia('(max-width: 860px)').matches ? null : 'carga');
+  const { nav, ir } = useNavegacion();   // proceso / vista / pestaña, guardados en el hash (src/navegacion.js)
   const [colapsadaPref, setColapsadaPref] = useState(() => { try { return localStorage.getItem('recocido.menu') === 'colapsado'; } catch { return false; } });
   const movil = useMedia('(max-width: 860px)'), colapsada = colapsadaPref && !movil;
   const alternarMenu = () => setColapsadaPref((c) => { try { localStorage.setItem('recocido.menu', c ? 'expandido' : 'colapsado'); } catch {} return !c; });
@@ -150,14 +149,14 @@ function App() {
     let l = nuevos;
     while (l.length > 1 && pila(l).altura > HORNOS[k].alturaMax + 1e-6) l = l.slice(0, -1);
     setHorno(k); setReceta({ Tsat: b.receta.Tsat, tSat: b.receta.tSat }); setRollos(l); setSeleccion(null);
-    setSeccion('horno'); setPanelAbierto('carga');
+    ir({ vista: 'horno', pestana: 'carga' });
     avisar(`${b.base}: ${l.length} rollos · ${n(b.receta.Tsat)} °C · ${hrs(b.receta.tSat)} h en el simulador`);
   };
   // Datos y conexión → simulador: rollos importados de Excel/CSV; entran los que caben en el horno actual
   const importarRollos = (lista) => {
     let l = lista.slice(0, MAX_ROLLOS).map((c) => ({ modelo: 'importado', diamInt: 508, ...c, id: nuevoId() }));
     while (l.length > 1 && pila(l).altura > H.alturaMax + 1e-6) l = l.slice(0, -1);
-    setRollos(l); setSeleccion(null); setSeccion('horno'); setPanelAbierto('carga');
+    setRollos(l); setSeleccion(null); ir({ vista: 'horno', pestana: 'carga' });
     avisar(`${l.length} de ${lista.length} rollos importados al simulador${l.length < lista.length ? ' (los demás no caben en el horno)' : ''}`);
   };
   const aplicar = () => { if (!res) return; setReceta((r) => ({ ...r, tSat: res.opt.t })); avisar(`Receta actualizada: ${res.opt.t} h de saturación`); };
@@ -171,44 +170,62 @@ function App() {
     a.download = `recocido_${horno}_${receta.Tsat}C.csv`; a.click();
   };
 
-  // Atajos: espacio reproduce, flechas mueven el tiempo
+  // Atajos: espacio reproduce, flechas mueven el tiempo, 1–3 cambian de vista, «[» colapsa el menú
   useEffect(() => {
     const k = (e) => {
-      if (e.target.closest && e.target.closest('input, textarea, select')) return;
+      if (e.target.closest && e.target.closest('input, textarea, select, [role=tablist]')) return;
       if (e.key === ' ') { if (e.target.closest && e.target.closest('button, [role=button]')) return; e.preventDefault(); alternarR.current(); }
       else if (e.key === 'ArrowRight') buscarR.current(tAnim.current + 0.5);
       else if (e.key === 'ArrowLeft') buscarR.current(tAnim.current - 0.5);
-      else if (/^[1-4]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) setSeccion(SECCIONES[+e.key - 1].id);
+      else if (/^[1-3]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) irR.current({ vista: VISTAS[+e.key - 1].id });
       else if (e.key === '[') alternarMenuR.current();
     };
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
   }, []);
   const alternarR = useRef(alternar), buscarR = useRef(buscar);
-  const alternarMenuR = useRef(alternarMenu);
-  alternarR.current = alternar; buscarR.current = buscar; alternarMenuR.current = alternarMenu;
+  const alternarMenuR = useRef(alternarMenu), irR = useRef(ir);
+  alternarR.current = alternar; buscarR.current = buscar; alternarMenuR.current = alternarMenu; irR.current = ir;
 
-  // Elegir un rollo (en el 3D o en la pila) abre su panel; si se deselecciona, vuelve el panel de la carga
+  // Elegir un rollo (en el 3D o en la pila) abre la pestaña «Rollo»; si se deselecciona estando ahí, vuelve «Carga».
+  // Son cambios automáticos: reemplazan la entrada del historial en vez de agregar una.
+  const selPrevia = useRef(seleccion);
   useEffect(() => {
-    if (seleccion) { setPanelAbierto('rollo'); if (colapsadaPref && !movil) alternarMenu(); }
-    else setPanelAbierto((p) => (p === 'rollo' ? 'carga' : p));
+    if (selPrevia.current === seleccion) return;
+    selPrevia.current = seleccion;
+    if (nav.vista !== 'horno') return;
+    if (seleccion) ir({ pestana: 'rollo' }, { reemplazar: true });
+    else if (nav.pestana === 'rollo') ir({ pestana: 'carga' }, { reemplazar: true });
   }, [seleccion]);
-  const abrirPanel = (id) => { if (colapsada) alternarMenu(); setPanelAbierto(id); };
 
   const kSel = rollos.findIndex((r) => r.id === seleccion);
   const altura = pila(rollos).altura;
-  const paneles = seccion === 'horno' ? [
-    { id: 'horno', nombre: 'Horno', Ic: Icono.horno, resumen: H.nombre.split(' · ')[0], contenido: <PanelHorno horno={horno} cambiarHorno={cambiarHorno} /> },
-    { id: 'receta', nombre: 'Receta', Ic: Icono.receta, resumen: `${n(receta.Tsat)} °C · ${hrs(receta.tSat)} h`, contenido: <PanelReceta receta={receta} setReceta={setReceta} tOpt={res ? res.opt.t : null} /> },
-    { id: 'carga', nombre: 'Carga', Ic: Icono.pila, resumen: `${rollos.length}/${MAX_ROLLOS} · ${n(altura, 1)} m`,
-      contenido: <Pila horno={horno} rollos={rollos} setRollos={setRollos} seleccion={seleccion} setSeleccion={setSeleccion} critico={criticoId} niveles={niveles} avisar={avisar} nuevoId={nuevoId} /> },
-    { id: 'rollo', nombre: 'Rollo', Ic: Icono.rollo, deshabilitado: kSel < 0, resumen: kSel >= 0 ? `Pos. ${kSel + 1} · ${rollos[kSel].familia} ${rollos[kSel].espesor.toFixed(2)}` : 'elige uno en la pila o el 3D',
-      contenido: kSel >= 0 && (
-        <PanelRollo r={rollos[kSel]} k={kSel} alturaLibre={H.alturaMax - altura}
-          set={(cambio) => setRollos((l) => l.map((r) => (r.id === seleccion ? { ...r, ...cambio } : r)))}
-          quitar={() => { setRollos((l) => l.filter((r) => r.id !== seleccion)); setSeleccion(null); }} />
-      ) },
-  ] : null;
+  const resumenHorno = {
+    carga: `${rollos.length}/${MAX_ROLLOS} · ${n(altura, 1)} m`,
+    receta: `${n(receta.Tsat)} °C · ${hrs(receta.tSat)} h`,
+    rollo: kSel >= 0 ? `Pos. ${kSel + 1}` : '',
+  };
+  const contenidoHorno = nav.vista !== 'horno' ? null : nav.pestana === 'carga' ? (
+    <Pila horno={horno} rollos={rollos} setRollos={setRollos} seleccion={seleccion} setSeleccion={setSeleccion} critico={criticoId} niveles={niveles} avisar={avisar} nuevoId={nuevoId} />
+  ) : nav.pestana === 'receta' ? (<>
+    <PanelReceta receta={receta} setReceta={setReceta} tOpt={res ? res.opt.t : null} />
+    <h3 className="hp-titulo">Tipo de horno <em className="badge naranja">ejemplo</em></h3>
+    <PanelHorno horno={horno} cambiarHorno={cambiarHorno} />
+  </>) : kSel >= 0 ? (<>
+    <h3 className="hp-titulo">Pos. {kSel + 1} · {nombreRollo(rollos[kSel])}</h3>
+    <PanelRollo r={rollos[kSel]} k={kSel} alturaLibre={H.alturaMax - altura}
+      set={(cambio) => setRollos((l) => l.map((r) => (r.id === seleccion ? { ...r, ...cambio } : r)))}
+      quitar={() => { setRollos((l) => l.filter((r) => r.id !== seleccion)); setSeleccion(null); }} />
+  </>) : (
+    <div className="elegir-rollo">
+      <p className="tenue">{rollos.length ? 'Elige un rollo aquí, en la pila o en el horno 3D para editarlo.' : 'La carga está vacía: agrega rollos en la pestaña Carga.'}</p>
+      {rollos.map((r, k) => k).reverse().map((k) => (
+        <button key={rollos[k].id} className="opcion-rollo" data-id={rollos[k].id} onClick={() => setSeleccion(rollos[k].id)}>
+          <b className="mono">{k + 1}</b><span>{nombreRollo(rollos[k])}</span>{niveles && niveles[rollos[k].id] && <i className={`punto ${niveles[rollos[k].id]}`} />}
+        </button>
+      ))}
+    </div>
+  );
   const listo = !!completo || !rollos.length;
   // Pantalla de arranque de index.html: registra pasos y la retira cuando termina la simulación inicial
   useEffect(() => { window.arranque?.paso(`Interfaz montada: simulando ${rollos.length} rollos y ${CANDIDATOS.length} tiempos de saturación`); }, []);
@@ -225,22 +242,28 @@ function App() {
         </div>
       )}
       <div className={`app ${colapsada ? 'menu-colapsado' : ''}`}>
-        <Lateral colapsada={colapsada} alternar={alternarMenu} seccion={seccion} setSeccion={setSeccion} sub={sub} setSub={setSub}
-          paneles={paneles} abierto={panelAbierto} abrir={abrirPanel} />
-        {seccion === 'horno' && (
+        <Lateral colapsada={colapsada} alternar={alternarMenu} nav={nav} ir={ir} />
+        {nav.vista === 'horno' && (
           <main className="vista-horno">
-            <Visor escenaRef={escenaRef} rollos={rollos} sims={sims} horno={horno} receta={receta} vista={vista} setVista={setVista} seleccion={seleccion} setSeleccion={setSeleccion}
-              critico={criticoId} proceso={proceso} tAnim={tAnim} reproduciendo={rep} alternar={alternar} buscar={buscar} vel={vel} setVel={setVel} ocupado={ocupado} />
+            <Pestanas vista="horno" pestana={nav.pestana} ir={ir} resumenes={resumenHorno} />
+            <div className="horno-cuerpo">
+              <section className={`horno-panel hp-${nav.pestana}`} {...panelDe(nav.pestana)}>{contenidoHorno}</section>
+              <Visor escenaRef={escenaRef} rollos={rollos} sims={sims} horno={horno} receta={receta} vista={vista} setVista={setVista} seleccion={seleccion} setSeleccion={setSeleccion}
+                critico={criticoId} proceso={proceso} tAnim={tAnim} reproduciendo={rep} alternar={alternar} buscar={buscar} vel={vel} setVel={setVel} ocupado={ocupado} />
+            </div>
           </main>
         )}
-        {seccion === 'dashboard' && (
-          <main className="vista-tablero"><Tablero res={res} receta={receta} costos={costos} setCostos={setCostos} aplicar={aplicar} exportar={exportar} tVista={tVista} ocupado={ocupado} sub={sub} setSub={setSub} /></main>
+        {nav.vista === 'dashboard' && (
+          <main className="vista-tablero"><Tablero res={res} receta={receta} costos={costos} setCostos={setCostos} aplicar={aplicar} exportar={exportar} tVista={tVista} ocupado={ocupado} pestana={nav.pestana} ir={ir} /></main>
         )}
-        {seccion === 'planta' && (
-          <main className="vista-planta"><PlantaEnVivo abrirEnSimulador={abrirEnSimulador} avisar={avisar} movil={movil} /></main>
+        {nav.vista === 'en-vivo' && (
+          <main className="vista-planta"><PlantaEnVivo abrirEnSimulador={abrirEnSimulador} avisar={avisar} movil={movil} pestana={nav.pestana} ir={ir} /></main>
         )}
-        {seccion === 'datos' && (
-          <main className="vista-datos"><DatosConexion costos={costos} setCostos={setCostos} importarRollos={importarRollos} avisar={avisar} /></main>
+        {nav.vista === 'conexion' && (
+          <main className="vista-datos">
+            <div className="pestanas-barra"><h2 className="vista-titulo">Datos y conexión</h2></div>
+            <DatosConexion costos={costos} setCostos={setCostos} importarRollos={importarRollos} avisar={avisar} />
+          </main>
         )}
         <div className={aviso ? 'toast' : 'sr-only'} role="status" aria-live="polite" aria-atomic="true">{aviso}</div>
       </div>
