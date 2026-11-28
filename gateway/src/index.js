@@ -4,6 +4,8 @@
 //   GATEWAY_INGESTA_TOKEN (opcional: exige Authorization: Bearer en POST /ingesta)
 //   GATEWAY_DB_URL (vacía: historial en memoria; definida: TimescaleDB, ver sql/001_lecturas.sql)
 //   GATEWAY_CORS_ORIGEN (vacía: sin CORS; lista separada por comas para GET /historial)
+//   Gemelo con la T medida (fuente planta): GATEWAY_PLANTA_VELOCIDAD (60, debe coincidir con la planta virtual; 1 = planta real)
+//     · GATEWAY_GEMELO (1; 0 lo apaga) · GATEWAY_GEMELO_T (T_gas_pv | T_campana_int) · GATEWAY_ESTIMACION_MS (5000)
 //   Solo fuente simulado: GATEWAY_VELOCIDAD (1) · GATEWAY_BASES (24) · GATEWAY_SEMILLA (42)
 import { crearConector } from './conectores/index.js';
 import { crearRelojReal } from './reloj.js';
@@ -13,6 +15,7 @@ import { crearAlmacenMemoria } from './almacen.js';
 import { crearRutaHistorial } from './historial.js';
 import { crearRutaIngesta } from './ingesta.js';
 import { resolverPuertos } from './puertos.js';
+import { GemeloGateway } from './gemelo.js';
 
 const fuente = process.env.GATEWAY_FUENTE || 'planta';
 const puertos = resolverPuertos();
@@ -36,7 +39,13 @@ const almacen = usaBaseDeDatos
   ? await (await import('./almacen-timescale.js')).crearAlmacenTimescale({ url: process.env.GATEWAY_DB_URL })
   : crearAlmacenMemoria();
 
-const gateway = new Gateway({ conector, reloj, almacen });
+// Gemelo digital con la T medida: solo con fuentes reales (el simulado ya trae su propia estimación con la curva planeada).
+// Modelo de propiedades de DEMOSTRACIÓN (JMAK); costos y especificaciones de ejemplo.
+const usaGemelo = fuente !== 'simulado' && process.env.GATEWAY_GEMELO !== '0';
+const gemelo = usaGemelo ? new GemeloGateway({
+  velocidad: Number(process.env.GATEWAY_PLANTA_VELOCIDAD ?? 60), fuenteT: process.env.GATEWAY_GEMELO_T || 'T_gas_pv',
+}) : null;
+const gateway = new Gateway({ conector, reloj, almacen, gemelo, estimacionMs: Number(process.env.GATEWAY_ESTIMACION_MS ?? (gemelo ? 5000 : 60000)) });
 await gateway.iniciar({ intervaloMs: 500 });
 
 // WebSocket hacia la app (8787) y HTTP de ingesta/historial (8788): servidores separados.
@@ -47,6 +56,7 @@ const puertoWs = await servidorWs.escuchar();
 const puertoHttp = await servidorHttp.escuchar();
 
 console.log(`Gateway (${fuente}, solo lectura, historial ${usaBaseDeDatos ? 'TimescaleDB' : 'en memoria'}) · velocidad x${velocidad}`);
+if (gemelo) console.log(`  Gemelo con la T medida (${gemelo.fuenteT}), planta a x${gemelo.velocidad}, estimación cada ${gateway.estimacionMs / 1000} s · modelo de propiedades de DEMOSTRACIÓN`);
 console.log(`  WebSocket       ws://${host}:${puertoWs}`);
 console.log(`  Ingesta/historial http://${host}:${puertoHttp}  (POST /ingesta, GET /historial, GET /salud)`);
 if (!process.env.GATEWAY_INGESTA_TOKEN) console.warn('Aviso: POST /ingesta sin token (GATEWAY_INGESTA_TOKEN no definida): úsala solo en una red de confianza.');

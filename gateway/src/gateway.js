@@ -7,8 +7,9 @@ import { crearAlmacenMemoria } from './almacen.js';
 import { iso } from './reloj.js';
 
 export class Gateway {
-  constructor({ conector, reloj, almacen = crearAlmacenMemoria(), normalizador, latidoMs = 5000, muestrasMs = 1000, estimacionMs = 60000 }) {
+  constructor({ conector, reloj, almacen = crearAlmacenMemoria(), normalizador, gemelo = null, latidoMs = 5000, muestrasMs = 1000, estimacionMs = 60000 }) {
     this.conector = conector; this.reloj = reloj; this.almacen = almacen;
+    this.gemelo = gemelo;            // si existe, calcula las estimaciones con la T medida (src/gemelo.js)
     this.latidoMs = latidoMs; this.muestrasMs = muestrasMs; this.estimacionMs = estimacionMs;
     this.suscriptores = new Set();
     this.valores = new Map();        // base -> { variable: { v, q } }
@@ -56,6 +57,7 @@ export class Gateway {
 
   _registrar(n) {
     this.almacen.guardar(n);
+    this.gemelo?.lectura(n);
     const dato = { v: n.valor, q: n.calidad };
     (this.valores.get(n.base) || this.valores.set(n.base, {}).get(n.base))[n.variable] = dato;
     (this.pendientes.get(n.base) || this.pendientes.set(n.base, {}).get(n.base))[n.variable] = dato;
@@ -98,7 +100,14 @@ export class Gateway {
     if (ahora - this.ultimo.muestras >= this.muestrasMs) { this.vaciarMuestras(); this.ultimo.muestras = ahora; }
     if (ahora - this.ultimo.estimacion >= this.estimacionMs) {
       this.ultimo.estimacion = ahora;
-      for (const e of this.conector.estimaciones()) this._publicar({ tipo: 'estimacion', base: e.base, t: iso(e.t), rollos: e.rollos });
+      const estimaciones = this.gemelo ? this.gemelo.estimaciones(ahora, this.conector.bases()) : this.conector.estimaciones();
+      for (const e of estimaciones) {
+        this._publicar({
+          tipo: 'estimacion', base: e.base, t: iso(e.t), rollos: e.rollos,
+          ...(e.degradada === undefined ? {} : { degradada: e.degradada, motivo: e.motivo ?? null, fuente_T: e.fuente_T ?? null }),
+          ...(e.ejemplo ? { ejemplo: true } : {}),
+        });
+      }
     }
     if (ahora - this.ultimo.latido >= this.latidoMs) { this.ultimo.latido = ahora; this._publicar({ tipo: 'latido', t: iso(ahora) }); }
   }
