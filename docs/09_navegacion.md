@@ -1,6 +1,6 @@
 # Navegación en 3 niveles
 
-Estado: implementada en v0.4 (rama `navegacion`). Código: `src/navegacion.js` (lógica pura y hook `useNavegacion`),
+Estado: implementada (rama `navegacion`). Código: `src/navegacion.js` (lógica pura y hook `useNavegacion`),
 `src/lateral.jsx` (menú lateral y fila de pestañas), `src/app.jsx` (render de cada vista y atajos) y
 `src/vivo.js` + `src/vivopaneles.jsx` (modo En vivo → Horno 3D).
 
