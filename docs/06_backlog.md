@@ -48,7 +48,7 @@
   del rollo calentándose; aparece < 2 s.
 - [x] **P1.6 Accesibilidad:** pila operable con teclado (mover arriba/abajo, quitar), tabla alternativa para cada
   gráfica, foco visible, `aria-live` para avisos y alarmas.
-- [ ] **P1.7 Limpieza:** quitar reglas CSS de v2 que ya no se usan, componentes muertos, comentarios viejos.
+- [x] **P1.7 Limpieza:** quitar reglas CSS de v2 que ya no se usan, componentes muertos, comentarios viejos.
 
 ## P2 — después
 

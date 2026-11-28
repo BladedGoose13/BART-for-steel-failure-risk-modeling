@@ -125,3 +125,10 @@ Una entrada por tarea: fecha y hora, tarea del backlog, qué cambió, decisiones
 - Cada gráfica (Grafica, MapaRiesgo, CintaT, Ridgeline) tiene el botón «Ver como tabla» que abre un diálogo modal (Esc cierra, foco atrapado y devuelto al botón; máx. ~60 filas por muestreo). No agrega alto a la vista, así que no rompe el sin-scroll.
 - Planta en vivo: región `aria-live` oculta con la alarma activa más reciente y registro abierto con `aria-live`.
 - Foco visible reforzado en pila, fichas y menú. e2e: pasos «a11y».
+
+## P1.7 Limpieza
+- `src/styles.css`: 794 → 708 líneas (−86 netas). Se quitaron ~50 selectores de clases sin uso (verificados con grep en `src/*.jsx`, `src/*.js`, `build.mjs`), reglas de media query que solo los usaban, y los keyframes `aparecer` y `calentar` que quedaron huérfanos.
+- Se conservaron por ser dinámicas: `c-${c.id}` (columnas de la tabla de Planta), `d-${densidad}` (`.planta.d-compacta`) y `m-${marca}` (`m-critico`, `m-aviso`, `m-viejo`). Esta última fue un falso positivo de la primera pasada y se restauró tras el e2e.
+- Comentarios: las secciones «v3», «v4», «v5» y «v6» pasaron a nombres descriptivos.
+- Revisión de componentes/funciones muertas: ninguna declaración de nivel superior en `src/*.js(x)` aparece una sola vez (`crearGemelo` y `modeloActual` sí se usan, en `src/datos/` y en tests).
+- Verificación: `npm run build`, `npm test` y `npm run test:e2e` pasan sin errores de consola. Las capturas de 1440 y 390 se ven idénticas; las diferencias de píxeles caen en regiones animadas (escena 3D, cursor del ciclo) y también aparecen entre dos corridas del mismo código.
