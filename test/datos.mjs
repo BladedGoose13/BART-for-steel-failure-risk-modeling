@@ -3,6 +3,8 @@ import { crearGenerador } from '../src/datos/generadorDemo.js';
 import { crearStore } from '../src/datos/store.js';
 import { parsearCSV, agrupar } from '../src/datos/fuenteRepeticion.js';
 import { EVENTOS_CICLO } from '../src/datos/fuente.js';
+import { derivar, hojasExport, tablaPlana } from '../src/datos/tabla.js';
+import { crearXlsx, crearCSV, crearTSV } from '../src/excel.js';
 let fallas = 0;
 const ok = (c, m) => { console.log(`${c ? 'ok ' : 'MAL'} ${m}`); if (!c) fallas++; };
 
@@ -39,7 +41,15 @@ ok(alarmas.length > 0, `alarmas generadas: ${[...cods].join(', ')}`);
 ok(alarmas.every((m) => m.codigo && m.severidad && typeof m.activa === 'boolean' && m.t), 'alarmas con el formato del contrato');
 // forzar fallas: con probFalla=1 deben aparecer congelado y ventilador/dosis
 const cF = new Set(F.filter((m) => m.tipo === 'alarma' && m.activa).map((m) => m.codigo));
-ok(cF.has('SENSOR_CONGELADO') && cF.has('VENTILADOR_DETENIDO') && cF.has('DOSIS_INSUFICIENTE'), `fallas inyectadas disparan alarmas: ${[...cF].join(', ')}`);
+ok(cF.has('SENSOR_CONGELADO') && cF.has('DOSIS_INSUFICIENTE'), `fallas aleatorias disparan alarmas: ${[...cF].join(', ')}`);
+// falla inyectada a mano (botón «Simular falla» de la demo): la alarma sale en el siguiente paso
+{
+  const g = crearGenerador({ semilla: 3, probFalla: 0 }), ini = g.estadoInicial();
+  const enProc = ini.bases.filter((b) => ['calentamiento', 'saturacion'].includes(b.fase)).map((b) => b.base);
+  g.inyectar(enProc[0], 'ventilador_detenido'); g.inyectar(enProc[1], 'termopar_congelado');
+  const m = [...g.avanzar(5), ...g.avanzar(120)].filter((x) => x.tipo === 'alarma' && x.activa);
+  ok(m.some((x) => x.base === enProc[0] && x.codigo === 'VENTILADOR_DETENIDO') && m.some((x) => x.base === enProc[1] && x.codigo === 'SENSOR_CONGELADO'), 'falla inyectada: ventilador detenido y termopar congelado disparan su alarma');
+}
 // sin fallas no hay alarmas de sensor
 const S = correr(11, 20, 60, { probFalla: 0 }).filter((m) => m.tipo === 'alarma' && ['SENSOR_CONGELADO', 'VENTILADOR_DETENIDO'].includes(m.codigo));
 ok(S.length === 0, 'sin fallas: sin congelado ni ventilador detenido');
@@ -48,6 +58,7 @@ const es = A.filter((m) => m.tipo === 'estimacion').at(-1);
 ok(es.rollos.every((r) => r.dosis >= 0 && r.dosis_req > 0 && r.p >= 0 && r.p <= 1 && r.p10 <= r.p90), 'estimaciones con dosis y riesgo válidos');
 const m1 = A.find((m) => m.tipo === 'muestras');
 ok(m1.valores.T_gas_pv && 'v' in m1.valores.T_gas_pv && m1.valores.T_gas_pv.q === 'good', 'muestras con { v, q }');
+ok(A.filter((m) => m.tipo === 'muestras').every((m) => Object.values(m.valores).every((o) => Number.isFinite(o.v))), 'muestras siempre numéricas (también al empezar un ciclo nuevo)');
 // store
 {
   const st = crearStore({ hzUI: 1000 });
@@ -56,6 +67,15 @@ ok(m1.valores.T_gas_pv && 'v' in m1.valores.T_gas_pv && m1.valores.T_gas_pv.q ==
   const f = st.foto();
   ok(Object.keys(f.bases).length === 24 && f.registro.length > 0 && f.bases.B01.serie.T_gas_pv.length > 0, 'store: 24 bases, registro y serie de tendencia');
   ok(st.foto() === f, 'store: foto estable sin cambios');
+  // tabla de Planta en vivo y exportación
+  const d = derivar(f), k = d.kpi;
+  ok(d.filas.length === 24 && k.calentamiento + k.saturacion + k.enfriamiento === k.activas && d.filas.every((x) => x.plan && x.tCiclo >= 0 && x.accion.texto), `tabla: 24 filas con plan y acción (activas ${k.activas}, riesgo ${k.riesgo}, alarmas ${k.alarmas})`);
+  const hojas = hojasExport(d.filas, { tRef: d.tRef });
+  ok(hojas[0].filas.length === 25 && hojas[0].filas[0].includes('T gas PV (°C)') && hojas[1].filas.length > 25 && hojas[1].filas[0].includes('Espesor (mm)'), 'exportación: hoja de bases y de rollos con unidades');
+  const x = crearXlsx(hojas), tx = Buffer.from(x).toString('utf8');
+  ok(x[0] === 0x50 && x[1] === 0x4b && tx.includes('xl/worksheets/hoja2.xml') && tx.includes('>B24<') && Buffer.from(x).readUInt32LE(x.length - 22) === 0x06054b50, `xlsx: ZIP válido con las hojas (${x.length} bytes)`);
+  const csv = crearCSV(tablaPlana(hojas));
+  ok(csv.charCodeAt(0) === 0xfeff && csv.split('\r\n').length === hojas[1].filas.length + 1 && crearTSV([['a', 'b,c']]) === 'a\tb,c', 'CSV con BOM (una fila por rollo) y TSV');
 }
 // repetición CSV
 {
