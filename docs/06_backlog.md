@@ -16,7 +16,7 @@
 - [ ] **P0.4 Gráficas más contundentes**: mapa de riesgo rollo × tiempo, héroe de t* con cinta de rango, costo
   con anotación del óptimo, ciclo con la brecha térmica, dosis con llegada, *ridgeline* de propiedades
   (`docs/04_diseno.md`). *Acepta:* cada gráfica comunica una idea sin leer el texto; tooltips; leyendas.
-- [ ] **P0.5 Capa de fuentes de datos** (`src/datos/`): interfaz `FuenteDatos`, store en vivo fuera de React,
+- [x] **P0.5 Capa de fuentes de datos** (`src/datos/`): interfaz `FuenteDatos`, store en vivo fuera de React,
   `FuenteDemo` en un Worker (24 bases, fallas inyectadas, semilla fija), `FuenteGateway` (WebSocket con
   reconexión y latido), `FuenteRepeticion` (CSV). Contrato de mensajes de `docs/02_arquitectura.md`.
   *Acepta:* pruebas en Node del generador demo (fases, eventos, alarmas reproducibles con la semilla).
