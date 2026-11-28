@@ -57,6 +57,7 @@ export class Normalizador {
       if (valor !== v.valor) { v.tCambio = t; }
       v.valor = valor; v.t = t;
     }
+    v.periodoMs = this._periodo(variable, lec.origen);
 
     // Rango físico
     const rango = this.rangos[variable];
@@ -77,7 +78,7 @@ export class Normalizador {
 
     // Datos viejos / congelados
     if (num && this._puedeCongelarse(variable, valor)) {
-      const limite = this.reglas.factorCongelado * this.reglas.periodoEsperadoMs;
+      const limite = this.reglas.factorCongelado * v.periodoMs;
       if (t - v.tCambio > limite) {
         v.congelada = true;
         if (calidad === 'good') calidad = 'uncertain';
@@ -94,6 +95,12 @@ export class Normalizador {
       if (variable === 'T_gas_pv' || variable === 'T_gas_sp') this._desviacion(base, b, t);
     }
     return { ...lec, calidad };
+  }
+
+  // Periodo esperado entre lecturas: los nodos de ingesta y algunas variables lentas (T_carga) publican menos seguido
+  _periodo(variable, origen) {
+    if (origen === 'ingesta') return this.reglas.periodoIngestaMs;
+    return this.reglas.periodoVariableMs?.[variable] ?? this.reglas.periodoEsperadoMs;
   }
 
   _puedeCongelarse(variable, valor) {
@@ -142,11 +149,10 @@ export class Normalizador {
   // desviación con el tiempo transcurrido. Devuelve las lecturas degradadas (una vez por variable).
   revisar(t) {
     const degradadas = [];
-    const limite = this.reglas.factorCongelado * this.reglas.periodoEsperadoMs;
     for (const [base, b] of this.bases) {
       for (const [variable, v] of b.vars) {
         if (typeof v.valor !== 'number' || !this._puedeCongelarse(variable, v.valor)) continue;
-        if (!v.congelada && t - v.tCambio > limite) {
+        if (!v.congelada && t - v.tCambio > this.reglas.factorCongelado * (v.periodoMs ?? this.reglas.periodoEsperadoMs)) {
           v.congelada = true;
           if (v.calidad === 'good') { v.calidad = 'uncertain'; degradadas.push({ base, variable, valor: v.valor, calidad: 'uncertain', t: v.t }); }
           this._setAlarma(base, 'SENSOR_CONGELADO', variable, true, t, `Sin cambio en ${Math.round((t - v.tCambio) / 1000)} s`);

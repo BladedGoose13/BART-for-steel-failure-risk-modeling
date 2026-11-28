@@ -105,3 +105,34 @@ test('almacén en memoria: guardar / consultar', () => {
 test('fábrica de conectores', () => {
   assert.throws(() => crearConector({ fuente: 'inexistente' }), /sin conector/);
 });
+
+test('ceros legítimos: quemadores, corriente, flujos y agua en 0 no son SENSOR_CONGELADO; un valor pegado distinto de 0 sí', () => {
+  const { n, alarmas } = norm({ periodoEsperadoMs: 2000 });
+  const ceros = ['quemadores_pct', 'vent_rpm', 'vent_A', 'flujo_N2', 'flujo_H2', 'enfriamiento_agua', 'H2_pct'];
+  for (let t = 0; t <= 60000; t += 2000) for (const v of ceros) assert.equal(n.procesar(lec(v, 0, t)).calidad, 'good', v);
+  assert.deepEqual(n.revisar(120000), []);
+  // las booleanas de campanas y la consigna tampoco se congelan
+  n.procesar(lec('campana_calentamiento', true, 0)); n.procesar(lec('campana_enfriamiento', false, 0));
+  assert.deepEqual(n.revisar(120000), []);
+  assert.deepEqual(alarmas, []);
+  // pegado en un valor que no es el cero: congelado
+  for (let t = 0; t <= 10000; t += 2000) n.procesar(lec('quemadores_pct', 37.5, t));
+  n.procesar(lec('flujo_N2', 9.5, 0));
+  assert.equal(n.procesar(lec('quemadores_pct', 37.5, 12000)).calidad, 'uncertain');
+  assert.deepEqual(n.revisar(60000).map((d) => d.variable), ['flujo_N2']);
+  assert.deepEqual(alarmas.map((a) => [a.codigo, a.variable]).sort(), [['SENSOR_CONGELADO', 'flujo_N2'], ['SENSOR_CONGELADO', 'quemadores_pct']]);
+});
+
+test('periodo por variable y por origen: T_carga (5 s) y la ingesta no se marcan como viejas con su ritmo normal', () => {
+  const { n, alarmas } = norm({ periodoEsperadoMs: 2000 });
+  // T_carga llega cada 5 s con cambios: nunca se congela; sin llegar 16 s sí (3 x 5 s = 15 s)
+  for (let t = 0; t <= 20000; t += 5000) n.procesar(lec('T_carga', 400 + t / 1000, t));
+  assert.deepEqual(n.revisar(34000), []);
+  assert.equal(n.revisar(36500).length, 1);
+  // origen ingesta: periodo de 5 s
+  const e = norm({ periodoEsperadoMs: 2000 });
+  e.n.procesar({ ...lec('T_calentamiento', 300, 0), origen: 'ingesta' });
+  assert.deepEqual(e.n.revisar(14000), []);
+  assert.equal(e.n.revisar(16000).length, 1);
+  assert.equal(alarmas.length, 1);
+});

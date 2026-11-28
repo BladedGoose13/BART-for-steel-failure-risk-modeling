@@ -38,7 +38,9 @@ export class ConectorPlanta extends ConectorBase {
     this.opcua = new ConectorOpcUa({ ...comun, opcua });
     this.mqtt = new ConectorMqtt({ ...comun, mqtt });
     this.hijos = [this.opcua, this.mqtt];
-    this.periodoEsperadoMs = config.periodoEsperadoMs || this.opcua.periodoEsperadoMs;
+    // OPC UA solo reporta CAMBIOS y entrega con ~2.7 s de retraso (muestreo + publicación): un valor de dos decimales que
+    // se repite una vez ya pasa de 3 x 2 s. Con 5 s el SENSOR_CONGELADO tarda ~15 s y no parpadea (EJEMPLO, configurable).
+    this.periodoEsperadoMs = config.periodoEsperadoMs || Math.max(this.opcua.muestreoMs, 5000);
     for (const h of this.hijos) {
       h.alRecibir((l) => this.emitirLectura(l));
       h.alEvento((ev) => this.emitirEvento(ev));
