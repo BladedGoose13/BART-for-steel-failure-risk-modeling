@@ -43,6 +43,7 @@ export async function iniciarPlantaVirtual(opciones = {}) {
     abiertos.push(() => opcua.cerrar());
     const broker = await crearBroker({ puerto: puertoMqtt, host, grupo: GRUPO });
     abiertos.push(() => broker.cerrar());
+    await opciones.alBrokerListo?.(broker);       // gancho (pruebas): el broker ya existe y los nodos aún no publican
 
     const ultimosNave = new Map();           // base -> valores MQTT más recientes (para DBIRTH/rebirth)
     const ciclosPublicados = new Map();      // base -> id del último ciclo publicado
