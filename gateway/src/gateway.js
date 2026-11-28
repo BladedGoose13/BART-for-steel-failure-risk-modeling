@@ -16,6 +16,7 @@ export class Gateway {
     // (uncertain si el normalizador los marcó congelados) viaja con ellos; no se vuelven a guardar en el historial.
     this.refrescoMs = refrescoMs; this.ultimaPub = new Map();
     this.suscriptores = new Set();
+    this.subsCampo = new Set();
     this.valores = new Map();        // base -> { variable: { v, q } }
     this.alarmasActivas = new Map(); // `${base}|${codigo}|${variable}` -> mensaje de alarma
     this.pendientes = new Map();     // base -> { variable: { v, q } } desde el último vaciado
@@ -29,6 +30,9 @@ export class Gateway {
   }
 
   suscribir(cb) { this.suscriptores.add(cb); return () => this.suscriptores.delete(cb); }
+  // cb(bases): tras cada paso del gemelo, con las bases cuyo campo cambió. campo(base, opciones): el mensaje `campo` o null.
+  suscribirCampos(cb) { this.subsCampo.add(cb); return () => this.subsCampo.delete(cb); }
+  campo(base, opciones = {}) { return this.gemelo?.campo ? this.gemelo.campo(base, { periodoS: this.estimacionMs / 1000, ...opciones }) : null; }
   _publicar(msg) { for (const cb of this.suscriptores) cb(msg); }
 
   async iniciar({ intervaloMs = 0 } = {}) {
@@ -121,10 +125,13 @@ export class Gateway {
       for (const e of estimaciones) {
         this._publicar({
           tipo: 'estimacion', base: e.base, t: iso(e.t), rollos: e.rollos,
-          ...(e.degradada === undefined ? {} : { degradada: e.degradada, motivo: e.motivo ?? null, fuente_T: e.fuente_T ?? null }),
+          ...(e.degradada === undefined ? {} : { degradada: e.degradada, motivo: e.motivo ?? null, causa: e.causa ?? null, fuente_T: e.fuente_T ?? null }),
+          ...(Number.isFinite(e.t_proceso) ? { t_proceso: e.t_proceso } : {}), ...(Number.isFinite(e.factor_h) ? { factor_h: e.factor_h } : {}),
           ...(e.ejemplo ? { ejemplo: true } : {}),
         });
       }
+      // Campo del gemelo para el 3D: el servidor lo manda solo a quien observa cada base (mensaje `ver` de la app)
+      if (this.gemelo?.campo) { const bases = estimaciones.map((e) => e.base); for (const cb of this.subsCampo) cb(bases); }
     }
     if (ahora - this.ultimo.latido >= this.latidoMs) { this.ultimo.latido = ahora; this._publicar({ tipo: 'latido', t: iso(ahora) }); }
   }

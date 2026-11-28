@@ -15,10 +15,20 @@
 //
 // Arranque en caliente: si el gateway empieza a ver un ciclo que ya estaba en curso, la historia anterior se reconstruye con
 // la curva PLANEADA hasta el punto que indica la T medida y la fase (en saturación se supone que acaba de empezar:
-// prudente, la dosis queda subestimada) y la estimación sale marcada `degradada` con su motivo.
+// prudente, la dosis queda subestimada) y la estimación sale marcada `degradada` con su motivo (y su `causa`, un código).
+//
+// Ventilador: si `vent_rpm` llega bueno y por debajo de REGLAS.ventiladorMinRpm (la misma regla de la alarma
+// VENTILADOR_DETENIDO), el h de las caras del rollo baja a `factorHSinVentilador` (0.3, EJEMPLO: el mismo supuesto de la
+// planta virtual). Sin la señal del ventilador se usa el h nominal.
+//
+// Campo para el 3D (mensaje `campo`, src/campovivo.js): de cada base activa se guarda una historia de rejillas r–z
+// reducidas (T y dosis por celda, un cuadro por media hora de proceso, a lo más CAMPO.maxCuadros) que el servidor
+// manda SOLO a los clientes que observan esa base.
 import { crearGemelo, gas, T0 } from '../../src/engine.js';
 import { HORNOS, PATIO, paraMotor } from '../../src/furnace.js';
 import { evaluar, dosisRequerida, SECTORES } from '../../src/model.js';
+import { CAMPO, agregarCuadro } from '../../src/campovivo.js';
+import { REGLAS } from './reglas.js';
 import { iso } from './reloj.js';
 
 export const Q_ACTIVACION = 250;                 // kJ/mol (ejemplo; el mismo de src/app.jsx y del simulado)
@@ -30,6 +40,7 @@ const PASO_RECONSTRUIR_S = 120;
 const DIAM_INT_DEFECTO = 508;                    // mm, ojo típico del patio de ejemplo si el rollo no es de PATIO
 
 const r = (v, d) => Math.round(v * 10 ** d) / 10 ** d;
+const sig3 = (v) => (v < 1e-4 ? 0 : Number(v.toPrecision(3)));   // dosis: 3 cifras (debajo de 1e-4 h-eq no se ve en el mapa)
 const acotar = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // El Excel de Ternium trae el diámetro interior; el mensaje `ciclo` no. Si el rollo es de los del patio de ejemplo se toma de ahí.
@@ -40,17 +51,19 @@ export function diamIntDe(rollo) {
 
 export class GemeloGateway {
   // velocidad: factor de tiempo de la planta (1 = real). fuenteT: variable preferida para la frontera.
-  constructor({ velocidad = 60, malla = MALLA, fuenteT = 'T_gas_pv', maxAvanceMs = 10 * 60 * 1000, edadMaxCargaMs = 30000, Q = Q_ACTIVACION } = {}) {
+  constructor({ velocidad = 60, malla = MALLA, fuenteT = 'T_gas_pv', maxAvanceMs = 10 * 60 * 1000, edadMaxCargaMs = 30000, Q = Q_ACTIVACION,
+    ventiladorMinRpm = REGLAS.ventiladorMinRpm, factorHSinVentilador = 0.3 } = {}) {
     if (!(velocidad > 0)) throw new Error('GemeloGateway: velocidad debe ser mayor que 0');
     if (!['T_gas_pv', 'T_campana_int'].includes(fuenteT)) throw new Error('GemeloGateway: fuenteT debe ser T_gas_pv o T_campana_int');
-    Object.assign(this, { velocidad, malla, fuenteT, maxAvanceMs, edadMaxCargaMs, Q });
+    if (!(factorHSinVentilador > 0 && factorHSinVentilador <= 1)) throw new Error('GemeloGateway: factorHSinVentilador debe estar en (0, 1]');
+    Object.assign(this, { velocidad, malla, fuenteT, maxAvanceMs, edadMaxCargaMs, Q, ventiladorMinRpm, factorHSinVentilador });
     this.medidas = new Map();   // base -> { T_gas_pv: { v, q, t, nuevas: [v...] }, T_campana_int: ..., T_carga: ... }
     this.bases = new Map();     // base -> estado del ciclo en curso
   }
 
   // ---- entradas -----------------------------------------------------------------------------------------------
   lectura(n) {
-    if (n.variable !== 'T_gas_pv' && n.variable !== 'T_campana_int' && n.variable !== 'T_carga') return;
+    if (!['T_gas_pv', 'T_campana_int', 'T_carga', 'vent_rpm'].includes(n.variable)) return;
     let m = this.medidas.get(n.base);
     if (!m) { m = {}; this.medidas.set(n.base, m); }
     const x = m[n.variable] || (m[n.variable] = { v: null, q: 'bad', t: 0, nuevas: [] });
@@ -74,6 +87,15 @@ export class GemeloGateway {
     return null;
   }
 
+  // Factor del h por el ventilador: { f, sinDato }. Sin la señal (fuente que no la trae) el h es el nominal; con la señal
+  // no buena se conserva el último factor y la estimación se marca degradada.
+  _factorH(base, b) {
+    const x = this.medidas.get(base)?.vent_rpm;
+    if (!x) return { f: b.factorH, sinDato: false };
+    if (x.q !== 'good' || !Number.isFinite(x.v)) return { f: b.factorH, sinDato: true };
+    return { f: x.v < this.ventiladorMinRpm ? this.factorHSinVentilador : 1, sinDato: false };
+  }
+
   // ---- estado de un ciclo -------------------------------------------------------------------------------------
   _nuevo(ci, horno, ahora) {
     const rollos = ci.carga.map((c) => ({ ...c, diamInt: diamIntDe(c) }));
@@ -82,6 +104,7 @@ export class GemeloGateway {
       id: ci.id, horno, receta: ci.receta, carga: ci.carga, params,
       gemelos: params.map((p) => crearGemelo(p, undefined, this.malla)),
       creadoEnFase: ci.fase, activo: false, caliente: false, tUlt: ahora, prevD: null, finalEmitido: false, ultimaT: null,
+      factorH: 1, historia: [], ultima: null,
     };
   }
 
@@ -95,10 +118,22 @@ export class GemeloGateway {
       const x = (T - T_FIN_GAS) / (Tsat - T_FIN_GAS);
       tProc = tRampa + tSat + (x > 0 ? Math.min(T_ENFRIAMIENTO_H, -(tauEnf || 6) * Math.log(Math.min(1, x))) : T_ENFRIAMIENTO_H);
     }
+    this._cuadro(b, gas(0, p), true);
     for (let s = 0; s < tProc * 3600 - 1e-9; s += PASO_RECONSTRUIR_S) {
       const dt = Math.min(PASO_RECONSTRUIR_S, tProc * 3600 - s), g = gas((s + dt / 2) / 3600, p);
       for (const gm of b.gemelos) gm.avanzar(dt, g);
+      this._cuadro(b, g, true);
     }
+  }
+
+  // Cuadro de la historia del campo (rejilla reducida de cada rollo en este instante del proceso)
+  _cuadro(b, Tgas, reconstruido = false) {
+    const c = {
+      t_proceso: b.gemelos[0].estado().t / 3600, T_gas: Tgas, factor_h: b.factorH, reconstruido,
+      rollos: b.gemelos.map((gm, k) => ({ posicion: b.carga[k].posicion, T: Float32Array.from(gm.T), D: Float32Array.from(gm.D) }))
+        .sort((x, y) => x.posicion - y.posicion).slice(0, CAMPO.maxRollos),   // la app dibuja a lo más 4 (los de abajo)
+    };
+    agregarCuadro(b.historia, c);
   }
 
   // ---- estimaciones --------------------------------------------------------------------------------------------
@@ -121,35 +156,58 @@ export class GemeloGateway {
       const med = this._medida(info.base);
       if (med) b.ultimaT = med;
 
-      let degradada = false, motivo = null;
+      let degradada = false, motivo = null, causa = null;
+      const fh = this._factorH(info.base, b);
+      let Tusada;
       if (!b.activo) {
         if (!med) continue;                                 // aún no hay medida buena para arrancar
-        b.activo = true; b.tUlt = ahora;
+        b.activo = true; b.tUlt = ahora; b.factorH = fh.f;
         if (b.creadoEnFase !== 'carga') {                   // el ciclo ya venía en curso: arranque en caliente
           b.caliente = true;
           this._reconstruir(b, fase, med.T);
         }
+        Tusada = med.T;
       } else {
         const T = med?.T ?? b.ultimaT?.T;
         if (T === undefined) continue;
+        b.factorH = fh.f;
         const dtMs = Math.min(Math.max(0, ahora - b.tUlt), this.maxAvanceMs);
         const dtSim = dtMs / 1000 * this.velocidad;
-        if (dtSim > 1e-6) for (const gm of b.gemelos) gm.avanzar(dtSim, acotar(T, 0, 800));
-        b.tUlt = ahora;
-        if (!med) { degradada = true; motivo = 'sin medida buena de la temperatura del gas: se mantiene el último valor'; }
+        if (dtSim > 1e-6) for (const gm of b.gemelos) gm.avanzar(dtSim, acotar(T, 0, 800), b.factorH);
+        b.tUlt = ahora; Tusada = T;
+        if (!med) { degradada = true; causa = 'sin_T'; motivo = 'sin medida buena de la temperatura del gas: se mantiene el último valor'; }
       }
-      if (b.caliente && !degradada) { degradada = true; motivo = 'arranque en caliente: historia anterior reconstruida con la curva planeada'; }
+      if (fh.sinDato && !degradada) { degradada = true; causa = 'ventilador_sin_dato'; motivo = 'sin dato bueno del ventilador: se supone el último estado'; }
+      if (b.caliente && !degradada) { degradada = true; causa = 'arranque_caliente'; motivo = 'arranque en caliente: historia anterior reconstruida con la curva planeada'; }
       this._vaciarNuevas(info.base);
+      this._cuadro(b, Tusada);
 
       const carga = this.medidas.get(info.base)?.T_carga;
       const rollos = b.gemelos.map((gm, k) => this._rollo(b, gm, k, ahora, fase, carga));
       b.prevD = rollos.map((x) => ({ d: x.dosis, t: ahora }));
       if (fase === 'descarga') b.finalEmitido = true;
-      salida.push({
-        base: info.base, t: ahora, rollos, degradada, motivo, fuente_T: (med ?? b.ultimaT)?.variable ?? null, ejemplo: true,
-      });
+      const tProceso = r(b.gemelos[0].estado().t / 3600, 3);
+      b.ultima = { degradada, motivo, causa, fuente_T: (med ?? b.ultimaT)?.variable ?? null };
+      salida.push({ base: info.base, t: ahora, rollos, t_proceso: tProceso, factor_h: b.factorH, ...b.ultima, ejemplo: true });
     }
     return salida;
+  }
+
+  // Mensaje `campo` (contrato en docs/02 y src/campovivo.js) de una base, o null si su gemelo aún no corre.
+  // historia: true manda todos los cuadros guardados (al empezar a observar la base); si no, solo el último.
+  campo(base, { historia = false, periodoS = CAMPO.periodoDefectoS } = {}) {
+    const b = this.bases.get(base);
+    if (!b || !b.activo || !b.historia.length || !b.ultima) return null;
+    const cs = historia ? b.historia : [b.historia[b.historia.length - 1]];
+    const ult = b.historia[b.historia.length - 1];
+    return {
+      tipo: 'campo', base, t: iso(b.tUlt), ciclo: b.id, t_proceso: r(ult.t_proceso, 3), malla: { Nr: this.malla.Nr, Nz: this.malla.Nz },
+      historia, periodo_s: periodoS, ...b.ultima, ejemplo: true,
+      cuadros: cs.map((c) => ({
+        t_proceso: r(c.t_proceso, 3), T_gas: Number.isFinite(c.T_gas) ? r(c.T_gas, 1) : null, factor_h: c.factor_h, ...(c.reconstruido ? { reconstruido: true } : {}),
+        rollos: c.rollos.map((x) => ({ posicion: x.posicion, T: Array.from(x.T, (v) => Math.round(v)), D: Array.from(x.D, sig3) })),
+      })),
+    };
   }
 
   _vaciarNuevas(base) { const m = this.medidas.get(base); if (m) for (const x of Object.values(m)) x.nuevas.length = 0; }

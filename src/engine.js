@@ -158,13 +158,18 @@ export function simular(p, { Nr = 18, Nz = 18, dtCuadro = 0.25 } = {}) {
 
 // Gemelo incremental: mismo esquema que simular(), pero el gas lo dicta quien llama (sensores o receta).
 // h: número o [ojo, exterior, abajo, arriba]; si se omite se usa p.hCaras / p.h.
+// avanzar(dtSeg, Tgas, factorH): factorH (0–1] escala el h de las cuatro caras (p. ej. con el ventilador detenido);
+// solo baja el h, así que el paso estable calculado con el h nominal sigue valiendo. Sin `h` el gemelo usa el MISMO objeto
+// `p` (la planta virtual cambia p.hCaras desde afuera); con factorH ≠ 1 se reescribe p.hCaras.
 export function crearGemelo(p, h, { Nr = 18, Nz = 18 } = {}) {
   const pp = h == null ? p : { ...p, hCaras: Array.isArray(h) ? h : [h, h, h, h] };
-  const m = preparar(pp, Nr, Nz);
+  const m = preparar(pp, Nr, Nz), hNominal = caras(pp).slice();
   const T = new Float64Array(m.N).fill(T0), D = new Float64Array(m.N), Tn = new Float64Array(m.N);
-  let t = 0, kFrio = 0;
+  let t = 0, kFrio = 0, factor = 1;
   const g = {
-    avanzar(dtSeg, Tgas) {
+    avanzar(dtSeg, Tgas, factorH = 1) {
+      const f = Math.min(1, Math.max(0.05, Number.isFinite(factorH) ? factorH : 1));
+      if (f !== factor) { factor = f; pp.hCaras = hNominal.map((x) => x * f); }
       let resto = dtSeg;
       while (resto > 1e-9) { const dt = Math.min(m.dt, resto); paso(m, pp, T, D, Tn, Tgas, dt); resto -= dt; }
       t += dtSeg;
@@ -172,7 +177,7 @@ export function crearGemelo(p, h, { Nr = 18, Nz = 18 } = {}) {
       for (let k = 1; k < m.N; k++) if (D[k] < D[kFrio] - 1e-12) kFrio = k;
       return g.estado();
     },
-    estado() { return { t, Tfrio: T[kFrio], dosisFrio: D[kFrio], kFrio }; },
+    estado() { return { t, Tfrio: T[kFrio], dosisFrio: D[kFrio], kFrio, factorH: factor }; },
     get T() { return T; }, get D() { return D; }, N: m.N, Nr, Nz,
   };
   return g;
