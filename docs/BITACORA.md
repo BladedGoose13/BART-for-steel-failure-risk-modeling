@@ -19,3 +19,24 @@ Una entrada por tarea: fecha y hora, tarea del backlog, qué cambió, decisiones
 - No había bug en `Pila`: la ficha del patio quedaba fuera de pantalla (riel con scroll) y el ratón de Playwright no la alcanzaba. Se corrigió la prueba (`scrollIntoViewIfNeeded`). El problema de fondo se resuelve con P0.2 (cero scroll).
 - Touch no probado en dispositivo real (usa pointer events y `touch-action: none`). QA: cumple.
 - Entorno: Node 22 instalado en `~/.local/node` (hay que agregarlo al PATH).
+
+## 2026-11-28 — P0.2 Menú lateral y cero scroll
+- Nuevo `src/lateral.jsx`: menú lateral con secciones (Horno 3D · Dashboard · Planta en vivo · Datos y conexión),
+  sub-vistas del dashboard como sub-items y paneles en acordeón (uno abierto) para la vista Horno: *Horno*,
+  *Receta*, *Carga* (pila + patio), *Rollo*. Cada cabecera de panel muestra un resumen (p. ej. «680 °C · 14 h»).
+  Se quitaron la cabecera superior y el riel; el visor 3D ocupa todo el resto.
+- Colapsable a 56 px (solo iconos) con el botón o la tecla `[`; se recuerda en `localStorage`. Teclas `1–4` cambian
+  de sección. Elegir un rollo (pila o 3D) abre el panel *Rollo* (y expande el menú si estaba colapsado).
+- Dashboard en sub-vistas que llenan la pantalla: Optimización (t*, costo, riesgo vs. tiempo) · Rollos (riesgo por
+  rollo, propiedades) · Térmico (ciclo, dosis) · Tablas (mecánica y termofísica lado a lado). `Relleno` en
+  `charts.jsx` mide el alto libre y se lo pasa a cada gráfica. Con el menú colapsado (y en móvil) aparece un control
+  segmentado arriba.
+- Tablas compactas: la unidad va junto al nombre, valores dobles en dos líneas (p. ej. Ø ext./int., k r/z),
+  cabecera «Pos. n» + familia y espesor. Mismo contenido que antes (P0.3 las rediseña).
+- Planta en vivo y Datos y conexión: vistas de espacio reservado («En construcción») que dicen qué contendrán.
+- Decisiones: menú de 264 px (no 240) para que el patio quepa en dos columnas; el panel *Rollo* usa una rejilla
+  2×2 para los deslizadores; el pie del menú muestra la fuente de datos (Demo) y el logo si existe.
+- e2e: revisión «sin scroll» (página y cualquier contenedor con overflow auto/scroll) en todas las vistas, paneles
+  y sub-vistas a 1440×900 y 1280×720; patio y pila visibles sin desplazar; atajos; móvil sin scroll horizontal.
+  Todo pasa. Capturas revisadas a 1440×900, 1280×720 y 390×844.
+- Pendiente (P0.8): en móvil las herramientas del visor se enciman con las pestañas Temperatura/Dosis.

@@ -5,7 +5,7 @@
 - [x] **P0.1 Arrastrar del patio a la pila no agrega el rollo** (bug conocido; tocar la ficha sí agrega; reordenar
   y retirar arrastrando sí funcionan). Revisar `Pila` en `src/horno.jsx` (`empezar`, `indiceSobre`, `terminar`).
   *Acepta:* el paso "arrastrar del patio agrega el rollo" de `npm run test:e2e` pasa; también con touch.
-- [ ] **P0.2 Menú lateral y cero scroll** (`docs/04_diseno.md` → Navegación). Barra lateral colapsable con
+- [x] **P0.2 Menú lateral y cero scroll** (`docs/04_diseno.md` → Navegación). Barra lateral colapsable con
   secciones; los controles del Horno pasan a paneles desplegables tipo acordeón; el dashboard se divide en
   sub-vistas que caben en pantalla.
   *Acepta:* `document.documentElement.scrollHeight <= innerHeight` y ningún contenedor con scroll visible en
