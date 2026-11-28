@@ -85,7 +85,7 @@ El **dispositivo es la base** (`B01…B24`). Nombre completo para el mapeo del g
 `TC_Carga/Medio`, `TC_Carga/Borde` (estos dos no tienen variable canónica y el gateway los ignora).
 
 **Calidad:** propiedad `Quality` de cada métrica: 192 buena, 64 dudosa, 0 mala (p. ej. los analizadores de atmósfera quedan
-*dudosos* los primeros 30 min tras la purga, y toda la base en 0 si se detiene).
+*dudosos* hasta media hora después de poner la campana de calentamiento (tras la purga), y toda la base en 0 si se detiene).
 
 **Nacimiento y muerte:** NBIRTH (con `bdSeq` y `Node Control/Rebirth`) al conectar; DBIRTH por base; DDEATH al detener una
 base; NDEATH como Last Will y al cerrar limpio. Un `NCMD` con `Node Control/Rebirth = true` (único mensaje que el broker
