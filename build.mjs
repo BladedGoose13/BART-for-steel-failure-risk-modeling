@@ -11,6 +11,7 @@ const empaquetar = async (opciones) => (await esbuild.build({
 const seguro = (js) => js.replace(/<\/script/gi, '<\\/script');
 
 const motor = await empaquetar({ entryPoints: ['src/worker.js'] });
+const workerDemo = await empaquetar({ entryPoints: ['src/datos/workerDemo.js'] });
 const vendor = await empaquetar({
   stdin: { contents: "import * as R from 'react'; import { createRoot } from 'react-dom/client'; window.React = R; window.ReactDOM = { createRoot };", resolveDir: '.' },
   minify: true, define: { 'process.env.NODE_ENV': '"production"' },
@@ -40,6 +41,10 @@ ${css}
 <!-- Motor térmico: se carga en un Web Worker -->
 <script id="motor" type="text/plain">
 ${seguro(motor)}
+</script>
+<!-- Fuente demo de Planta en vivo: se carga en un Web Worker -->
+<script id="workerDemo" type="text/plain">
+${seguro(workerDemo)}
 </script>
 <!-- React ${require('react/package.json').version} y React DOM (licencia MIT) -->
 <script>

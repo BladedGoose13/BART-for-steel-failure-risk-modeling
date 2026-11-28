@@ -7,7 +7,7 @@
   "scripts": {
     "build": "node build.mjs",
     "serve": "node tools/servir.mjs",
-    "test": "node test/carga.mjs",
+    "test": "node test/carga.mjs && node test/datos.mjs",
     "test:e2e": "node test/e2e.mjs",
     "test:escena": "node test/escena/construir.mjs && node test/escena/capturar.mjs"
   },
