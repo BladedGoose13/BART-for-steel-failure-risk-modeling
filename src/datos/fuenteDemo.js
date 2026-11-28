@@ -25,6 +25,7 @@ export class FuenteDemo extends FuenteBase {
     }
     this._poner({ conectado: true, error: undefined });
   }
+  inyectar(base, falla) { if (this._w) this._w.postMessage({ cmd: 'inyectar', base, falla }); else this._gen?.inyectar(base, falla); }
   ponerVelocidad(v) { this.velocidad = v; this._w?.postMessage({ cmd: 'velocidad', velocidad: v }); }
   desconectar() {
     if (this._w) { this._w.postMessage({ cmd: 'detener' }); this._w.terminate(); this._w = null; }

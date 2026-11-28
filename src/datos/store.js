@@ -14,32 +14,41 @@ export function crearStore({ hzUI = 2, maxSerie = MAX_SERIE } = {}) {
     const espera = Math.max(0, 1000 / hzUI - (Date.now() - ultimo));
     pendiente = setTimeout(avisar, espera);
   };
-  const base = (id) => (bases[id] ||= { base: id, valores: {}, serie: {}, ciclo: null, carga: [], receta: null, estimacion: null, alarmas: {}, fase: null });
+  const base = (id) => (bases[id] ||= { base: id, valores: {}, serie: {}, serieEst: [], ciclo: null, carga: [], receta: null, plan: null, estimacion: null, alarmas: {}, fase: null });
+  const SERIES = ['T_gas_pv', 'T_gas_sp', 'T_campana_int'];   // variables con tendencia
   const alRecibir = (m) => {
     switch (m.tipo) {
       case 'estado_inicial':
         bases = {}; alarmasActivas = new Map();
-        for (const b of m.bases) Object.assign(base(b.base), { horno: b.horno, nave: b.nave, ciclo: b.ciclo, valores: b.valores || {}, carga: b.carga || [], receta: b.receta || null, fase: b.fase || null });
+        for (const b of m.bases) Object.assign(base(b.base), { horno: b.horno, nave: b.nave, ciclo: b.ciclo, valores: Object.fromEntries(Object.entries(b.valores || {}).map(([k, o]) => [k, { ...o, t: m.t }])), carga: b.carga || [], receta: b.receta || null, plan: b.plan || null, fase: b.fase || null });
         break;
       case 'muestras': {
         const b = base(m.base);
         for (const [k, o] of Object.entries(m.valores)) {
           b.valores[k] = { ...o, t: m.t };
-          if (k === 'T_gas_pv') { const s = (b.serie[k] ||= []); s.push([m.t, o.v]); if (s.length > maxSerie) s.shift(); }
+          if (SERIES.includes(k)) { const s = (b.serie[k] ||= []); s.push([m.t, o.v]); if (s.length > maxSerie) s.shift(); }
         }
         break;
       }
       case 'ciclo': {
         const b = base(m.base);
         b.ultimoEvento = m.evento; b.t_evento = m.t;
+        if (m.ciclo && m.ciclo !== b.ciclo) { b.serieEst = []; b.estimacion = null; }   // ciclo nuevo: otra carga
         if (m.ciclo) b.ciclo = m.ciclo;
+        if (m.plan) b.plan = m.plan;
         if (m.receta) b.receta = m.receta;
         if (m.carga) b.carga = m.carga;
         if (m.fase) b.fase = m.fase;
         registro.unshift({ t: m.t, base: m.base, tipo: 'evento', texto: m.evento });
         break;
       }
-      case 'estimacion': base(m.base).estimacion = { t: m.t, rollos: m.rollos }; break;
+      case 'estimacion': {
+        const b = base(m.base);
+        b.estimacion = { t: m.t, rollos: m.rollos };
+        b.serieEst.push([m.t, m.rollos.map((r) => [r.T_frio, r.dosis_req > 0 ? r.dosis / r.dosis_req : null])]);
+        if (b.serieEst.length > maxSerie) b.serieEst.shift();
+        break;
+      }
       case 'alarma': {
         const b = base(m.base), clave = `${m.base}|${m.codigo}|${m.variable || ''}`;
         if (m.activa) { alarmasActivas.set(clave, m); b.alarmas[m.codigo] = m; } else { alarmasActivas.delete(clave); delete b.alarmas[m.codigo]; }

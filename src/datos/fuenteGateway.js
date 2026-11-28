@@ -18,7 +18,7 @@ export class FuenteGateway extends FuenteBase {
     let ws;
     try { ws = new this.WS(this.url); } catch (e) { this._poner({ conectado: false, error: `URL inválida: ${e.message}` }); this._reintentar(); return; }
     this._ws = ws;
-    ws.onopen = () => { this._intentos = 0; this._visto = Date.now(); this._poner({ conectado: true, error: undefined }); this._vigilar(); };
+    ws.onopen = () => { this._intentos = 0; this._visto = Date.now(); this._poner({ conectado: true, error: undefined, intentos: 0, reintentoEn: null }); this._vigilar(); };
     ws.onmessage = (e) => {
       let m; try { m = JSON.parse(e.data); } catch { return; }
       this._visto = Date.now();
@@ -36,7 +36,7 @@ export class FuenteGateway extends FuenteBase {
   _reintentar() {
     clearTimeout(this._tReco);
     const espera = Math.min(this.esperaMaxMs, this.esperaMinMs * 2 ** this._intentos++);
-    this._poner({ proximoIntentoMs: espera });
+    this._poner({ proximoIntentoMs: espera, intentos: this._intentos, reintentoEn: Date.now() + espera });
     this._tReco = setTimeout(() => { if (!this._quieto) this._abrir(); }, espera);
   }
   desconectar() {

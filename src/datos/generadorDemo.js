@@ -16,8 +16,11 @@ export const CONFIG_EJEMPLO = {
   probFalla: 0.18,             // probabilidad de que un ciclo traiga una falla inyectada
   congeladoS: 90,              // SENSOR_CONGELADO: sin cambio en 90 s
   desviacionC: 15, desviacionS: 600,     // DESVIACION_CONSIGNA: |PV−SP| > 15 °C por > 10 min
-  rocioMax: -40, h2Min: 90,    // límites de atmósfera (ejemplo)
+  rocioMax: -40, h2Min: 90,    // límites de atmósfera (ejemplo); en HNx el límite de H₂ es 4 % del de H₂ (3.6 %, 5σ bajo el 5 % nominal)
   umbralRiesgo: 0.05,          // RIESGO_ALTO: P90 > 5 % (ejemplo, el real depende del destino)
+  // Rango de saturación (h) de las recetas de ejemplo por tipo de horno: con el motor r–z, un horno HNx necesita
+  // mucho más tiempo que uno de H₂ para que el punto frío llegue a su dosis (ver BITACORA, P0.6)
+  tSatPorHorno: { h2: [14, 18], hnxAlta: [26, 32], hnx: [32, 38] },
   Nr: 8, Nz: 8,                // malla del gemelo (más gruesa que el simulador, ya que corre para 24 bases)
 };
 export const FALLAS = ['termopar_congelado', 'ventilador_detenido', 'rocio_alto', 'receta_corta', 'h2_bajo'];
@@ -53,7 +56,8 @@ export function crearGenerador(opc = {}) {
     if (!carga.length) carga = [PATIO[0]];
     b.nCiclo = (b.nCiclo || 0) + 1;
     b.idCiclo = `C-${C.inicio.slice(0, 10)}-${b.base}-${b.nCiclo}`;
-    b.receta = { Tsat: 670 + 5 * Math.floor(rng() * 5), tSat: 10 + Math.floor(rng() * 9) };   // ejemplo
+    const [ta, tb] = C.tSatPorHorno[b.horno] || [10, 18];
+    b.receta = { Tsat: 670 + 5 * Math.floor(rng() * 5), tSat: ta + Math.floor(rng() * (tb - ta + 1)) };   // ejemplo
     b.carga = carga.map((r, i) => ({ posicion: i + 1, rollo: `M${String(100000 + Math.floor(rng() * 899999))}`, familia: r.familia, espesor: r.espesor, ancho: r.ancho, peso: r.peso, reduccion: r.reduccion, destino: r.sector, _r: r }));
     const falla = rng() < C.probFalla ? FALLAS[Math.floor(rng() * FALLAS.length)] : null;
     b.falla = falla;
@@ -90,7 +94,7 @@ export function crearGenerador(opc = {}) {
       const dt = Math.min(paso, hastaH * 3600 - b.tProc * 3600);
       const g = gas(b.tProc + dt / 7200, b.real);
       for (const gm of b.gemelos) gm.avanzar(dt, g);
-      b.tProc += dt / 3600;
+      b.tProc += dt / 3600; b.gasReal = g;
     }
   }
   const faseDe = (b, tc) => {
@@ -127,10 +131,16 @@ export function crearGenerador(opc = {}) {
   const alarma = (b, codigo, severidad, variable, mensaje, activa, t) => {
     const k = codigo + (variable || '');
     if (!!b.alarmas[k] === activa) return null;
-    b.alarmas[k] = activa;
+    b.alarmas[k] = activa && { codigo, severidad, variable };
     return { tipo: 'alarma', base: b.base, t, codigo, severidad, variable, mensaje, activa, ejemplo: true };
   };
-  const cicloMsg = (b, evento, t, extra = {}) => ({ tipo: 'ciclo', base: b.base, t, evento, ciclo: b.idCiclo, fase: b.fase, receta: { Tsat: b.receta.Tsat, tSat: b.receta.tSat }, carga: b.carga.map(({ _r, ...c }) => c), ...extra });
+  // Plan del ciclo (horas planeadas, no las reales): inicio, inicio y fin de saturación. Permite calcular t ciclo y
+  // si la dosis llega antes del fin de saturación planeado.
+  const planDe = (b, tMs) => {
+    const ini = tMs - tcDe(b) * 3600e3, h = (x) => iso(Math.round(ini + x * 3600e3));
+    return { inicio_ciclo: h(0), inicio_saturacion: h(C.horasCarga + b.receta.tRampa), fin_saturacion: h(C.horasCarga + b.receta.tRampa + b.receta.tSat) };
+  };
+  const cicloMsg = (b, evento, t, extra = {}) => ({ tipo: 'ciclo', base: b.base, t, evento, ciclo: b.idCiclo, fase: b.fase, receta: { Tsat: b.receta.Tsat, tSat: b.receta.tSat }, plan: planDe(b, Date.parse(t)), carga: b.carga.map(({ _r, ...c }) => c), ...extra });
 
   function paso(b, dt, salida, ultimo) {
     const t = iso(t0 + (tSeg + dt) * 1000), E = b.estado;
@@ -140,12 +150,13 @@ export function crearGenerador(opc = {}) {
       b.tFase += h;
       const ev = (n, f) => { if (!b.eventos.has(n) && b.tFase >= f * C.horasCarga) { b.eventos.add(n); salida.push(cicloMsg(b, n, t)); } };
       ev('carga_lista', 0); ev('campana_interior_puesta', 0.3); ev('purga', 0.6);
-      if (b.tFase >= C.horasCarga) { b.fase = 'calentamiento'; b.tProc = 0; b.eventos.add('campana_calentamiento_puesta'); salida.push(cicloMsg(b, 'campana_calentamiento_puesta', t)); }
+      if (b.tFase >= C.horasCarga) { b.fase = 'calentamiento'; b.tProc = 0; b.gasReal = gas(0, b.real); b.eventos.add('campana_calentamiento_puesta'); salida.push(cicloMsg(b, 'campana_calentamiento_puesta', t)); }
     } else if (b.fase === 'descarga') {
       b.tFase += h;
       if (b.tFase >= C.horasDescarga) {
         salida.push(cicloMsg(b, 'descarga', t));
-        for (const k of Object.keys(b.alarmas)) b.alarmas[k] = false;
+        // Las alarmas que sigan activas se normalizan con el fin del ciclo (si no, quedarían activas para siempre)
+        for (const a of Object.values(b.alarmas)) if (a) salida.push(alarma(b, a.codigo, a.severidad, a.variable, 'Fin del ciclo', false, t));
         nuevoCiclo(b);
         b.fase = 'carga'; b.tFase = 0; b.eventos = new Set(['carga_lista']);
         salida.push(cicloMsg(b, 'carga_lista', t));
@@ -166,7 +177,7 @@ export function crearGenerador(opc = {}) {
     }
     // 2) sensores (derivados de la T del gas con retardo, ruido y cuantización)
     const enProceso = b.fase !== 'carga' && b.fase !== 'descarga';
-    const gasObj = enProceso ? b.gasReal : (b.fase === 'carga' ? 30 : E.pv);
+    const gasObj = enProceso ? (b.gasReal ?? E.pv) : (b.fase === 'carga' ? 30 : E.pv);   // sin gasReal el PV sería NaN
     b.sp = enProceso ? gas(b.tProc, { ...b.pPlan, ...b.receta }) : (b.fase === 'carga' ? 30 : 40);
     const frac = b.tProc / duracionProceso(b);
     const falla = b.falla && enProceso && frac >= b.tFalla && frac < b.tFalla + 0.12 ? b.falla : null;
@@ -190,7 +201,7 @@ export function crearGenerador(opc = {}) {
     E.desvS = desv ? E.desvS + dt : 0;
     A(alarma(b, 'DESVIACION_CONSIGNA', 'media', 'T_gas_pv', `|PV − SP| > ${C.desviacionC} °C por > ${C.desviacionS / 60} min`, E.desvS > C.desviacionS, t));
     A(alarma(b, 'VENTILADOR_DETENIDO', 'alta', 'vent_rpm', 'rpm < 10 % con campana interior puesta', enProceso && E.vent < 148, t));
-    A(alarma(b, 'ATMOSFERA', 'media', 'punto_rocio', 'H₂ bajo o punto de rocío alto', enProceso && (E.rocio > C.rocioMax || val.H2_pct.v < C.h2Min * (b.horno === 'h2' ? 1 : 0.05)), t));
+    A(alarma(b, 'ATMOSFERA', 'media', 'punto_rocio', 'H₂ bajo o punto de rocío alto', enProceso && (E.rocio > C.rocioMax || val.H2_pct.v < C.h2Min * (b.horno === 'h2' ? 1 : 0.04)), t));
     // 4) estimación del gemelo
     b.acumEst = (b.acumEst || 0) + dt;
     if (ultimo || b.acumEst >= C.periodoEstimacionS) {
@@ -222,7 +233,7 @@ export function crearGenerador(opc = {}) {
     estadoInicial() {
       return {
         tipo: 'estado_inicial', t: iso(t0 + tSeg * 1000), ejemplo: true,
-        bases: bases.map((b) => ({ base: b.base, nave: b.nave, horno: b.horno, fase: b.fase, ciclo: b.idCiclo, receta: { Tsat: b.receta.Tsat, tSat: b.receta.tSat }, carga: b.carga.map(({ _r, ...c }) => c), valores: b.valores || valoresDe(b) })),
+        bases: bases.map((b) => ({ base: b.base, nave: b.nave, horno: b.horno, fase: b.fase, ciclo: b.idCiclo, receta: { Tsat: b.receta.Tsat, tSat: b.receta.tSat }, plan: planDe(b, t0 + tSeg * 1000), carga: b.carga.map(({ _r, ...c }) => c), valores: b.valores || valoresDe(b) })),
       };
     },
     // Avanza dtSeg segundos simulados; devuelve los mensajes generados (muestras decimadas a la última del bloque).
@@ -238,6 +249,13 @@ export function crearGenerador(opc = {}) {
       for (const b of bases) salida.push({ tipo: 'muestras', base: b.base, t, valores: b.valores, ejemplo: true });
       salida.push({ tipo: 'latido', t });
       return salida;
+    },
+    // Demostración: inyecta una falla en una base a partir de este momento (dura el 12 % del proceso, como las aleatorias)
+    inyectar(base, falla) {
+      const b = bases.find((x) => x.base === base);
+      if (!b || !FALLAS.includes(falla) || falla === 'receta_corta') return false;
+      b.falla = falla; b.tFalla = b.tProc / duracionProceso(b);
+      return true;
     },
     get t() { return tSeg; },
   };

@@ -10,5 +10,6 @@ onmessage = (e) => {
     postMessage({ lote: [gen.estadoInicial()] });
     clearInterval(timer); timer = setInterval(tick, TICK_MS);
   } else if (m.cmd === 'velocidad') velocidad = m.velocidad;
+  else if (m.cmd === 'inyectar') gen?.inyectar(m.base, m.falla);
   else if (m.cmd === 'detener') { clearInterval(timer); timer = null; }
 };
