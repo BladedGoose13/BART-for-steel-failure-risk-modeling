@@ -157,3 +157,25 @@ Una entrada por tarea: fecha y hora, tarea del backlog, qué cambió, decisiones
 - **Pendiente:** P1.2 (migrar a Vite + React) no se hizo; todo P2. Se dejó el build con esbuild.
 - **Decisiones y supuestos:** costos, especificaciones por destino, tipos de horno, tags, umbrales de alarma y rpm/H₂/rocío del gateway son de ejemplo y configurables; el modelo de propiedades es de demostración (JMAK); la estimación del gateway usa la curva planeada; README y capturas finales (`docs/capturas/final_*`) actualizados.
 - **Limitaciones conocidas:** el mapeo de tags cargado en la UI no se envía al gateway (el gateway usa el suyo); las atribuciones de commits aparecen con otros modelos además de Claude Sonnet 5.5; la interacción táctil no se probó en dispositivo real (solo emulación); `ternium-logo.svg` no está, así que la cabecera no muestra logo; docker no se probó; conectores reales sin probar contra equipos de Ternium; `package-lock.json` y `.claude/` siguen sin rastrear.
+
+## Planta virtual — parte 1 (`tools/planta-virtual/`)
+
+- **Qué se hizo** (rama `planta-virtual`): proceso Node (`node tools/planta-virtual/index.js`) con 24 bases simuladas que publica
+  por **OPC UA** (`opc.tcp://localhost:4840`, `ns=2;s=Recocido.Bxx.*`, solo lectura, StatusCode por calidad) y **MQTT Sparkplug B**
+  (aedes, grupo `Recocido`, nodos `Nave1` y `Perfilador1`: NBIRTH/DBIRTH con alias, DDATA 1 s con calidad, DDEATH, NDEATH como
+  Last Will y al cerrar). Perfilador de 3 termopares de prueba (motor r–z incremental), fallas por bandera y stdin,
+  `config/puertos.json`, `config/tags.planta-virtual.json` (generado), README y 24 pruebas con `node --test`.
+- **Verificación de integración sin tocar `gateway/src`:** con `GATEWAY_FUENTE=opcua` y `=mqtt` más `GATEWAY_TAGS=../config/tags.planta-virtual.json`
+  el gateway conecta y recibe lecturas de todas las variables mapeadas. Proceso estable ~6 min seguidos (RSS ≈ 180 MB), cierre limpio con SIGTERM.
+- **Decisiones y supuestos (todos EJEMPLO):**
+  - Se reutiliza `ConectorSimulado` (con sus fallas aleatorias apagadas) y se leen sus `_bases` internas; la planta agrega las variables
+    que el conector no genera (quemadores, T de la cámara de calentamiento, corriente del ventilador, presión, flujos, O₂, agua) con fórmulas
+    ilustrativas, y sus propias fallas (limpiables).
+  - Cada variable va por un solo protocolo (control/proceso por OPC UA; atmósfera, estados, T_carga y metadatos por MQTT).
+  - DDATA lleva nombre y alias (el conector MQTT del gateway no pide rebirth); se repiten NBIRTH/DBIRTH cada 30 s para quien llegue tarde.
+  - El broker solo deja publicar a sus clientes internos (id aleatorio por arranque) y NCMD de rebirth.
+  - `termopar_congelado` conserva calidad Good a propósito; `termopar_abierto` va a 1370 °C con `BadSensorFailure`.
+  - La PKI de OPC UA se guarda en el directorio temporal del sistema (seguridad `None` no la usa).
+- **Limitaciones:** simulación, sin TLS ni credenciales (escucha en 127.0.0.1 por defecto); `mqttTls` de `config/puertos.json` no se usa;
+  los eventos de ciclo van por MQTT y el conector MQTT del gateway aún no los traduce; faltan `valoresEstables` en el gateway para
+  `quemadores_pct`, `vent_A`, flujos y `enfriamiento_agua` (falsos `SENSOR_CONGELADO` con 0 exacto). Eso es de la parte 2.
