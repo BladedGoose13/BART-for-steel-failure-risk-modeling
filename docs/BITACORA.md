@@ -179,3 +179,45 @@ Una entrada por tarea: fecha y hora, tarea del backlog, qué cambió, decisiones
 - **Limitaciones:** simulación, sin TLS ni credenciales (escucha en 127.0.0.1 por defecto); `mqttTls` de `config/puertos.json` no se usa;
   los eventos de ciclo van por MQTT y el conector MQTT del gateway aún no los traduce; faltan `valoresEstables` en el gateway para
   `quemadores_pct`, `vent_A`, flujos y `enfriamiento_agua` (falsos `SENSOR_CONGELADO` con 0 exacto). Eso es de la parte 2.
+
+## Planta virtual — parte 2 (gateway)
+
+- **Qué se hizo** (rama `planta-virtual`, `gateway/`):
+  - **Fuente `planta`** (`src/conectores/planta.js`, predeterminada de `npm start`): conector compuesto que abre `ConectorOpcUa` y
+    `ConectorMqtt` con `config/tags.planta-virtual.json` y mezcla su flujo (17 variables). Si una fuente cae o nunca conecta, sus
+    variables salen `bad` y la otra sigue. Endpoints: variables de entorno > configuración explícita > `config/puertos.json` > tags.
+    Nuevo hook `alEstadoBase` del conector (contexto sin evento) y `GET /salud` con el estado de cada fuente.
+  - **Ciclo por MQTT** (`mqtt.js`): `Ciclo/Id|Receta|Carga|Evento` -> eventos `ciclo` del contrato y `ciclo` del `estado_inicial` con el
+    formato exacto del simulado. El DBIRTH `reconstruido` solo fija fase/horno. Un evento que llega antes que los metadatos de su ciclo
+    espera al DBIRTH (35 s máx.). No hizo falta tocar el generador de tags: `Ciclo/*` se trata por convención en el conector.
+  - **Reglas:** `valoresEstables` ahora exime `quemadores_pct`, `vent_A`, `flujo_H2`, `flujo_N2` y `enfriamiento_agua` en 0 (las booleanas y la consigna ya
+    estaban exentas). Periodo esperado por variable (`T_carga` 5 s) y por origen (`ingesta` 5 s).
+  - **`POST /ingesta`** (`src/ingesta.js`, puerto 8788) con validación estricta, 16 KB, 202/400/401/405/413/415, token opcional
+    `GATEWAY_INGESTA_TOKEN`; origen `ingesta` en el almacén en memoria (`o` en `/historial`). Ejemplo ESP32 en `gateway/ejemplos/esp32_termopar/`.
+  - **Gemelo** (`src/gemelo.js`): motor r–z con la T medida + `evaluar()` de `src/model.js`; mensajes `estimacion` cada 5 s con `p`, `p10`, `p90`
+    numéricos (más `degradada`, `motivo`, `fuente_T`, y `T_carga`/`dif_T_carga` del perfilador).
+  - **Puertos:** WebSocket 8787 y HTTP (ingesta + historial) 8788 en servidores separados; todo sale de `config/puertos.json`
+    (`GATEWAY_PORT` y `GATEWAY_INGESTA_PORT` con prioridad). Docker y compose publican los dos.
+  - **App (mínimo):** `src/datos/store.js` acepta `ciclo` como objeto en `estado_inicial` (así lo manda el gateway y lo dice `docs/02`); con
+    eso Fase/Ciclo ya no quedan vacíos. Prueba en `test/datos.mjs`; `dist/index.html` reconstruido.
+- **Hallazgos / decisiones (todos EJEMPLO):**
+  - **Falsos `SENSOR_CONGELADO` por latencia:** OPC UA solo reporta cambios y llega con ~2.7 s de retraso; con el periodo de 2 s (6 s de límite) un valor de
+    dos decimales que se repetía una vez parpadeaba cada pocos segundos. La fuente `planta` usa 5 s (límite 15 s). Detectar `termopar_congelado` tarda ~15 s.
+  - **QA «Sensores caídos: 20»:** no era un bug de «lo no mapeado». `tabla.js` cuenta como caído lo que tiene calidad `bad`, una alarma `SENSOR_*` o un dato
+    «viejo» (sin muestra nueva en 3 periodos). Causas reales: (1) OPC UA no reenvía valores sin cambio (consignas, ceros), así que la app los veía viejos ->
+    el gateway ahora reenvía los valores sin cambio cada 5 s (`GATEWAY_REFRESCO_MS`), con su calidad vigente; (2) `T_carga` quedaba `bad` en las 24 bases si el
+    gateway arrancaba antes que el broker -> ya no se marca `bad` (solo existe en la base perfilada). No se cambió `tabla.js`. Con la planta real (50 s) quedó en 2
+    (una falla inyectada y un nodo de ingesta que dejó de enviar). Sigue pendiente: un perfilador que se va de una base deja su `T_carga` en `bad` (DDEATH).
+  - **`p` fuera de `[p10, p90]`:** `p` es la media del posterior (igual que `evaluar()` en la app) y puede salir de los percentiles cuando el posterior es muy sesgado; se
+    respetó el modelo de la app y se documentó (no se recorta).
+  - **Velocidad de la planta:** el gateway no puede saber que la planta virtual corre a x60; el gemelo necesita `GATEWAY_PLANTA_VELOCIDAD` (60 por defecto, 1 con planta real).
+  - **Arranque en caliente:** el gateway que llega con un ciclo en curso no tiene la historia; reconstruye con la curva planeada y supone que la saturación acaba de empezar
+    (dosis subestimada, riesgo sobrestimado) y lo marca `degradada`. El ciclo de una base se conoce cuando llega su DBIRTH (cada 30 s en la planta virtual) porque el
+    conector no puede pedir *rebirth*.
+  - **Diámetro del ojo:** no viaja en `Ciclo/Carga`; se toma del patio de ejemplo si coincide el rollo, si no 508 mm.
+  - `fase` se agregó (aditivo) al mensaje `ciclo`; `plan` no existe en el gateway, así que la ETA «tarde» de la app no aplica con él.
+- **Verificación extremo a extremo** (planta virtual y gateway como procesos aparte, puertos por defecto): `estado_inicial` con las 24 bases con ciclo y 17
+  variables; `muestras` de las 17 variables (OPC UA + MQTT); eventos `ciclo`; `estimacion` con `p/p10/p90` numéricos; alarmas `SENSOR_CONGELADO` (`termopar_congelado`),
+  `VENTILADOR_DETENIDO` y `ATMOSFERA` (`punto_rocio_alto`) por stdin de la planta; `POST /ingesta` visible en el WebSocket y en `GET :8788/historial`.
+- **Limitaciones:** el gemelo no asimila `T_carga` (solo contrasta); sin TLS ni límite de frecuencia en la ingesta; el ejemplo ESP32 no se compiló ni probó en hardware;
+  `Dockerfile`/compose actualizados sin construir la imagen.

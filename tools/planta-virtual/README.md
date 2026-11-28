@@ -133,18 +133,18 @@ cd gateway && GATEWAY_FUENTE=opcua GATEWAY_TAGS=../config/tags.planta-virtual.js
 cd gateway && GATEWAY_FUENTE=mqtt  GATEWAY_TAGS=../config/tags.planta-virtual.json npm start
 ```
 
-**Verificado** (conectores del gateway sin cambios): con `opcua` el gateway conecta y envía `muestras` de `T_gas_sp, T_gas_pv,
+**Verificado** (con los conectores `opcua` y `mqtt` por separado; con la fuente `planta` llegan juntos): con `opcua` el gateway conecta y envía `muestras` de `T_gas_sp, T_gas_pv,
 T_campana_int, T_calentamiento, quemadores_pct, vent_rpm, vent_A, presion_campana`; con `mqtt`, de `H2_pct, flujo_H2, flujo_N2,
 punto_rocio, O2_ppm, campana_calentamiento, campana_enfriamiento, enfriamiento_agua, T_carga`. Cada variable va por un solo
-protocolo, así que **cada fuente por separado muestra solo su mitad**; ver los dos juegos a la vez requiere que el gateway
-abra los dos conectores (no lo hace hoy).
+protocolo, así que **cada fuente por separado muestra solo su mitad**; la fuente `planta` del gateway abre las dos a la vez.
 
-Quirks que el gateway (parte 2) debe conocer:
+Cómo lo resuelve el gateway (parte 2, ya hecho):
 
-- El conector MQTT no traduce `Ciclo/*` (no son variables del mapeo): los eventos `ciclo` del contrato no se generan con los conectores reales.
-- Falsos `SENSOR_CONGELADO` por valores que valen **0 exacto** legítimamente: `quemadores_pct`, `vent_A`, `flujo_N2`, `flujo_H2`, `enfriamiento_agua` (en `gateway/src/reglas.js` solo están `vent_rpm`… en `valoresEstables`). Se solucionan agregándolos ahí.
-- La alarma real que debe saltar con `termopar_congelado` es `SENSOR_CONGELADO` de `T_gas_pv` (calidad *Good*, valor pegado).
-- Con `ventilador_detenido` la planta pone `vent_rpm = 0` con campana puesta (alarma `VENTILADOR_DETENIDO`).
+- **Fuente `planta`** (`GATEWAY_FUENTE=planta`, la predeterminada de `npm start` en `gateway/`): abre OPC UA y MQTT a la vez, así que llegan las 17 variables.
+- El conector MQTT ahora traduce `Ciclo/*`: eventos `ciclo` del contrato y `ciclo` en el `estado_inicial` (un `Ciclo/Evento` con `reconstruido: true` solo fija la fase).
+- Los ceros exactos de `quemadores_pct`, `vent_A`, `flujo_N2`, `flujo_H2` y `enfriamiento_agua` ya no son `SENSOR_CONGELADO`.
+- `termopar_congelado` -> `SENSOR_CONGELADO` de `T_gas_pv` (tarda ~15 s); `ventilador_detenido` -> `VENTILADOR_DETENIDO`; `punto_rocio_alto` -> `ATMOSFERA` (`punto_rocio`).
+- El gateway calcula `estimacion` con la T medida; debe saber la velocidad de la planta: `GATEWAY_PLANTA_VELOCIDAD` (60 por defecto, igual que `--velocidad`).
 
 ## Pruebas
 
