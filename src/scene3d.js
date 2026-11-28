@@ -64,7 +64,7 @@ void main() {
 }`;
 const FS_CAMPO = `${CAB}${COMUN}
 in vec3 vPos; in vec3 vN; in vec2 vRZ; in float vPlano; in float vTh;
-uniform sampler2D uCampo; uniform sampler2D uMapa; uniform vec2 uTam; uniform float uEspiras; uniform float uResalte;
+uniform sampler2D uCampo; uniform sampler2D uMapa; uniform vec2 uTam; uniform float uEspiras; uniform float uResalte; uniform float uAtenuar;
 out vec4 o;
 void main() {
   vec2 uv = (vRZ * (uTam - 1.) + .5) / uTam;
@@ -78,6 +78,7 @@ void main() {
   float fr = pow(1. - max(dot(n, vd), 0.), 4.);
   col += fr * .05;
   col = mix(col, vec3(1., .6, 0.), uResalte * (.1 + .6 * fr));
+  col = mix(col, vec3(dot(col, vec3(.3, .59, .11))) * .5, .72 * uAtenuar);   // proyección (aún no medida): tono atenuado
   o = vec4(niebla(col, vPos), 1.);
 }`;
 const FS_SOLIDO = `${CAB}${COMUN}
@@ -358,6 +359,8 @@ export function crearEscena(lienzo, capa, { alPasar = () => {}, alElegir = () =>
     capas: { campanas: true, gas: true, corte: true },
     proceso: { tR: 7, tS: 14, tEnd: 33, Tsat: 680, abierto: true }, tiempo: () => 0,
     autoGiro: false,
+    foco: null,                // id del rollo que la cámara enfoca (modo en vivo); null = encuadre de toda la carga
+    proyeccion: null,          // () => true cuando el tiempo mostrado es proyección (se dibuja atenuado)
   };
 
   // Campanas (se rehacen cuando cambia la altura del horno)
@@ -491,7 +494,7 @@ export function crearEscena(lienzo, capa, { alPasar = () => {}, alElegir = () =>
   const porId = new Map();
   let placas = [];
   const levante = { int: 1, cal: 1, enf: 1 };
-  let giroVent = 0, velVent = 0, fuego = 0, aire = 0, tGas = 0;
+  let giroVent = 0, velVent = 0, fuego = 0, aire = 0, tGas = 0, atenuar = 0;
   const semilla = (() => { let a = 1234567; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; })();
   const part = Array.from({ length: N_P }, () => ({ u: semilla(), s: semilla(), j1: semilla() * 2 - 1, j2: semilla() * 2 - 1, th: semilla() * TAU }));
 
@@ -682,6 +685,7 @@ export function crearEscena(lienzo, capa, { alPasar = () => {}, alElegir = () =>
     fuego += (objFuego - fuego) * (1 - Math.exp(-dt / 0.35));
     const objAire = levante.enf < 0.5 ? Math.max(0.25, Math.min(1, (tGas - 40) / Math.max(1, p.Tsat - 40))) : 0;
     aire += (objAire - aire) * (1 - Math.exp(-dt / 0.35));
+    atenuar += ((estado.proyeccion && estado.proyeccion() ? 1 : 0) - atenuar) * (1 - Math.exp(-dt / 0.2));
 
     // Cámara: encuadre según si las campanas están puestas
     if (cam.objetivo) {
@@ -698,7 +702,12 @@ export function crearEscena(lienzo, capa, { alPasar = () => {}, alElegir = () =>
     const medio = (arriba + 0.3 + H_BASE) / 2 + 0.15;                                  // medio alto a encuadrar, con margen
     const distAlto = medio / Math.tan(FOV / 2) + 1.2;
     const distAncho = (R_BASE + 0.3) / (Math.tan(FOV / 2) * (W / H)) + 1.6;            // pantallas angostas: manda el ancho
-    const objDist = Math.max(distAlto, distAncho), objTy = (arriba - H_BASE) / 2 - 0.1;
+    let objDist = Math.max(distAlto, distAncho), objTy = (arriba - H_BASE) / 2 - 0.1;
+    const enfocado = estado.foco && vista.find((v) => v.id === estado.foco);
+    if (enfocado) {   // modo en vivo: la cámara se acerca al rollo elegido (sin salirse del ancho de la campana)
+      objTy = enfocado.y0 + enfocado.H / 2;
+      objDist = Math.max(distAncho * 0.78, Math.max(enfocado.H, 1.2) / Math.tan(FOV / 2) + 2.4);
+    }
     const kc = 1 - Math.exp(-dt / 0.5);
     cam.dist += (objDist - cam.dist) * kc; cam.ty += (objTy - cam.ty) * kc;
     const d = cam.dist * cam.zoom, cp = Math.cos(cam.pitch);
@@ -749,7 +758,7 @@ export function crearEscena(lienzo, capa, { alPasar = () => {}, alElegir = () =>
       gl.activeTexture(gl.TEXTURE0);
       const [nr, nz] = subirCampo(v, t);
       gl.useProgram(pr.campo.p);
-      gl.uniform2f(u.uTam, nr, nz); gl.uniform1f(u.uEspiras, Math.min(v.espiras || 40, 46)); gl.uniform1f(u.uResalte, v.resalte);
+      gl.uniform2f(u.uTam, nr, nz); gl.uniform1f(u.uEspiras, Math.min(v.espiras || 40, 46)); gl.uniform1f(u.uResalte, v.resalte); gl.uniform1f(u.uAtenuar, atenuar);
       gl.bindVertexArray(malla.vao); dibujarAnillo(u, malla, v.H, v.y0, v.Ri, v.Ro);
     }
 

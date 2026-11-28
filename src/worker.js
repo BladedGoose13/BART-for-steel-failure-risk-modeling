@@ -14,8 +14,9 @@ function recordar(mapa, clave, calcularlo) {
   return v;
 }
 
-export function calcular(rollos, avisar) {
-  const total = 2 * rollos.length;
+// soloSims: solo las simulaciones con cuadros (sin el barrido de tiempos); lo usa el modo en vivo, que no optimiza
+export function calcular(rollos, avisar, { soloSims = false } = {}) {
+  const total = (soloSims ? 1 : 2) * rollos.length;
   let hecho = 0;
   const sims = rollos.map((p) => {
     const s = recordar(cacheSim, JSON.stringify(p), () => simular(p));
@@ -23,6 +24,7 @@ export function calcular(rollos, avisar) {
     return s;
   });
   avisar({ tipo: 'sims', sims });
+  if (soloSims) return;
   const barridos = rollos.map((p) => {
     const b = recordar(cacheBarrido, JSON.stringify({ ...p, tSat: 0 }), () => barrerSaturacion(p, CANDIDATOS));
     avisar({ tipo: 'progreso', hecho: ++hecho, total });
@@ -32,5 +34,5 @@ export function calcular(rollos, avisar) {
 }
 
 if (typeof self !== 'undefined' && typeof window === 'undefined') {
-  self.onmessage = (e) => calcular(e.data.rollos, (msg) => self.postMessage({ id: e.data.id, ...msg }));
+  self.onmessage = (e) => calcular(e.data.rollos, (msg) => self.postMessage({ id: e.data.id, ...msg }), { soloSims: !!e.data.soloSims });
 }
