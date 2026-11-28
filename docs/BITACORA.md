@@ -44,3 +44,7 @@ Una entrada por tarea: fecha y hora, tarea del backlog, qué cambió, decisiones
 ## 2026-11-28 — P0.7 Gemelo digital
 - `crearGemelo(p, h, {Nr,Nz})` en `src/engine.js`, con `avanzar(dtSeg, Tgas)`; reusa `preparar()` y `paso()` de `simular()`. Error máx 0.046 °C en el punto frío con gas = receta. Prueba en `test/carga.mjs`. QA: cumple.
 - Nota: `Tfrio` del gemelo sigue la celda de menor dosis del momento; la prueba compara la celda final de `simular()`.
+
+## 2026-11-28 — P0.5 Capa de fuentes de datos
+- `src/datos/`: fuente.js (contrato + `FuenteBase`), store.js (store fuera de React, tope 2 Hz), generadorDemo.js (puro, con semilla), workerDemo.js/fuenteDemo.js (24 bases B01–B24, 5 fallas, 7 alarmas, gemelo), fuenteGateway.js (WebSocket, reconexión exponencial, latido), fuenteRepeticion.js (CSV de docs/08), index.js. Todo marcado `ejemplo`.
+- Pruebas en `test/datos.mjs` (~17 s, dentro de `npm test`). No cubren el Worker ni el gateway. QA: cumple.
