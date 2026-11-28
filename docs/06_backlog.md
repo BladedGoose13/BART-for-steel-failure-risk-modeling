@@ -20,7 +20,7 @@
   `FuenteDemo` en un Worker (24 bases, fallas inyectadas, semilla fija), `FuenteGateway` (WebSocket con
   reconexión y latido), `FuenteRepeticion` (CSV). Contrato de mensajes de `docs/02_arquitectura.md`.
   *Acepta:* pruebas en Node del generador demo (fases, eventos, alarmas reproducibles con la semilla).
-- [ ] **P0.6 Sección Planta en vivo** (`docs/05_planta_en_vivo.md`): indicadores, tabla de bases con formato
+- [x] **P0.6 Sección Planta en vivo** (`docs/05_planta_en_vivo.md`): indicadores, tabla de bases con formato
   condicional y mini-tendencias, expansión a rollos, cajón de detalle, registro de alarmas, exportar a Excel.
   *Acepta:* los 6 criterios de aceptación de ese documento.
 - [x] **P0.7 Gemelo digital en vivo:** API incremental del motor (`crearGemelo(rollo, h)` con

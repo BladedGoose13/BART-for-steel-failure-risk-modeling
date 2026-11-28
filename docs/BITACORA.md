@@ -48,3 +48,27 @@ Una entrada por tarea: fecha y hora, tarea del backlog, qué cambió, decisiones
 ## 2026-11-28 — P0.5 Capa de fuentes de datos
 - `src/datos/`: fuente.js (contrato + `FuenteBase`), store.js (store fuera de React, tope 2 Hz), generadorDemo.js (puro, con semilla), workerDemo.js/fuenteDemo.js (24 bases B01–B24, 5 fallas, 7 alarmas, gemelo), fuenteGateway.js (WebSocket, reconexión exponencial, latido), fuenteRepeticion.js (CSV de docs/08), index.js. Todo marcado `ejemplo`.
 - Pruebas en `test/datos.mjs` (~17 s, dentro de `npm test`). No cubren el Worker ni el gateway. QA: cumple.
+
+## 2026-11-28 — P0.6 Planta en vivo
+- `src/planta.jsx` (vista), `src/datos/tabla.js` (filas, formato condicional, acción y hojas de exportación, lógica
+  pura), `src/datos/conexion.js` (fuente activa conectada al store), `src/excel.js` (.xlsx sin librerías: ZIP sin
+  compresión + SpreadsheetML; CSV UTF-8 con BOM; TSV para pegar). El pie del menú muestra el estado real de la fuente.
+- Criterios de docs/05 (e2e): se llena en ~0.7 s; se actualiza a 1 Hz sin congelar (máx. ~17 ms entre cuadros);
+  falla inyectada → alarma en registro (~0.7 s) y celda marcada (~1.2 s); Gateway con URL inválida → error y
+  reintento con cuenta regresiva; .xlsx con hojas Bases, Rollos y Notas (unidades en el encabezado) y CSV;
+  «Abrir en el simulador» pasa horno, carga y receta a Horno 3D. Sin scroll a 1440×900 y 1280×720; móvil revisado.
+- Decisiones: sin SheetJS (no hay CDN ni dependencia nueva; el .xlsx propio basta). Densidad automática (28 px →
+  22 px) y paginación solo si ni así caben las filas (p. ej. 1280×720 con rollos desplegados). El cajón se superpone
+  a la derecha de la tabla. Demo a ×60 por defecto (tendencias visibles en una demostración); selector ×1/×60/×600.
+  Columna «T campana» solo si alguna base manda la señal (la demo no la manda). P(fuera) se atenúa antes de que
+  termine la saturación (es el riesgo «si se enfriara ahora»); el color de riesgo cuenta después. «Extender N h»
+  solo desde la mitad de la saturación planeada y «> 12 h» si la extrapolación lineal pasa de 12 h. Botón «Simular
+  falla» en el cajón, solo con la fuente Demo, para demostraciones. Al cambiar de fuente se limpia el store.
+- Corregido en la capa P0.5: T gas PV en NaN al empezar un ciclo nuevo (salían «sensores congelados» falsos),
+  alarmas que quedaban activas para siempre al cambiar de ciclo, ATMOSFERA que parpadeaba en HNx por ruido.
+  Recetas de ejemplo por tipo de horno (H₂ 14–18 h, HNx AC 26–32 h, HNx C 32–38 h): con 10–18 h, el motor r–z
+  dejaba casi todas las bases HNx sin dosis. Todo sigue marcado como ejemplo.
+- `Grafica`: usa las series nuevas si las suavizadas van un cuadro atrás (datos en vivo) y evita NaN en tramos degenerados.
+- Pendiente: ETA con el gemelo proyectado (hoy es extrapolación lineal); `Datos y conexión` (P1.3) para mover ahí
+  la URL del gateway; en el navegador una URL inaccesible deja el aviso de red del propio WebSocket en la consola.
+
