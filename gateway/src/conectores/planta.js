@@ -18,6 +18,10 @@ import { ConectorMqtt } from './mqtt.js';
 import { crearMapeo, cargarConfigTags } from '../mapeo.js';
 import { leerPuertos } from '../puertos.js';
 
+// Variables que solo existen en algunas bases (termopar de prueba del perfilador): si una fuente no conecta, no se marcan
+// como `bad` en todas las bases, porque el resto nunca ha tenido ese sensor.
+export const VARIABLES_OPCIONALES = ['T_carga'];
+
 export const RUTA_TAGS_PLANTA = fileURLToPath(new URL('../../../config/tags.planta-virtual.json', import.meta.url));
 
 export class ConectorPlanta extends ConectorBase {
@@ -69,7 +73,10 @@ export class ConectorPlanta extends ConectorBase {
       if (h.conectado) { h._malasIniciales = false; continue; }
       if (h._malasIniciales || !h.ultimoError) continue;
       h._malasIniciales = true;
-      for (const t of h.mapeo.tags(h.fuente)) if (!h._ultimo.has(`${t.base}|${t.variable}`)) h._ingerirMala(t.tag);
+      for (const t of h.mapeo.tags(h.fuente)) {
+        if (VARIABLES_OPCIONALES.includes(t.variable) || h._ultimo.has(`${t.base}|${t.variable}`)) continue;
+        h._ingerirMala(t.tag);
+      }
     }
   }
 

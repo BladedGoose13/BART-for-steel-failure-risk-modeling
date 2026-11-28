@@ -6,6 +6,7 @@
 //   GATEWAY_CORS_ORIGEN (vacía: sin CORS; lista separada por comas para GET /historial)
 //   Gemelo con la T medida (fuente planta): GATEWAY_PLANTA_VELOCIDAD (60, debe coincidir con la planta virtual; 1 = planta real)
 //     · GATEWAY_GEMELO (1; 0 lo apaga) · GATEWAY_GEMELO_T (T_gas_pv | T_campana_int) · GATEWAY_ESTIMACION_MS (5000)
+//   GATEWAY_REFRESCO_MS (5000; 0 lo apaga): reenvía en `muestras` los valores sin cambio (OPC UA solo reporta cambios)
 //   Solo fuente simulado: GATEWAY_VELOCIDAD (1) · GATEWAY_BASES (24) · GATEWAY_SEMILLA (42)
 import { crearConector } from './conectores/index.js';
 import { crearRelojReal } from './reloj.js';
@@ -45,7 +46,8 @@ const usaGemelo = fuente !== 'simulado' && process.env.GATEWAY_GEMELO !== '0';
 const gemelo = usaGemelo ? new GemeloGateway({
   velocidad: Number(process.env.GATEWAY_PLANTA_VELOCIDAD ?? 60), fuenteT: process.env.GATEWAY_GEMELO_T || 'T_gas_pv',
 }) : null;
-const gateway = new Gateway({ conector, reloj, almacen, gemelo, estimacionMs: Number(process.env.GATEWAY_ESTIMACION_MS ?? (gemelo ? 5000 : 60000)) });
+const gateway = new Gateway({ conector, reloj, almacen, gemelo, estimacionMs: Number(process.env.GATEWAY_ESTIMACION_MS ?? (gemelo ? 5000 : 60000)),
+  refrescoMs: Number(process.env.GATEWAY_REFRESCO_MS ?? (fuente === 'simulado' ? 0 : 5000)) });
 await gateway.iniciar({ intervaloMs: 500 });
 
 // WebSocket hacia la app (8787) y HTTP de ingesta/historial (8788): servidores separados.

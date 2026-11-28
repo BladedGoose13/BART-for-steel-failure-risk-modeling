@@ -7,10 +7,14 @@ import { crearAlmacenMemoria } from './almacen.js';
 import { iso } from './reloj.js';
 
 export class Gateway {
-  constructor({ conector, reloj, almacen = crearAlmacenMemoria(), normalizador, gemelo = null, latidoMs = 5000, muestrasMs = 1000, estimacionMs = 60000 }) {
+  constructor({ conector, reloj, almacen = crearAlmacenMemoria(), normalizador, gemelo = null, latidoMs = 5000, muestrasMs = 1000, estimacionMs = 60000, refrescoMs = 0 }) {
     this.conector = conector; this.reloj = reloj; this.almacen = almacen;
     this.gemelo = gemelo;            // si existe, calcula las estimaciones con la T medida (src/gemelo.js)
     this.latidoMs = latidoMs; this.muestrasMs = muestrasMs; this.estimacionMs = estimacionMs;
+    // refrescoMs > 0: cada tanto se vuelven a publicar en `muestras` los valores que no han llegado (OPC UA solo reporta
+    // CAMBIOS: una consigna o un cero legítimo no emiten nada y la app los vería como datos viejos). La calidad vigente
+    // (uncertain si el normalizador los marcó congelados) viaja con ellos; no se vuelven a guardar en el historial.
+    this.refrescoMs = refrescoMs; this.ultimaPub = new Map();
     this.suscriptores = new Set();
     this.valores = new Map();        // base -> { variable: { v, q } }
     this.alarmasActivas = new Map(); // `${base}|${codigo}|${variable}` -> mensaje de alarma
@@ -66,7 +70,7 @@ export class Gateway {
 
   _evento(e) {
     this.norm.fijarBase(e.base, { fase: e.fase, gas: undefined }, e.t);
-    this._publicar({ tipo: 'ciclo', base: e.base, t: iso(e.t), evento: e.evento, ciclo: e.ciclo, receta: e.receta, carga: e.carga });
+    this._publicar({ tipo: 'ciclo', base: e.base, t: iso(e.t), evento: e.evento, ciclo: e.ciclo, ...(e.fase ? { fase: e.fase } : {}), receta: e.receta, carga: e.carga });
   }
 
   _alarma(a) {
@@ -76,8 +80,21 @@ export class Gateway {
     this._publicar(msg);
   }
 
+  _refrescar(ahora) {
+    for (const [base, valores] of this.valores) {
+      for (const [variable, dato] of Object.entries(valores)) {
+        if (ahora - (this.ultimaPub.get(`${base}|${variable}`) ?? 0) < this.refrescoMs) continue;
+        const pend = this.pendientes.get(base) || this.pendientes.set(base, {}).get(base);
+        if (!(variable in pend)) { pend[variable] = dato; this.tPendiente.set(base, Math.max(this.tPendiente.get(base) || 0, ahora)); }
+      }
+    }
+  }
+
   vaciarMuestras() {
+    if (this.refrescoMs > 0) this._refrescar(this.reloj.ahora());
     for (const [base, valores] of this.pendientes) {
+      const ahora = this.reloj.ahora();
+      for (const variable of Object.keys(valores)) this.ultimaPub.set(`${base}|${variable}`, ahora);
       this._publicar({ tipo: 'muestras', base, t: iso(this.tPendiente.get(base)), valores });
     }
     this.pendientes = new Map(); this.tPendiente = new Map();
