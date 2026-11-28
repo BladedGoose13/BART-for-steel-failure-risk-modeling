@@ -476,7 +476,7 @@ h1, h2, h3, .heroe b { font-family: "Trade Gothic Next", "Trade Gothic LT Std", 
 .panel-carga { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .panel-carga .marco-pila { flex: 1; min-height: 140px; margin-top: 8px; }
 .panel-carga .patio { flex: none; margin-top: 12px; }
-.lateral .fichas { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.lateral .fichas { overflow: hidden; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .lateral .ficha { padding: 0 6px 0 4px; font-size: 11.5px; }
 .ajustes-rollo { display: flex; flex-direction: column; }
 /* Vista Horno: el visor ocupa todo */
@@ -498,7 +498,21 @@ h1, h2, h3, .heroe b { font-family: "Trade Gothic Next", "Trade Gothic LT Std", 
 .sub-opt .heroe { margin-top: 6px; }
 .sub-rollos { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
 .sub-rollos .densidades { grid-template-columns: minmax(0, 1fr); gap: 2px; margin-top: 4px; }
-.sub-termico { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+.sub-termico { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 156px; }
+.sub-termico .fr-termo { grid-column: 1 / -1; position: relative; padding: 10px 18px 12px; }
+.fr-termo .cab-tarjeta { display: flex; align-items: baseline; gap: 14px; }
+.fr-termo .cab-tarjeta .boton { margin-left: auto; }
+.fr-lista { overflow: hidden; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
+.fr { border: 1px solid var(--linea); padding: 5px 10px 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; min-width: 0; align-content: start; }
+.fr.critico { border-color: var(--acento); }
+.fr-cab { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; }
+.corte-h { width: 56px; height: 24px; }
+.metrica { white-space: nowrap; display: grid; line-height: 1.3; grid-template-columns: 1fr auto; column-gap: 8px; font-size: 11.5px; color: var(--texto-3); align-items: baseline; }
+.metrica b { color: var(--texto); font-weight: 500; }
+.metrica i { grid-column: 1 / -1; height: 3px; background: var(--gris-200); display: block; }
+.metrica u { display: block; height: 100%; background: var(--texto-3); }
+.fr.critico .metrica u { background: var(--acento); }
+.detalles-termo { position: absolute; right: 18px; bottom: calc(100% - 40px); z-index: 5; background: var(--fondo-2); border: 1px solid var(--gris-400); padding: 8px; max-height: 70vh; overflow: auto; box-shadow: 0 8px 30px rgba(0,0,0,.6); }
 .sub-tablas { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
 .sub-tablas .tabla th, .sub-tablas .tabla td { padding: 5px 6px; }
 .tabla td .unidad { margin-left: 6px; font: 10.5px var(--mono); font-style: normal; color: var(--texto-4); white-space: nowrap; }

@@ -4,7 +4,7 @@ import { gas, T_ENFRIAMIENTO } from './engine.js';
 import { calcular, CANDIDATOS } from './worker.js';
 import { HORNOS, PATIO, MAX_ROLLOS, pila, paraMotor } from './furnace.js';
 import { PanelHorno, PanelReceta, Pila, PanelRollo, Visor } from './horno.jsx';
-import { Tablero } from './tablero.jsx';
+import { Tablero, lineasTermo } from './tablero.jsx';
 import { Lateral, SECCIONES } from './lateral.jsx';
 import { PlantaEnVivo } from './planta.jsx';
 import { SECTORES } from './model.js';
@@ -152,7 +152,7 @@ function App() {
     if (!res) return;
     const cab = ['t_saturacion_h', 'costo_horno', 'costo_pruebas_reclamos', 'costo_total', ...res.rollos.flatMap((r, i) => [`p_media_pos${i + 1}`, `p90_pos${i + 1}`])];
     const lineas = [`# Recocido · ${H.nombre} · ${receta.Tsat} °C · t* = ${res.opt.t} h (80 %: ${res.tP10}–${res.tP90} h)`, cab.join(','),
-      ...res.filas.map((f) => [f.t, f.horno.toFixed(2), f.calidad.toFixed(2), f.total.toFixed(2), ...f.evs.flatMap((e) => [e.p.toFixed(5), e.p90.toFixed(5)])].join(','))];
+      ...res.filas.map((f) => [f.t, f.horno.toFixed(2), f.calidad.toFixed(2), f.total.toFixed(2), ...f.evs.flatMap((e) => [e.p.toFixed(5), e.p90.toFixed(5)])].join(',')), ...lineasTermo(res, receta)];
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['﻿' + lineas.join('\n')], { type: 'text/csv;charset=utf-8' }));
     a.download = `recocido_${horno}_${receta.Tsat}C.csv`; a.click();

@@ -137,6 +137,7 @@ export function Tablero({ res, receta, costos, setCostos, aplicar, exportar, tVi
                 reglas={[{ y: evs[critico].tReq, texto: `requerida ${n(evs[critico].tReq, 2)} h-eq` }]} descripcion="Dosis acumulada en el punto frío de cada rollo" />
             )}</Relleno>
           </section>
+          <FichasTermo rollos={rollos} sims={sims} evs={evs} critico={critico} receta={receta} hCaras={res.hCaras} gasNombre={res.gas} />
         </div>
       )}
 
@@ -181,6 +182,70 @@ function TablaMecanica({ rollos, evs, critico, costos }) {
         {fila('Decisión', '', (ev, i) => { const d = decision(ev, rollos[i].sector, costos); return <span className={`badge ${d.nivel === 'ok' ? 'verde' : d.nivel === 'aviso' ? 'ambar' : 'rojo'}`}>{d.texto}</span>; })}
       </tbody>
     </table></div>
+  );
+}
+// Términos termofísicos de cada rollo (compartido por las fichas, la tabla y la exportación)
+function datosTermo(rollos, receta, gasNombre) {
+  return rollos.map((r) => ({ tf: termofisicas({ espesor: r.espesor, gas: gasNombre }, receta.Tsat - 30), geo: geometria(r) }));
+}
+export function lineasTermo(res, receta) {
+  const d = datosTermo(res.rollos, receta, res.gas), c = (x, k = 3) => (+x).toFixed(k);
+  const col = (nombre, f) => [nombre, ...res.rollos.map((_, i) => f(i))].join(',');
+  return ['', '# Parámetros termofísicos (a la temperatura de saturación menos 30 °C)', ['parametro', ...res.rollos.map((_, i) => `pos${i + 1}`)].join(','),
+    col('diametro_exterior_m', (i) => c(2 * d[i].geo.Ro)), col('diametro_interior_m', (i) => c(2 * d[i].geo.Ri)), col('espiras', (i) => c(d[i].geo.espiras, 0)),
+    col('conductividad_radial_W_mK', (i) => c(d[i].tf.lr)), col('conductividad_axial_W_mK', (i) => c(d[i].tf.lz)), col('calor_especifico_J_kgK', (i) => c(d[i].tf.cp, 0)),
+    col('difusividad_radial_mm2_s', (i) => c(d[i].tf.ar * 1e6)), col('difusividad_axial_mm2_s', (i) => c(d[i].tf.az * 1e6)),
+    ...['ojo', 'exterior', 'abajo', 'arriba'].map((nom, j) => col(`h_${nom}_W_m2K`, (i) => c(res.hCaras[i][j], 0))),
+    col('T_max_punto_frio_C', (i) => c(res.sims[i].TmaxFrio, 1)), col('dT_max_rollo_C', (i) => c(res.sims[i].dTmax, 1)),
+    col('dosis_punto_frio_h_eq', (i) => c(res.sims[i].dosisFrio)), col('dosis_requerida_h_eq', (i) => c(res.evs[i].tReq))];
+}
+
+// Mini corte r–z del rollo: cada cara se pinta según su h (más intenso = más intercambio)
+function CorteH({ h, hMin, hMax, geo }) {
+  const W = 64, H = 44, ax = 22, an = Math.max(10, Math.min(30, 30 * (geo.Ro - geo.Ri) / geo.Ro + 8));
+  const x0 = (W - an) / 2 - 0, x1 = x0 + an, y0 = 5, y1 = H - 5;
+  const col = (v) => `rgba(255,153,0,${(0.2 + 0.8 * (v - hMin) / Math.max(1e-9, hMax - hMin)).toFixed(2)})`;
+  const [ojo, ext, aba, arr] = h, nom = ['ojo', 'exterior', 'abajo', 'arriba'];
+  return (
+    <svg className="corte-h" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="h por cara">
+      <rect x={x0} y={y0} width={x1 - x0} height={y1 - y0} fill="var(--gris-200)" />
+      {[[x0, y0, x0, y1, ojo, 0], [x1, y0, x1, y1, ext, 1], [x0, y1, x1, y1, aba, 2], [x0, y0, x1, y0, arr, 3]].map(([a, b, c, d, v, j]) => (
+        <line key={j} x1={a} y1={b} x2={c} y2={d} stroke={col(v)} strokeWidth="4" strokeLinecap="butt"><title>{`h ${nom[j]}: ${n(v)} W/m²·K`}</title></line>
+      ))}
+    </svg>
+  );
+}
+function FichasTermo({ rollos, sims, evs, critico, receta, hCaras, gasNombre }) {
+  const [abierto, setAbierto] = useState(false);
+  const d = datosTermo(rollos, receta, gasNombre);
+  const hs = hCaras.flat(), hMin = Math.min(...hs), hMax = Math.max(...hs);
+  const mets = [
+    { nom: 'Cond. radial', un: 'W/m·K', v: d.map((x) => x.tf.lr), f: (v) => n(v, 1) },
+    { nom: 'Dif. axial', un: 'mm²/s', v: d.map((x) => x.tf.az * 1e6), f: (v) => n(v, 1) },
+    { nom: 'T máx. frío', un: '°C', v: sims.map((s) => s.TmaxFrio), f: (v) => n(v) },
+    { nom: 'Margen dosis', un: 'dosis frío / requerida', v: sims.map((s, i) => s.dosisFrio / evs[i].tReq), f: (v) => n(v, 2) + '×' },
+  ];
+  return (
+    <section className="tarjeta fr-termo">
+      <div className="cab-tarjeta"><h3>Respuesta térmica por rollo</h3>
+        <span className="tenue">h por cara: ojo, exterior, abajo, arriba (más intenso = más h)</span>
+        <button className="boton" aria-expanded={abierto} onClick={() => setAbierto((a) => !a)}>Detalles</button></div>
+      <div className="fr-lista">
+        {rollos.map((r, i) => (
+          <div key={i} className={`fr ${i === critico ? 'critico' : ''}`}>
+            <div className="fr-cab"><b>Pos. {i + 1}</b><CorteH h={hCaras[i]} hMin={hMin} hMax={hMax} geo={d[i].geo} /></div>
+            {mets.map((m) => { const mx = Math.max(...m.v); return (
+              <div key={m.nom} className="metrica" title={`${m.nom} (${m.un})`}><span>{m.nom}</span><b className="mono">{m.f(m.v[i])}</b><i><u style={{ width: `${100 * m.v[i] / mx}%` }} /></i></div>
+            ); })}
+          </div>
+        ))}
+      </div>
+      {abierto && (
+        <div className="detalles-termo" role="dialog" aria-label="Detalles termofísicos">
+          <TablaTermo rollos={rollos} sims={sims} evs={evs} critico={critico} receta={receta} hCaras={hCaras} gasNombre={gasNombre} />
+        </div>
+      )}
+    </section>
   );
 }
 function TablaTermo({ rollos, sims, evs, critico, receta, hCaras, gasNombre }) {

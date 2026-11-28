@@ -72,3 +72,7 @@ Una entrada por tarea: fecha y hora, tarea del backlog, qué cambió, decisiones
 - Pendiente: ETA con el gemelo proyectado (hoy es extrapolación lineal); `Datos y conexión` (P1.3) para mover ahí
   la URL del gateway; en el navegador una URL inaccesible deja el aviso de red del propio WebSocket en la consola.
 
+
+## P0.3 Tabla termofísica compacta
+- Térmico: ciclo y dosis en dos columnas arriba; abajo fichas por rollo (cond. radial, dif. axial, T máx. frío, margen de dosis, con barras normalizadas), mini-corte con `h` por cara (tooltip con el valor) y botón "Detalles" que abre la tabla completa. Tablas conserva la tabla completa.
+- La exportación CSV ahora incluye un bloque con todos los parámetros termofísicos. Clases `fr-*` (`.ficha` ya la usaba el riel).

@@ -10,7 +10,7 @@
   sub-vistas que caben en pantalla.
   *Acepta:* `document.documentElement.scrollHeight <= innerHeight` y ningún contenedor con scroll visible en
   1440×900 y 1280×720 para todas las vistas (agregar esa revisión al e2e).
-- [ ] **P0.3 Tabla termofísica compacta** (fichas por rollo + mini-dibujo de `h` por cara + panel "Detalles").
+- [x] **P0.3 Tabla termofísica compacta** (fichas por rollo + mini-dibujo de `h` por cara + panel "Detalles").
   *Acepta:* cabe junto con el ciclo y la dosis en la sub-vista Térmico, sin scroll; todo el detalle sigue en la
   exportación.
 - [ ] **P0.4 Gráficas más contundentes**: mapa de riesgo rollo × tiempo, héroe de t* con cinta de rango, costo
