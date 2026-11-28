@@ -1,5 +1,6 @@
 // Prueba de punta a punta en Chromium (Playwright): carga, quitar/agregar rollos, girar la cámara,
-// reproducir, menú lateral, sub-vistas del dashboard, revisión "sin scroll" y móvil.
+// reproducir, menú lateral, pestañas de cada vista, revisión "sin scroll" y móvil.
+// La navegación en sí (hash, atrás/adelante, carga directa) se prueba en test/e2e_navegacion.mjs.
 // Requiere `npm run build` y `npm run serve` en otra terminal.
 // Variables: BASE_URL (por defecto http://localhost:8765), CHROME_PATH (opcional).
 import { chromium } from 'playwright';
@@ -31,15 +32,16 @@ const sinScroll = async (pg, nombre) => {
   const m = await desbordes(pg), { width, height } = pg.viewportSize();
   revisar(m.length === 0, `${nombre} sin scroll a ${width}×${height}${m.length ? ': ' + m.join(' | ') : ''}`);
 };
-const seccion = async (pg, id) => { await pg.click(`.lat-item[data-seccion=${id}]`); await pg.waitForTimeout(500); };
+// Vistas del menú (horno, dashboard, en-vivo) y la conexión (botón del pie); pestañas arriba del contenido
+const seccion = async (pg, id) => { await pg.click(`.lateral [data-vista=${id}]`); await pg.waitForTimeout(500); };
 const panel = async (pg, id) => {
-  const abierto = await pg.$(`.acordeon[data-panel=${id}].abierto`);
-  if (!abierto) await pg.click(`.acordeon[data-panel=${id}] .ac-cab`);
+  if (!(await pg.$(`.pestanas [data-pestana=${id}][aria-selected=true]`))) await pg.click(`.pestanas [data-pestana=${id}]`);
   await pg.waitForTimeout(350);
 };
 
+// Elegir un rollo de la pila (pestaña Carga) abre la pestaña Rollo
 const elegirRollo = async (pg) => {
-  for (let i = 0; i < 2 && !(await pg.$('.acordeon[data-panel=rollo].abierto')); i++) { await (await pg.$$('.barra'))[0].click(); await pg.waitForTimeout(400); }
+  for (let i = 0; i < 2 && !(await pg.$('.horno-panel .ajustes-rollo')); i++) { await panel(pg, 'carga'); await (await pg.$$('.barra'))[0].click(); await pg.waitForTimeout(400); }
 };
 
 
@@ -96,7 +98,7 @@ await (await pg.$$('.ficha'))[1].click(); await pg.waitForTimeout(300);
 
 // Elegir un rollo de la pila abre su panel
 await elegirRollo(pg);
-revisar(!!(await pg.$('.acordeon[data-panel=rollo].abierto .ajustes-rollo')), 'elegir un rollo abre el panel «Rollo»');
+revisar(!!(await pg.$('.pestanas [data-pestana=rollo][aria-selected=true]')) && !!(await pg.$('.horno-panel .ajustes-rollo')), 'elegir un rollo abre la pestaña «Rollo»');
 await panel(pg, 'carga');
 
 // ---------- Accesibilidad (P1.6) ----------
@@ -112,7 +114,7 @@ await pg.keyboard.press('Delete'); await pg.waitForTimeout(300);
 revisar((await ids()).length === ant.length - 1, 'a11y: Supr quita el rollo enfocado de la pila');
 revisar(!!(await pg.$('[role=status][aria-live=polite]')), 'a11y: los avisos van en una región aria-live');
 await seccion(pg, 'dashboard');
-await pg.click('.lat-sub button[data-sub=optimizacion]'); await pg.waitForTimeout(600);
+await panel(pg, 'optimizacion'); await pg.waitForTimeout(300);
 const nTablas = (await pg.$$('.grafica .ver-tabla')).length;
 revisar(nTablas >= 3, `a11y: cada gráfica de Optimización tiene «Ver como tabla» (${nTablas})`);
 await pg.focus('.grafica .ver-tabla'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(250);
@@ -120,8 +122,8 @@ revisar(!!(await pg.$('[role=dialog][aria-modal=true] table tbody tr')), 'a11y: 
 await sinScroll(pg, 'Dashboard con la tabla abierta');
 await pg.keyboard.press('Escape'); await pg.waitForTimeout(200);
 revisar(!(await pg.$('[role=dialog]')) && (await pg.evaluate(() => document.activeElement.classList.contains('ver-tabla'))), 'a11y: Esc cierra la tabla y devuelve el foco al botón');
-await seccion(pg, 'planta'); await pg.waitForSelector('.pv-registro');
-revisar(!!(await pg.$('.pv-registro [aria-live=polite]')), 'a11y: Planta en vivo anuncia las alarmas con aria-live');
+await seccion(pg, 'en-vivo'); await pg.waitForSelector('.planta');
+revisar(!!(await pg.$('.planta [aria-live=polite]')), 'a11y: En vivo anuncia las alarmas con aria-live');
 await seccion(pg, 'horno'); await panel(pg, 'carga');
 
 // Girar la cámara y reproducir
@@ -150,7 +152,7 @@ const revisarTabla = async (pg, nombre) => {
   revisar(total === 24, `${nombre}: 24 bases visibles en ${paginas} página(s) a ${width}×${height}`);
 };
 const t0Planta = Date.now();
-await seccion(pg, 'planta');
+await seccion(pg, 'en-vivo'); await panel(pg, 'bases');
 await pg.waitForFunction(() => document.querySelectorAll('.pv-fila').length >= 20, null, { timeout: 5000 });
 const msLlenado = Date.now() - t0Planta;
 revisar(msLlenado < 2000, `Planta en vivo: la tabla se llena en ${msLlenado} ms (< 2 s)`);
@@ -179,17 +181,25 @@ await pg.click('.pv-fila[data-base=B01] .pv-expandir');
 const baseFalla = await pg.$$eval('.pv-fila', (fs) => fs.filter((f) => /Calent|Satur/.test(f.querySelector('td[data-col=fase]').textContent) && !f.querySelector('td[data-col=vent].m-critico')).map((f) => f.dataset.base)[0]);
 await pg.click(`.pv-fila[data-base=${baseFalla}] td[data-col=tgas]`); await pg.waitForSelector('.pv-detalle .pv-falla');
 await pg.selectOption('.pv-falla select', 'ventilador_detenido');
-if (!(await pg.$('.pv-registro.abierto'))) await pg.click('.pv-reg-cab');
 const t0Falla = Date.now();
 await pg.click('.pv-falla button[type=submit]');
-const enRegistro = pg.waitForFunction((b) => [...document.querySelectorAll('.pv-registro li')].some((l) => l.textContent.includes(b) && l.textContent.includes('VENTILADOR_DETENIDO')), baseFalla, { timeout: 5000, polling: 50 }).then(() => Date.now() - t0Falla, () => null);
-const enCelda = pg.waitForSelector(`.pv-fila[data-base=${baseFalla}] td[data-col=vent].m-critico`, { timeout: 5000 }).then(() => Date.now() - t0Falla, () => null);
-const [msReg, msCelda] = await Promise.all([enRegistro, enCelda]);
-revisar(msReg !== null && msCelda !== null, `Planta: falla inyectada en ${baseFalla} → alarma en el registro (${msReg} ms) y celda marcada (${msCelda} ms), < 5 s`);
+const msCelda = await pg.waitForSelector(`.pv-fila[data-base=${baseFalla}] td[data-col=vent].m-critico`, { timeout: 5000 }).then(() => Date.now() - t0Falla, () => null);
 revisar(!!(await pg.$(`.pv-fila[data-base=${baseFalla}] td[data-col=alarmas].m-critico`)), 'Planta: la columna Alarmas marca la alarma alta');
+// La alarma aparece en las pestañas Alarmas y Eventos; tocar la base lleva de vuelta a Bases con su detalle
+await panel(pg, 'eventos');
+const msReg = await pg.waitForFunction((b) => [...document.querySelectorAll('.pv-registro li')].some((l) => l.textContent.includes(b) && l.textContent.includes('VENTILADOR_DETENIDO')), baseFalla, { timeout: 5000, polling: 50 }).then(() => Date.now() - t0Falla, () => null);
+revisar(msReg !== null && msCelda !== null && msReg < 5000, `Planta: falla inyectada en ${baseFalla} → celda marcada (${msCelda} ms) y evento en la pestaña Eventos (${msReg} ms), < 5 s`);
+await sinScroll(pg, 'En vivo · Eventos');
+await panel(pg, 'alarmas');
+revisar(!!(await pg.$(`.hoja-alarmas tr[data-base=${baseFalla}]`)), `En vivo: la pestaña Alarmas lista la alarma de ${baseFalla}`);
 await pg.screenshot({ path: `${out}/planta-falla.png` });
-await sinScroll(pg, 'Planta · registro abierto');
-await pg.click('.pv-reg-cab');
+await sinScroll(pg, 'En vivo · Alarmas');
+await pg.click(`.hoja-alarmas tr[data-base=${baseFalla}] .pv-reg-base`); await pg.waitForTimeout(300);
+revisar(!!(await pg.$('.pestanas [data-pestana=bases][aria-selected=true]')) && !!(await pg.$(`.pv-fila[data-base=${baseFalla}].sel`)), 'En vivo: tocar la base de una alarma abre Bases con esa base elegida');
+await panel(pg, 'tendencias'); await pg.waitForTimeout(400);
+revisar((await pg.$eval('.pv-tend select', (e) => e.value)) === baseFalla && !!(await pg.$('.pv-tend-lado .pv-det-rollos')), 'En vivo: Tendencias muestra la base elegida con sus rollos');
+await sinScroll(pg, 'En vivo · Tendencias');
+await panel(pg, 'bases'); await pg.keyboard.press('Escape'); await pg.waitForTimeout(150);
 // Exportar: .xlsx (bases y rollos, unidades en el encabezado) y CSV UTF-8 con BOM
 const bajar = async (sel, nombre) => { const [d] = await Promise.all([pg.waitForEvent('download'), pg.click(sel)]); const ruta = `${out}/${nombre}`; await d.saveAs(ruta); return readFileSync(ruta); };
 const xlsx = await bajar('button[data-exportar=xlsx]', 'planta.xlsx'), tx = xlsx.toString('utf8');
@@ -219,8 +229,8 @@ await pg.click(`.pv-fila[data-base=${baseSim}] td[data-col=tgas]`); await pg.wai
 const recetaTxt = (await pg.textContent('.pv-det-sub')).match(/receta ([\d,]+) °C · ([\d.,]+) h/);
 await pg.screenshot({ path: `${out}/planta-detalle.png` });
 await pg.click('.pv-detalle button:has-text("Abrir en el simulador")');
-await pg.waitForSelector('.lat-item[data-seccion=horno][aria-current=page]'); await pg.waitForTimeout(800);
-const resumen = await pg.textContent('.acordeon[data-panel=receta] .ac-resumen');
+await pg.waitForSelector('.lat-item[data-vista=horno][aria-current=page]'); await pg.waitForTimeout(800);
+const resumen = await pg.textContent('.pestanas [data-pestana=receta] small');
 revisar((await pg.$$('.barra')).length === nRollos && recetaTxt && resumen.includes(`${recetaTxt[1]} °C`) && resumen.includes(`${recetaTxt[2]} h`),
   `Planta: «Abrir en el simulador» lleva ${baseSim} (${nRollos} rollos, ${recetaTxt && recetaTxt[0]}) a Horno 3D («${resumen}»)`);
 await pg.waitForSelector('.carga', { state: 'detached', timeout: 20000 }); await pg.waitForTimeout(1500);
@@ -229,39 +239,44 @@ await pg.waitForSelector('.carga', { state: 'detached', timeout: 20000 }); await
 for (const [w, h] of [[1440, 900], [1280, 720]]) {
   await pg.setViewportSize({ width: w, height: h }); await pg.waitForTimeout(400);
   await seccion(pg, 'horno');
-  for (const p of ['horno', 'receta', 'carga']) { await panel(pg, p); await sinScroll(pg, `Horno · panel ${p}`); }
-  await panel(pg, 'carga'); await elegirRollo(pg);
-  await sinScroll(pg, 'Horno · panel rollo');
+  await pg.keyboard.press('Escape');
+  for (const p of ['receta', 'rollo', 'carga']) { await panel(pg, p); await sinScroll(pg, `Horno · pestaña ${p}`); }
+  await elegirRollo(pg);
+  await sinScroll(pg, 'Horno · pestaña rollo con un rollo elegido');
   await pg.screenshot({ path: `${out}/horno-rollo-${w}.png` });
   await panel(pg, 'carga');
   await pg.screenshot({ path: `${out}/horno-${w}.png` });
   await seccion(pg, 'dashboard');
   for (const s of ['optimizacion', 'rollos', 'termico', 'tablas']) {
-    await pg.click(`.lat-sub button[data-sub=${s}]`); await pg.waitForTimeout(700);
+    await panel(pg, s); await pg.waitForTimeout(350);
     await sinScroll(pg, `Dashboard · ${s}`);
     await pg.screenshot({ path: `${out}/dashboard-${s}-${w}.png` });
   }
-  await seccion(pg, 'planta'); await pg.waitForSelector('.pv-fila');
+  await seccion(pg, 'en-vivo'); await panel(pg, 'bases'); await pg.waitForSelector('.pv-fila');
   await sinScroll(pg, 'Planta en vivo'); await revisarTabla(pg, 'Planta en vivo');
   await pg.screenshot({ path: `${out}/planta-${w}.png` });
   await pg.click('.pv-fila[data-base=B03] .pv-expandir'); await pg.click('.pv-fila[data-base=B05] td[data-col=tgas]'); await pg.waitForTimeout(2500);
   await sinScroll(pg, 'Planta en vivo · cajón'); await revisarTabla(pg, 'Planta en vivo · rollos de B03');
   await pg.screenshot({ path: `${out}/planta-detalle-${w}.png` });
   await pg.keyboard.press('Escape'); await pg.click('.pv-fila[data-base=B03] .pv-expandir');
-  await seccion(pg, 'datos'); await sinScroll(pg, 'Sección datos');
+  for (const p of ['alarmas', 'tendencias', 'eventos']) { await panel(pg, p); await pg.waitForTimeout(300); await sinScroll(pg, `En vivo · ${p}`); }
+  await panel(pg, 'bases');
+  await seccion(pg, 'conexion'); await sinScroll(pg, 'Sección datos');
   await pg.screenshot({ path: `${out}/datos-${w}.png` });
   await datosFlujo(pg, w);
 }
 await pg.screenshot({ path: `${out}/datos.png` });
 // Usar los rollos importados en el simulador
-await seccion(pg, 'datos');
+await seccion(pg, 'conexion');
 await pg.setInputFiles('input[data-id=rollos]', { name: 'rollos.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV_ROLLOS) });
 await pg.click('[data-id=usar-rollos]'); await pg.waitForTimeout(800);
 revisar(!!(await pg.$('.vista-horno')) && (await pg.$$('.barra')).length >= 2, 'importar: los rollos del CSV pasan a la pila del simulador');
 
-// Atajos 1–4
+// Atajos 1–3
 await pg.keyboard.press('2'); await pg.waitForTimeout(300);
-revisar(!!(await pg.$('.lat-item[data-seccion=dashboard][aria-current=page]')), 'la tecla 2 abre el dashboard');
+revisar(!!(await pg.$('.lat-item[data-vista=dashboard][aria-current=page]')), 'la tecla 2 abre el dashboard');
+await pg.keyboard.press('3'); await pg.waitForTimeout(300);
+revisar(!!(await pg.$('.lat-item[data-vista=en-vivo][aria-current=page]')), 'la tecla 3 abre En vivo');
 
 // Móvil
 const mv = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
@@ -271,20 +286,19 @@ await mv.waitForSelector('.carga', { state: 'detached', timeout: 20000 }); await
 await mv.screenshot({ path: `${out}/movil.png` });
 const anchoMv = await mv.evaluate(() => document.documentElement.scrollWidth);
 revisar(anchoMv <= 390, `móvil sin scroll horizontal (${anchoMv}px)`);
-await mv.click('.acordeon[data-panel=carga] .ac-cab'); await mv.waitForTimeout(600);
-await mv.screenshot({ path: `${out}/movil-hoja.png` });
-revisar(!!(await mv.$('.acordeon.abierto .hoja-cab')), 'móvil: el panel abre como hoja inferior');
-await mv.click('.acordeon.abierto .hoja-cab button'); await mv.waitForTimeout(300);
-revisar(!(await mv.$('.acordeon.abierto')), 'móvil: la hoja se cierra');
-await mv.click('.lat-item[data-seccion=dashboard]'); await mv.waitForTimeout(1200);
+await mv.click('.pestanas [data-pestana=receta]'); await mv.waitForTimeout(600);
+const orden = await mv.evaluate(() => { const v = document.querySelector('.visor').getBoundingClientRect(), p = document.querySelector('.horno-panel').getBoundingClientRect(); return v.bottom <= p.top + 1; });
+revisar(orden && !!(await mv.$('.horno-panel input[type=range]')), 'móvil: la pestaña Receta muestra sus controles debajo del visor');
+await mv.screenshot({ path: `${out}/movil-receta.png` });
+await mv.click('.lat-item[data-vista=dashboard]'); await mv.waitForTimeout(1200);
 await mv.screenshot({ path: `${out}/movil-dashboard.png` });
-await mv.click('.lat-item[data-seccion=planta]'); await mv.waitForSelector('.pv-fila', { timeout: 5000 }); await mv.waitForTimeout(1500);
+await mv.click('.lat-item[data-vista=en-vivo]'); await mv.waitForSelector('.pv-fila', { timeout: 5000 }); await mv.waitForTimeout(1500);
 await mv.screenshot({ path: `${out}/movil-planta.png` });
 const anchoPl = await mv.evaluate(() => document.documentElement.scrollWidth);
 revisar(anchoPl <= 390 && (await mv.$$('.pv-fila')).length === 24, `móvil: Planta en vivo con 24 bases y sin scroll horizontal de página (${anchoPl}px)`);
 await mv.click('.pv-fila[data-base=B02] td[data-col=tgas]'); await mv.waitForSelector('.pv-detalle'); await mv.waitForTimeout(1200);
 await mv.screenshot({ path: `${out}/movil-planta-detalle.png` });
-await mv.keyboard.press('Escape'); await mv.click('.lat-item[data-seccion=datos]'); await mv.waitForTimeout(500);
+await mv.keyboard.press('Escape'); await mv.click('.lat-conexion'); await mv.waitForTimeout(500);
 revisar((await mv.evaluate(() => document.documentElement.scrollWidth)) <= 390, 'móvil: Datos y conexión sin scroll horizontal');
 await mv.screenshot({ path: `${out}/movil-datos.png`, fullPage: true });
 await b.close();
