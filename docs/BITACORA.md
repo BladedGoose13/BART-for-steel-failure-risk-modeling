@@ -76,3 +76,23 @@ Una entrada por tarea: fecha y hora, tarea del backlog, qué cambió, decisiones
 ## P0.3 Tabla termofísica compacta
 - Térmico: ciclo y dosis en dos columnas arriba; abajo fichas por rollo (cond. radial, dif. axial, T máx. frío, margen de dosis, con barras normalizadas), mini-corte con `h` por cara (tooltip con el valor) y botón "Detalles" que abre la tabla completa. Tablas conserva la tabla completa.
 - La exportación CSV ahora incluye un bloque con todos los parámetros termofísicos. Clases `fr-*` (`.ficha` ya la usaba el riel).
+
+## P0.4 Gráficas más contundentes
+- `charts.jsx`: componentes nuevos `MapaRiesgo`, `CintaT` y `Ridgeline` (SVG propio, tooltip y leyenda en cada uno);
+  `Grafica` gana `cotas` (cota vertical con texto) y marcas de dos líneas con guía (`texto2`, `dy`, `r`).
+  Se quitaron `Histograma` y `Densidad` (ya no se usaban).
+- Optimización: héroe de t* animado (`useNumero`) con Δh y ahorro al lado; cinta con la distribución de t*, el
+  rango del 80 %, la receta y una flecha receta → t*. Costo con área bajo el total, llamada «t* · −1 h · ahorra N pr»
+  con guía, marcador de la receta y tramos fuera del historial rotulados. La gráfica de líneas de riesgo se
+  reemplazó por el **mapa de riesgo rollo × tiempo**: color = P90 (rampa de un solo tono gris acero → naranja,
+  escala log 0.01–100 %), posición de arriba arriba, rayas = fuera del historial, anillo = desde cuándo el rollo
+  queda bajo su umbral de prueba y columna «seguro desde» (en negritas la que limita la carga), t* y receta.
+- Rollos: las densidades del rollo seleccionado pasan a **ridgeline** (una fila por rollo × cedencia, resistencia,
+  elongación), crítico en naranja, cola fuera de spec en rojo, límite del destino de cada rollo, media. Se quitó el
+  selector de rollo (ya se ven todos). En móvil los paneles se apilan (sin `Relleno`).
+- Térmico: ciclo con área de la brecha caliente–frío, cota de la brecha máxima, fases (rampa, saturación,
+  enfriamiento) como bandas y la brecha en el tooltip. Dosis **relativa a la requerida de cada rollo** (todas
+  cruzan la misma raya 1×) con marcador «llega a las X h» y cuánto antes del enfriamiento (o «ya en el
+  enfriamiento» / «no llega»); el tooltip conserva la dosis en h-eq del crítico.
+- Decisiones: «seguro desde» = primer tiempo con P90 ≤ umbral de prueba del destino (puede ser > t*, porque t*
+  equilibra horno contra pruebas). Las fases se derivan de la T del gas de la simulación principal.

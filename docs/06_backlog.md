@@ -13,7 +13,7 @@
 - [x] **P0.3 Tabla termofísica compacta** (fichas por rollo + mini-dibujo de `h` por cara + panel "Detalles").
   *Acepta:* cabe junto con el ciclo y la dosis en la sub-vista Térmico, sin scroll; todo el detalle sigue en la
   exportación.
-- [ ] **P0.4 Gráficas más contundentes**: mapa de riesgo rollo × tiempo, héroe de t* con cinta de rango, costo
+- [x] **P0.4 Gráficas más contundentes**: mapa de riesgo rollo × tiempo, héroe de t* con cinta de rango, costo
   con anotación del óptimo, ciclo con la brecha térmica, dosis con llegada, *ridgeline* de propiedades
   (`docs/04_diseno.md`). *Acepta:* cada gráfica comunica una idea sin leer el texto; tooltips; leyendas.
 - [x] **P0.5 Capa de fuentes de datos** (`src/datos/`): interfaz `FuenteDatos`, store en vivo fuera de React,
