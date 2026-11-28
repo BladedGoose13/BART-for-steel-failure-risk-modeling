@@ -3,6 +3,7 @@
 import { store } from './store.js';
 import { FuenteDemo } from './fuenteDemo.js';
 import { FuenteGateway } from './fuenteGateway.js';
+import { FuenteRepeticion } from './fuenteRepeticion.js';
 
 export const VELOCIDADES = [1, 60, 600];
 export const VELOCIDAD_DEMO = 60;
@@ -15,13 +16,13 @@ export const fuenteActual = () => actual;
 export const suscribirFuente = (f) => { subs.add(f); return () => subs.delete(f); };
 export function urlGuardada() { try { return localStorage.getItem(CLAVE_URL) || ''; } catch { return ''; } }
 
-// tipo: 'demo' | 'gateway'. Al cambiar de fuente se limpia el store para no mezclar datos de dos orígenes.
-export function conectar(tipo, { url = '', velocidad = VELOCIDAD_DEMO } = {}) {
+// tipo: 'demo' | 'gateway' | 'repeticion' (con `csv`: texto del histórico, docs/08_datos.md §4). Al cambiar de fuente se limpia el store para no mezclar datos de dos orígenes.
+export function conectar(tipo, { url = '', velocidad = VELOCIDAD_DEMO, csv = '' } = {}) {
   store.desconectarFuente(); store.limpiar();
-  const f = tipo === 'gateway' ? new FuenteGateway({ url }) : new FuenteDemo({ velocidad });
+  const f = tipo === 'gateway' ? new FuenteGateway({ url }) : tipo === 'repeticion' ? new FuenteRepeticion({ velocidad }) : new FuenteDemo({ velocidad });
   if (tipo === 'gateway') { try { localStorage.setItem(CLAVE_URL, url); } catch {} }
   store.conectarFuente(f);
-  f.conectar({ url });
+  f.conectar({ url, csv });
   actual = f; avisar();
   return f;
 }

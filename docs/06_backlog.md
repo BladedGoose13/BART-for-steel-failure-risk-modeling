@@ -39,7 +39,7 @@
   `config/tags.ejemplo.json`; REST de historial; `docker-compose.yml`. Solo lectura. Sin credenciales en el repo.
 - [ ] **P1.2 Migrar a Vite + React** (TypeScript opcional) con `vite-plugin-singlefile`; carga diferida de la escena
   3D y de Planta en vivo; GitHub Action para publicar `dist/` en Pages. Mismo comportamiento, pruebas verdes.
-- [ ] **P1.3 Datos y conexión:** elegir fuente, URL del gateway, cargar mapeo de tags, editar costos y
+- [x] **P1.3 Datos y conexión:** elegir fuente, URL del gateway, cargar mapeo de tags, editar costos y
   especificaciones por destino (persistir en `localStorage`), importar rollos desde Excel/CSV (SheetJS).
 - [ ] **P1.4 Interfaz del modelo de propiedades** `predecir(rollo, dosis)` con dos implementaciones: demo (JMAK
   actual) y **tabla de consulta del BART** (JSON exportado desde el notebook; agregar al notebook la celda que lo

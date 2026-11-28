@@ -5,6 +5,8 @@ import { parsearCSV, agrupar } from '../src/datos/fuenteRepeticion.js';
 import { EVENTOS_CICLO } from '../src/datos/fuente.js';
 import { derivar, hojasExport, tablaPlana } from '../src/datos/tabla.js';
 import { crearXlsx, crearCSV, crearTSV } from '../src/excel.js';
+import { parsearTabla, leerXlsx, filasARollos } from '../src/datos/importar.js';
+import { validarTags, porDefecto } from '../src/datos/config.js';
 let fallas = 0;
 const ok = (c, m) => { console.log(`${c ? 'ok ' : 'MAL'} ${m}`); if (!c) fallas++; };
 
@@ -82,5 +84,18 @@ ok(A.filter((m) => m.tipo === 'muestras').every((m) => Object.values(m.valores).
   const f = parsearCSV('t_iso,base,variable,valor,calidad\n2026-11-01T08:00:00Z,B07,T_gas_pv,412.5,good\n2026-11-01T08:00:00Z,B07,T_gas_sp,420,good\n2026-11-01T08:00:05Z,B07,T_gas_pv,413,uncertain\nbasura');
   const g = agrupar(f);
   ok(f.length === 3 && g.length === 2 && g[0].msg.valores.T_gas_sp.v === 420 && g[1].msg.valores.T_gas_pv.q === 'uncertain', 'CSV de repetición: lectura y agrupado');
+}
+// importación de rollos (CSV y xlsx propio) y configuración
+{
+  const csv = '\uFEFFMaterial;RH- Espesor;RH- Ancho;RH- Peso Entrada;Reducción en frío;RH-Familia acero;Destino\nA1;1,0;1220;20;62;cs;Automotriz\nA2;0.7;1000;18;70;XX;general\nA3;0;1000;18;70;CS;general\n';
+  const t = parsearTabla(csv), r = filasARollos(t, { familias: ['CS', 'IF'], destinos: { general: { nombre: 'Uso general' }, automotriz: { nombre: 'Automotriz' } } });
+  ok(t.length === 4 && r.rollos.length === 2 && r.rollos[0].espesor === 1 && r.rollos[0].sector === 'automotriz' && r.rollos[1].familia === 'CS' && r.avisos.length === 2, 'importar CSV con ; y coma decimal: familia, destino y filas inválidas');
+  const x = await leerXlsx(crearXlsx([{ nombre: 'R', filas: [['Material', 'RH- Espesor', 'RH- Ancho', 'RH- Peso Entrada', 'Reducción en frío'], ['Z9', 1.2, 1100, 22, 55], ['Z10', 0.9, 1000, 19, 0.6]] }]).buffer);
+  const rx = filasARollos(x);
+  ok(rx.rollos.length === 2 && rx.rollos[0].rollo === 'Z9' && rx.rollos[1].reduccion === 60, 'importar xlsx (ida y vuelta con crearXlsx; reducción en fracción → %)');
+  ok(filasARollos([['a', 'b'], [1, 2]]).avisos[0].startsWith('Faltan columnas'), 'importar: avisa de columnas faltantes');
+  ok(validarTags({ bases: { B07: { variables: { a: {}, b: {} } } } }).variables === 2, 'mapeo de tags: validación');
+  let e = ''; try { validarTags({}); } catch (er) { e = er.message; }
+  ok(e.includes('bases') && porDefecto().sectores.general.lo[0] === -Infinity, 'mapeo inválido avisa; la configuración por defecto conserva ±∞');
 }
 if (fallas) { console.log(`\n${fallas} pruebas fallaron`); process.exit(1); }

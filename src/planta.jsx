@@ -35,8 +35,8 @@ export function useFuente() {
   const f = fuenteActual();
   return f ? { nombre: f.nombre, velocidad: f.velocidad, url: f.url, ...f.estado() } : null;
 }
-const nivelFuente = (e) => (!e ? 'tenue' : e.error ? 'critico' : e.conectado ? (e.nombre === 'demo' ? 'ok' : 'ok') : 'aviso');
-const textoFuente = (e) => (!e ? 'Demo · datos simulados' : e.nombre === 'demo' ? `Demo · ×${n(e.velocidad)} · ejemplo` : e.conectado ? `En vivo${e.latenciaMs != null ? ` · ${n(e.latenciaMs)} ms` : ''}` : 'Gateway · sin conexión');
+export const nivelFuente = (e) => (!e ? 'tenue' : e.error ? 'critico' : e.conectado ? (e.nombre === 'demo' ? 'ok' : 'ok') : 'aviso');
+export const textoFuente = (e) => (!e ? 'Demo · datos simulados' : e.nombre === 'demo' ? `Demo · ×${n(e.velocidad)} · ejemplo` : e.nombre === 'repeticion' ? `Repetición CSV · ×${n(e.velocidad)}${e.terminado ? ' · terminó' : ''}` : e.conectado ? `En vivo${e.latenciaMs != null ? ` · ${n(e.latenciaMs)} ms` : ''}` : 'Gateway · sin conexión');
 // Para el pie del menú lateral
 export function EstadoFuente() {
   const e = useFuente();
@@ -286,7 +286,7 @@ function Indicadores({ d, fuente }) {
   const k0 = d.kpi, vacio = !k0.total;
   const k = vacio ? Object.fromEntries(Object.keys(k0).map((x) => [x, null])) : k0;   // sin datos: «—» en vez de ceros
   const [url, setUrl] = useState(() => fuente?.url || urlGuardada());
-  const tipo = fuente?.nombre === 'gateway' ? 'gateway' : 'demo';
+  const tipo = fuente?.nombre === 'gateway' ? 'gateway' : fuente?.nombre === 'repeticion' ? 'repeticion' : 'demo';
   const restante = fuente?.reintentoEn ? Math.max(0, Math.ceil((fuente.reintentoEn - Date.now()) / 1000)) : null;
   const Kpi = ({ t, v, nivel, titulo }) => <div className={`kpi ${nivel || ''}`} title={titulo}><span>{t}</span><b className="mono">{v}</b></div>;
   return (
@@ -303,8 +303,8 @@ function Indicadores({ d, fuente }) {
       <div className="pv-fuente" data-estado={fuente?.error ? 'error' : fuente?.conectado ? 'conectado' : 'espera'}>
         <div className="pv-fuente-sup">
           <span className="etiqueta">Fuente</span>
-          <Switch chico opciones={[['demo', 'Demo'], ['gateway', 'Gateway']]} valor={tipo} onChange={(v) => v !== tipo && (v === 'demo' ? conectar('demo') : conectar('gateway', { url }))} />
-          {tipo === 'demo' ? (
+          <Switch chico opciones={[['demo', 'Demo'], ['gateway', 'Gateway'], ...(tipo === 'repeticion' ? [['repeticion', 'CSV']] : [])]} valor={tipo} onChange={(v) => v !== tipo && (v === 'demo' ? conectar('demo') : conectar('gateway', { url }))} />
+          {tipo !== 'gateway' ? (
             <Switch chico opciones={VELOCIDADES.map((v) => [v, `×${v}`])} valor={fuente?.velocidad} onChange={ponerVelocidad} />
           ) : (
             <form className="pv-url" onSubmit={(e) => { e.preventDefault(); conectar('gateway', { url }); }}>

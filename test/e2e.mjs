@@ -42,6 +42,35 @@ const elegirRollo = async (pg) => {
   for (let i = 0; i < 2 && !(await pg.$('.acordeon[data-panel=rollo].abierto')); i++) { await (await pg.$$('.barra'))[0].click(); await pg.waitForTimeout(400); }
 };
 
+
+const CSV_ROLLOS = 'Material;RH- Espesor;RH- Ancho;RH- Peso Entrada;Reducción en frío;RH-Familia acero;Destino\nT1;1,0;1220;20;62;CS;general\nT2;0,8;1100;18;66;IF;automotriz\nT3;1,5;1000;22;55;MS;construccion\nXX;0;0;0;0;CS;general\n';
+const datosFlujo = async (pg, w) => {
+  // costos y especificaciones: se editan y persisten en localStorage
+  await pg.fill('input[data-id=costo-hora]', '12'); await pg.fill('input[data-id=reclamo-automotriz]', '640');
+  const g = await pg.evaluate(() => JSON.parse(localStorage.getItem('recocido.config') || '{}'));
+  revisar(g.costos?.hora === 12 && g.sectores?.automotriz?.reclamo === 640, `Datos ${w}: costos y reclamo persisten en localStorage`);
+  await pg.fill('input[data-id=costo-hora]', '10'); await pg.fill('input[data-id=reclamo-automotriz]', '500');
+  // importar rollos desde CSV con ; y coma decimal
+  await pg.setInputFiles('input[data-id=rollos]', { name: 'rollos.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV_ROLLOS) });
+  await pg.waitForSelector('[data-id=rollos-resumen]');
+  revisar(/3 rollos/.test(await pg.textContent('[data-id=rollos-resumen]')), `Datos ${w}: importa 3 rollos válidos del CSV`);
+  await sinScroll(pg, 'Datos con importación'); await pg.screenshot({ path: `${out}/datos-importar-${w}.png` });
+  // mapeo de tags
+  await pg.setInputFiles('input[data-id=tags]', 'config/tags.ejemplo.json');
+  await pg.waitForSelector('[data-id=tags-resumen]');
+  revisar(/7 tags/.test(await pg.textContent("[data-id=tags-resumen]")), `Datos ${w}: carga el mapeo de tags`);
+  await sinScroll(pg, 'Datos con mapeo');
+  // fuentes: gateway y repetición de un CSV
+  await pg.click('[data-tarjeta=fuente] .switch button:has-text("Gateway")'); await pg.waitForTimeout(300);
+  revisar(!!(await pg.$('input[aria-label="URL del gateway"]')), `Datos ${w}: la fuente Gateway pide la URL`);
+  await pg.click('[data-tarjeta=fuente] .switch button:has-text("Repetición")'); await pg.waitForTimeout(300);
+  await pg.setInputFiles('input[data-id=csv-repeticion]', { name: 'hist.csv', mimeType: 'text/csv', buffer: Buffer.from('t_iso,base,variable,valor,calidad\n2026-11-01T08:00:00Z,B07,T_gas_pv,412.5,good\n2026-11-01T08:00:05Z,B07,T_gas_pv,413,good\n') });
+  await pg.click('button:has-text("Reproducir")'); await pg.waitForTimeout(600);
+  revisar(/Repetición CSV/.test(await pg.textContent('.dt-estado')), `Datos ${w}: reproduce un CSV histórico`);
+  await sinScroll(pg, 'Datos con repetición');
+  await pg.click('[data-tarjeta=fuente] .switch button:has-text("Demo")'); await pg.waitForTimeout(300);
+};
+
 const pg = await b.newPage({ viewport: { width: 1440, height: 900 } });
 escuchar(pg);
 await pg.goto(`${BASE}/dist/index.html`);
@@ -195,8 +224,15 @@ for (const [w, h] of [[1440, 900], [1280, 720]]) {
   await pg.screenshot({ path: `${out}/planta-detalle-${w}.png` });
   await pg.keyboard.press('Escape'); await pg.click('.pv-fila[data-base=B03] .pv-expandir');
   await seccion(pg, 'datos'); await sinScroll(pg, 'Sección datos');
+  await pg.screenshot({ path: `${out}/datos-${w}.png` });
+  await datosFlujo(pg, w);
 }
 await pg.screenshot({ path: `${out}/datos.png` });
+// Usar los rollos importados en el simulador
+await seccion(pg, 'datos');
+await pg.setInputFiles('input[data-id=rollos]', { name: 'rollos.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV_ROLLOS) });
+await pg.click('[data-id=usar-rollos]'); await pg.waitForTimeout(800);
+revisar(!!(await pg.$('.vista-horno')) && (await pg.$$('.barra')).length >= 2, 'importar: los rollos del CSV pasan a la pila del simulador');
 
 // Atajos 1–4
 await pg.keyboard.press('2'); await pg.waitForTimeout(300);
@@ -223,6 +259,9 @@ const anchoPl = await mv.evaluate(() => document.documentElement.scrollWidth);
 revisar(anchoPl <= 390 && (await mv.$$('.pv-fila')).length === 24, `móvil: Planta en vivo con 24 bases y sin scroll horizontal de página (${anchoPl}px)`);
 await mv.click('.pv-fila[data-base=B02] td[data-col=tgas]'); await mv.waitForSelector('.pv-detalle'); await mv.waitForTimeout(1200);
 await mv.screenshot({ path: `${out}/movil-planta-detalle.png` });
+await mv.keyboard.press('Escape'); await mv.click('.lat-item[data-seccion=datos]'); await mv.waitForTimeout(500);
+revisar((await mv.evaluate(() => document.documentElement.scrollWidth)) <= 390, 'móvil: Datos y conexión sin scroll horizontal');
+await mv.screenshot({ path: `${out}/movil-datos.png`, fullPage: true });
 await b.close();
 revisar(errores.length === 0, `sin errores de consola${errores.length ? ': ' + errores.join(' | ') : ''}`);
 console.log(fallas.length ? `\n${fallas.length} revisión(es) fallaron` : '\nTodo bien');

@@ -7,6 +7,8 @@ import { PanelHorno, PanelReceta, Pila, PanelRollo, Visor } from './horno.jsx';
 import { Tablero, lineasTermo } from './tablero.jsx';
 import { Lateral, SECCIONES } from './lateral.jsx';
 import { PlantaEnVivo } from './planta.jsx';
+import { DatosConexion } from './datos.jsx';
+import { cargarConfig, guardarConfig, configActual } from './datos/config.js';
 import { SECTORES } from './model.js';
 import { n, hrs, Spinner, Icono, useMedia } from './ui.jsx';
 
@@ -56,7 +58,7 @@ function App() {
   const [receta, setReceta] = useState({ Tsat: 680, tSat: 14 });
   const [rollos, setRollos] = useState(CARGA_INICIAL);
   const [seleccion, setSeleccion] = useState(null);
-  const [costos, setCostos] = useState(COSTOS);
+  const [costos, setCostos] = useState(() => ({ ...cargarConfig().costos }));
   const [seccion, setSeccion] = useState('horno');
   const [sub, setSub] = useState('optimizacion');
   const [panelAbierto, setPanelAbierto] = useState(typeof window !== 'undefined' && window.matchMedia('(max-width: 860px)').matches ? null : 'carga');
@@ -67,6 +69,7 @@ function App() {
   const [aviso, setAviso] = useState(null);
   const escenaRef = useRef(null);
   const avisar = (txt) => { setAviso(txt); clearTimeout(avisar.t); avisar.t = setTimeout(() => setAviso(null), 2600); };
+  useEffect(() => { Object.assign(COSTOS, costos); guardarConfig(configActual()); }, [costos]);   // costos y especificaciones persisten en localStorage
   const { sims, completo, ocupado, progreso } = useMotor(rollos, horno, receta);
   const H = HORNOS[horno];
 
@@ -147,6 +150,13 @@ function App() {
     setSeccion('horno'); setPanelAbierto('carga');
     avisar(`${b.base}: ${l.length} rollos · ${n(b.receta.Tsat)} °C · ${hrs(b.receta.tSat)} h en el simulador`);
   };
+  // Datos y conexión → simulador: rollos importados de Excel/CSV; entran los que caben en el horno actual
+  const importarRollos = (lista) => {
+    let l = lista.slice(0, MAX_ROLLOS).map((c) => ({ modelo: 'importado', diamInt: 508, ...c, id: nuevoId() }));
+    while (l.length > 1 && pila(l).altura > H.alturaMax + 1e-6) l = l.slice(0, -1);
+    setRollos(l); setSeleccion(null); setSeccion('horno'); setPanelAbierto('carga');
+    avisar(`${l.length} de ${lista.length} rollos importados al simulador${l.length < lista.length ? ' (los demás no caben en el horno)' : ''}`);
+  };
   const aplicar = () => { if (!res) return; setReceta((r) => ({ ...r, tSat: res.opt.t })); avisar(`Receta actualizada: ${res.opt.t} h de saturación`); };
   const exportar = () => {
     if (!res) return;
@@ -224,21 +234,11 @@ function App() {
           <main className="vista-planta"><PlantaEnVivo abrirEnSimulador={abrirEnSimulador} avisar={avisar} movil={movil} /></main>
         )}
         {seccion === 'datos' && (
-          <main className="vista-pendiente"><Pendiente Ic={Icono.datos} titulo="Datos y conexión"
-            texto="Fuente de datos (demo, repetición de histórico o gateway en vivo), mapeo de tags, costos y especificaciones por destino, e importación y exportación a Excel." /></main>
+          <main className="vista-datos"><DatosConexion costos={costos} setCostos={setCostos} importarRollos={importarRollos} avisar={avisar} /></main>
         )}
         {aviso && <div className="toast" role="status">{aviso}</div>}
       </div>
     </>
-  );
-}
-
-// Sección aún sin construir: dice qué va a contener
-function Pendiente({ Ic, titulo, texto }) {
-  return (
-    <div className="pendiente">
-      <Ic t={28} /><h2>{titulo}</h2><p>{texto}</p><span className="badge">En construcción</span>
-    </div>
   );
 }
 
