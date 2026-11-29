@@ -430,3 +430,11 @@ Una entrada por tarea: fecha y hora, tarea del backlog, qué cambió, decisiones
   fila de pestañas y se integra al subtítulo de la gráfica de costo (a 1280 se truncaba); en móvil «Bajando campanas» va en una pastilla
   con fondo propio sobre el reproductor y la marca «600» de la escala se oculta a ≤ 860 px (se tocaba con «720 °C»).
 - **No verificado:** móvil con el gateway; planta real / PI; el e2e de la planta (`test:e2e:planta`) no se volvió a correr tras Q.1–Q.3.
+- **QA final (haiku, rama `integracion`):** build, `npm test`, `test:planta` (24 + 4), `test:e2e` y `test:e2e:planta` pasan; cero errores
+  de consola; sin scroll a 1440×900 ni 1280×720 (también con Gateway); alarma de B07 activa al conectar; clic en una base abre su 3D con
+  el aviso del gemelo. Puertos libres al terminar.
+- **Hallazgos del QA sin corregir (pendientes menores):** (a) en Dashboard Optimización a 1280×720 la curva de costo total cruza el
+  texto «ahorra 7 pr» de la anotación de t*; (b) En vivo › Bases a 1280 con Gateway: la celda de alarmas de B07 llega al borde derecho
+  del viewport, sin margen; (c) el aviso «Gemelo degradado» sobre la escena a 1280 se lee poco sobre el rollo naranja.
+- **No verificado:** a ojo, el móvil 390×844 de Horno y «Bajando campanas» (el QA lo comprobó solo por DOM; yo la vi en captura antes del
+  QA); la navegación a ojo (solo pruebas automáticas); móvil con Gateway; planta real y PI Web API.
