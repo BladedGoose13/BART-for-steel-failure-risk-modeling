@@ -47,7 +47,7 @@ npx playwright install chromium   # si Playwright no encuentra navegador
   **menú lateral** que despliega secciones y paneles (ver `docs/04_diseno.md`). En móvil se usan cajones y hojas.
 - **Lo que no suma resta:** nada de números o adornos sin propósito. No sobrediseñar.
 - **Marca Ternium:** paleta oficial en modo oscuro, sin blanco puro (texto máximo `#d4d4d4`). **No dibujes ni
-  recrees el logo de Ternium**: el menú lateral usa `assets/ternium-logo.png` (versión oficial con fondo transparente),
+  recrees el logo de Ternium**: el menú lateral usa `assets/ternium-logo.png` (versión para fondos oscuros: PNG transparente, solo símbolo y texto en blanco),
   incrustada como data URI en el build, sin pastilla. Iconos propios de línea, no los de Ternium.
 - **No inventes datos de Ternium.** Todo valor supuesto (costos, especificaciones por sector, tipos de horno,
   nombres de tags) se marca como "ejemplo" en la UI y en el código, y se puede configurar.

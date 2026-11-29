@@ -34,3 +34,15 @@ for y in range(h):
             po[x, y] = px[x, y]
 out.save(dst, optimize=True)
 print(w, h, 'ok')
+
+# Segunda pasada: quita también la caja oscura (el logo para fondos oscuros es solo blanco: símbolo y texto).
+# Cada píxel pasa a blanco con alfa según su luminosidad (oscuro → transparente, blanco → opaco), lo que conserva el suavizado.
+im = Image.open(dst).convert('RGBA'); px = im.load()
+for y in range(h):
+    for x in range(w):
+        r, g, b, a = px[x, y]
+        if a == 0: continue
+        l = (r + g + b) / 3
+        px[x, y] = (255, 255, 255, round(a * max(0, min(1, (l - 35) / (255 - 35)))))
+im.save(dst, optimize=True)
+print('caja oscura quitada')

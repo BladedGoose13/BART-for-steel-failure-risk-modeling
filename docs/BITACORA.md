@@ -504,3 +504,20 @@ Una entrada por tarea: fecha y hora, tarea del backlog, qué cambió, decisiones
   el cambio de frontera. El «punto frío» antes de acumular dosis apreciable es la celda 0 (esquina ojo-abajo) por el desempate de
   `crearGemelo` (preexistente): por eso el T_carga del perfilador puede bajar un rato tras la falla. No se revisó el móvil
   (390×844) ni la captura a 1280×720 del 3D con la falla (la prueba de scroll sí pasa a 1280×720).
+
+## 2026-11-28 — Pulido (rama `pulido`)
+
+- **Logo:** `assets/ternium-logo.png` ahora es transparente: sin el fondo blanco exterior y, tras el QA, también sin la caja oscura (queda
+  el símbolo y el texto en blanco, la versión para fondos oscuros). Ya no hay pastilla. `tools/logo_transparente.py` lo regenera del
+  original (`assets/ternium-logo-fondo-blanco.png`). Decisión: quitar la caja es un cambio de apariencia respecto al archivo oficial
+  (las cajas eran gris casi negro sobre un fondo casi negro); si Ternium exige el logo con cajas, basta omitir la segunda pasada del script.
+- **Proyección sin salto, ventilador con física y planta virtual con la falla en la T medida:** ver la entrada del subagente y
+  `docs/03_fisica_y_modelo.md` §1 y `docs/02_arquitectura.md`. Salto máximo en «ahora» con ventilador detenido: 6.5 °C (cota 7.2 °C).
+- **Detalles del QA anterior:** anotación de t* en dos líneas, margen a la derecha de la tabla de En vivo, aviso del gemelo con fondo propio.
+- **QA final (haiku):** build, `npm test`, `test:planta` (98 + 24 + 4), `test:e2e` (186 ✓) y `test:e2e:planta` pasan; cero errores de consola;
+  sin scroll en escritorio; puertos libres.
+- **No verificado / pendiente:** «Bajando campanas» en móvil no se pudo comprobar tras los cambios (el QA no vio el elemento durante la
+  reproducción; yo lo vi antes de esta rama); el salto de color en «ahora» se verificó numéricamente, no a ojo; en el aviso del gemelo el
+  texto del ventilador puede aparecer dos veces en el DOM (`motivo` + extra), a revisar; la anotación de t* queda a ~10 px de la curva a
+  1280×720; el móvil con Gateway no tiene prueba propia; 272 píxeles oscuros sueltos que el QA vio en una versión previa del logo (la
+  versión regenerada no los tiene por construcción, no se revisó a ojo en la UI).

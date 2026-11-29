@@ -38,7 +38,7 @@
 - **Modo oscuro sin blanco:** fondo `#040506`; superficies `#0b0d0e` / `#101314` / `#161b1d`; líneas `#1a2023`;
   texto `#d4d4d4` (máximo), `#a3a3a3`, `#7d8487`, `#5f676a`. Acento `#ff9900`.
 - **Logo:** no se dibuja ni se recrea. Se usa el archivo oficial `assets/ternium-logo.png` (642×223, PNG con
-  fondo transparente, sin el blanco exterior; el original con fondo blanco queda en
+  fondo transparente, sin el blanco exterior ni la caja oscura: símbolo y texto en blanco, como la versión para fondos oscuros; el original con fondo blanco queda en
   `assets/ternium-logo-fondo-blanco.png` y `tools/logo_transparente.py` regenera el transparente) incrustado en el
   build, arriba del menú lateral, con margen libre. Nunca estirar, recolorear ni poner sombra. El blanco del
   símbolo y del texto es parte del logo oficial.
