@@ -39,7 +39,7 @@ Por bandera al arrancar o en vivo por la entrada estándar (`falla B07 ventilado
 | Tipo | Efecto |
 |---|---|
 | `termopar_congelado` | `T_gas_pv` (y `T_campana_int`) dejan de cambiar; la calidad sigue *Good* (el dato solo se queda pegado). |
-| `ventilador_detenido` | `vent_rpm` y `vent_A` en 0; el *h* de las caras del rollo baja a 30 % (el perfilador ve la carga calentarse más lento). |
+| `ventilador_detenido` | `vent_rpm` y `vent_A` en 0; *h* = *h*_nom·(rpm/rpm_nom)^0.8 con piso de convección natural (15 % del nominal, **ejemplo**; `config/ventilador.json`, la misma función del gateway): la carga se calienta más lento (el perfilador lo ve) y `T_gas_pv` (gas de retorno, en la base) se acerca a la T de la superficie de la carga; `T_campana_int` sigue regulada. |
 | `punto_rocio_alto` | el punto de rocío sube a ≈ −15 °C (sobre −30 °C). |
 | `termopar_abierto` | `T_gas_pv` = 1370 °C con calidad *BadSensorFailure* . |
 | `h2_bajo` | H₂ en 60 % (horno de H₂ puro) o 1 % (HNx). |

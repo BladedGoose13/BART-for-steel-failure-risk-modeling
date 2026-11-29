@@ -7,6 +7,8 @@
 // del proceso (`t_proceso`, h desde el inicio del calentamiento, en tiempo de planta). Todo es opcional: sin `campo`
 // el 3D en vivo sigue con el modelo y la receta planeada.
 
+import { VENTILADOR, circulacionReducida } from './ventilador.js';
+
 // Límites del contrato (el validador rechaza lo que se pase). Ejemplo, configurables aquí.
 export const CAMPO = {
   maxRollos: 4,            // rollos por cuadro (MAX_ROLLOS del horno)
@@ -36,6 +38,7 @@ export function errorCampo(m) {
     if (!c || !finito(c.t_proceso) || c.t_proceso < 0 || c.t_proceso > 400) return 'cuadro sin t_proceso válido';
     if (c.T_gas !== undefined && c.T_gas !== null && !finito(c.T_gas)) return 'T_gas inválida';
     if (c.factor_h !== undefined && !(finito(c.factor_h) && c.factor_h > 0 && c.factor_h <= 1)) return 'factor_h fuera de (0, 1]';
+    if (c.vent_rpm !== undefined && c.vent_rpm !== null && !(finito(c.vent_rpm) && c.vent_rpm >= 0)) return 'vent_rpm inválidas';
     if (!Array.isArray(c.rollos) || !c.rollos.length || c.rollos.length > CAMPO.maxRollos) return `rollos: de 1 a ${CAMPO.maxRollos}`;
     for (const r of c.rollos) {
       if (!r || !entero(r.posicion, 1, 99)) return 'posición inválida';
@@ -74,7 +77,7 @@ export function fusionarCampo(previo, m, recibido = Date.now()) {
     ciclo: m.ciclo ?? null, malla: { Nr: m.malla.Nr, Nz: m.malla.Nz }, cuadros, recibido, t: m.t,
     t_proceso: finito(m.t_proceso) ? m.t_proceso : ult.t_proceso,
     degradada: m.degradada === true, motivo: m.motivo ?? null, causa: m.causa ?? null, fuente_T: m.fuente_T ?? null,
-    factor_h: finito(ult.factor_h) ? ult.factor_h : 1, periodo_s: finito(m.periodo_s) ? m.periodo_s : CAMPO.periodoDefectoS, ejemplo: m.ejemplo === true,
+    factor_h: finito(ult.factor_h) ? ult.factor_h : 1, vent_rpm: finito(ult.vent_rpm) ? ult.vent_rpm : null, periodo_s: finito(m.periodo_s) ? m.periodo_s : CAMPO.periodoDefectoS, ejemplo: m.ejemplo === true,
   };
 }
 
@@ -166,6 +169,16 @@ export const CAUSAS = {
   ventilador_sin_dato: 'sin dato bueno del ventilador: se supone el último estado',
 };
 
+// Texto del ventilador para el aviso: el factor REAL del último cuadro (h = h_nom · (rpm/rpm_nom)^0.8 con piso de convección
+// natural, src/ventilador.js). Solo si la circulación está reducida (factor < VENTILADOR.umbralReducido, ejemplo). '' si no.
+export function textoVentilador(campo) {
+  const f = campo && campo.factor_h;
+  if (!circulacionReducida(f, VENTILADOR)) return '';
+  const rpm = finito(campo.vent_rpm) ? campo.vent_rpm : null;
+  const estado = rpm === null ? 'ventilador lento' : rpm < 1 ? 'ventilador detenido' : `ventilador a ${Math.round(rpm).toLocaleString('es-MX')} rpm`;
+  return ` · ${estado}: h al ${Math.round(f * 100)} % del nominal (h ∝ rpm^0,8; ejemplo)`;
+}
+
 // Aviso del 3D en vivo según de dónde sale el campo. nivel: 'ok' (gemelo al día) · 'info' (solo modelo) · 'aviso'.
 // fuente: nombre de la fuente ('demo' | 'repeticion' | 'gateway'); ahora: hora local (para datos viejos).
 export function avisoCampo({ campo = null, fuente = 'demo', fase = null, ahora = Date.now() } = {}) {
@@ -175,7 +188,7 @@ export function avisoCampo({ campo = null, fuente = 'demo', fase = null, ahora =
       : enProceso ? 'esperando el campo del gemelo del gateway' : 'el gemelo solo corre con la carga en proceso';
     return { nivel: 'info', fuente: 'modelo', texto: 'Campo 3D: modelo con la receta planeada', detalle: porQue };
   }
-  const extra = campo.factor_h < 1 ? ` · ventilador detenido: h al ${Math.round(campo.factor_h * 100)} % (ejemplo)` : '';
+  const extra = textoVentilador(campo);
   const edad = ahora - campo.recibido, limite = CAMPO.factorViejo * campo.periodo_s * 1000;
   if (edad > Math.max(15000, limite)) {
     const min = Math.max(1, Math.round(edad / 60000));
@@ -184,5 +197,5 @@ export function avisoCampo({ campo = null, fuente = 'demo', fase = null, ahora =
   if (campo.degradada) {
     return { nivel: 'aviso', fuente: 'gemelo', texto: 'Gemelo degradado', detalle: (CAUSAS[campo.causa] || campo.motivo || 'estimación degradada') + extra };
   }
-  return { nivel: 'ok', fuente: 'gemelo', texto: 'Campo 3D: gemelo con la T medida', detalle: 'después de «ahora», proyección atenuada: el motor sigue con la receta desde el estado del gemelo' + extra };
+  return { nivel: 'ok', fuente: 'gemelo', texto: 'Campo 3D: gemelo con la T medida', detalle: 'después de «ahora», proyección desde el gemelo con la receta' + extra };
 }

@@ -460,3 +460,47 @@ Una entrada por tarea: fecha y hora, tarea del backlog, qué cambió, decisiones
   máximo 8.5 °C (en la esquina exterior, cota 9.9 °C); sin la corrección (modelo desde t = 0) 125–126 °C, y más de la mitad de las
   celdas excede su cota. El mismo criterio se aplica a la dosis.
 - **Verificado:** `npm run build`, `npm test` (con la prueba nueva) y `npm run test:e2e` pasan.
+
+### Tarea 2 — Ventilador con física (h ∝ rpm^0.8 con piso) y la falla en las temperaturas medidas
+- **Qué cambió:** `src/ventilador.js` (nuevo, ÚNICA función para gateway y planta virtual): `h/h_nom = max(piso, min(1,
+  (rpm/rpm_nom)^0.8))`, Dittus–Boelter con caudal ∝ rpm (leyes de afinidad) y piso de convección natural; `rpm_nom` = 1480 y
+  piso = 0.15 son **ejemplo** en el código y en `config/ventilador.json` (nuevo; lo leen el gateway y la planta virtual con
+  `gateway/src/ventilador.js`, ruta con `GATEWAY_VENTILADOR`; prueba de paridad archivo = código). Fuentes y por qué es una
+  aproximación en `docs/03_fisica_y_modelo.md` §1 y `docs/07_referencias.md`.
+  - Gemelo (`gateway/src/gemelo.js`): el factor es continuo (ya no «0.3 bajo 150 rpm»); con la circulación reducida (factor < 0.95,
+    ejemplo) la frontera pasa a `T_campana_int` (alimentación) porque `T_gas_pv` es el gas de retorno; sin rpm, `T_gas_pv` con h
+    nominal. Cada cuadro de `campo` trae `factor_h` real (4 decimales) y `vent_rpm` (opcional, nuevo en el contrato, validado).
+  - Aviso del 3D (`textoVentilador` en `src/campovivo.js`): «ventilador detenido: h al 15 % del nominal (h ∝ rpm^0,8; ejemplo)»,
+    «ventilador a N rpm» o «ventilador lento» si no hay rpm; nada con el ruido normal de la velocidad.
+  - Planta virtual (`tools/planta-virtual/src/fisica.js`): modelo térmico de la carga bajo demanda (`modeloCarga`, motor r–z
+    10 × 10 por rollo con el gas de alimentación = la receta y h × factor), con la historia del ventilador en tiempo simulado
+    (se puede crear tarde y se pone al día). `T_gas_pv` publicada = gas de retorno: `T_sup + f·(T_alim − T_sup)` (T_sup = media
+    de las caras de la pila, inercia de 5 min; **ejemplo**), `T_campana_int` sigue regulada. Con esa forma un gemelo SIN rpm
+    recibe en promedio el mismo calor que la carga. El perfilador usa ese mismo modelo (antes tenía el suyo y aplicaba el
+    factor a toda la historia si cambiaba de base durante la falla).
+  - `gateway/Dockerfile`: copia también `src/campovivo.js` (faltaba: el gemelo ya lo importaba) y `src/ventilador.js`.
+- **Decisiones:** (1) la regulación: la campana de calentamiento regula la campana interior (alimentación), así que la falla NO
+  se ve en `T_campana_int` sino en el gas de retorno (`T_gas_pv`) y en la carga (perfilador). Por eso el gemelo con rpm cambia de
+  frontera: si usara `T_gas_pv` y además el h reducido contaría la falla dos veces (f² en vez de f). (2) La proyección del 3D
+  (tarea 1) supone que el ventilador sigue como en «ahora». (3) La alarma `VENTILADOR_DETENIDO` sigue con su regla (< 150 rpm).
+  (4) Tope en 1: rpm arriba de la nominal no suben el h (paso estable del motor y ruido de la velocidad).
+- **Pruebas:** `gateway/test/ventilador.test.js` (nuevo): función, tope, piso, monotonía, config = código; paridad planta ↔
+  gemelo con la falla (mismo factor, `fuente_T` = `T_campana_int`); planta virtual → gemelo sin red, 2 h con el ventilador
+  detenido en una base en calentamiento: T de retorno 40+ °C bajo la consigna, T media del rollo 1 planta 252 °C · gemelo con rpm
+  251 · gemelo SIN rpm 242 · gemelo con la curva planeada 347 °C. `gateway/test/campo.test.js` y
+  `tools/planta-virtual/test/fallas.test.js` actualizados (factor real, rpm a la mitad, perfilador y T_gas_pv con la falla).
+  `test/proyeccion.mjs` con el piso nuevo: salto máximo 6.5 °C (cota 7.2 °C) contra 185 °C sin la corrección.
+- **`test/e2e_gateway3d.mjs`:** ya no depende solo de las rpm. Pone el perfilador en la base con falla y verifica: la T de retorno
+  medida de esa base cae bajo su consigna (−1.6 → 158 °C) mientras la de control no (0.0 → 2.1 °C); el gemelo usa la T de
+  alimentación con factor 0.15; el gemelo sigue al termopar de carga medido (su diferencia no crece: −24.7 → −21.4 °C; la
+  diferencia de base es de rejilla, 8 × 8 contra 10 × 10); el campo 3D se separa del modelo (−3.0 → −22.2 °C) y el de control no
+  (cambio 0.1 °C); el aviso da el factor real; y después de «ahora» la proyección sigue del gemelo sin salto (≈ 3 °C en 0.3 h
+  contra 31–37 °C del modelo desde t = 0). Nueva captura `test/capturas/gateway3d_falla_1440.png` (revisada: aviso legible,
+  T gas PV / SP 162 / 320 °C en el panel).
+- **Verificado:** `npm run build`, `npm test`, `npm run test:planta` (gateway 98, planta virtual 24, lanzador 4), `npm run test:e2e`
+  y `npm run test:e2e:planta` pasan; cero errores de consola; sin scroll a 1440×900 y 1280×720; puertos libres al terminar.
+- **No verificado / límites:** el exponente 0.8, el piso y la mezcla lineal del gas de retorno no están calibrados (no hay datos de
+  Ternium); con una planta real hay que confirmar dónde está el termopar de `T_gas_pv` (retorno o alimentación) antes de confiar en
+  el cambio de frontera. El «punto frío» antes de acumular dosis apreciable es la celda 0 (esquina ojo-abajo) por el desempate de
+  `crearGemelo` (preexistente): por eso el T_carga del perfilador puede bajar un rato tras la falla. No se revisó el móvil
+  (390×844) ni la captura a 1280×720 del 3D con la falla (la prueba de scroll sí pasa a 1280×720).

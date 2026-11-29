@@ -25,11 +25,41 @@ como *ejemplo* son supuestos razonables, no datos de Ternium.
 **Fronteras.** Cada cara intercambia calor con el gas por convección con su propio `h`
 (`hCaras = [ojo, exterior, abajo, arriba]`), en serie con la resistencia de media celda.
 
+**Ventilador → h (`src/ventilador.js`, la misma función en el gemelo del gateway y en la planta virtual).** El `h`
+nominal de cada horno supone el ventilador de recirculación a sus rpm nominales. Con otras rpm:
+
+```
+h / h_nom = max( piso, min( 1, (rpm / rpm_nom)^0.8 ) )      rpm_nom = 1480 rpm (ejemplo) · piso = 0.15 (ejemplo)
+```
+
+- **Exponente 0.8:** convección forzada turbulenta, `Nu = 0.023 Re^0.8 Pr^n` (Dittus y Boelter 1930, *Univ. Calif. Publ.
+  Eng.* 2:443; también en Incropera, DeWitt, Bergman y Lavine, *Fundamentals of Heat and Mass Transfer*, cap. 8). A
+  propiedades del gas fijas, `h ∝ Re^0.8 ∝ v^0.8`.
+- **Caudal ∝ rpm:** leyes de afinidad de ventiladores (caudal ∝ N, presión ∝ N², potencia ∝ N³) con el mismo sistema
+  de ductos; la velocidad del gas en los canales de la pila es ∝ caudal.
+- **Piso de convección natural:** con el ventilador lento o detenido no se llega a cero: quedan la convección natural del
+  gas y la radiación desde la campana interior, que no dependen del ventilador. Se expresa como fracción del `h` nominal
+  (0.15, **ejemplo**). El factor se topa en 1 (arriba de las rpm nominales no sube; el paso estable del motor se calcula con
+  el `h` nominal) y por debajo de 0.95 (**ejemplo**) la circulación se considera reducida.
+- **Por qué es una aproximación:** Dittus–Boelter es para flujo desarrollado en tubos lisos con Re > 10⁴; en una pila de
+  rollos el gas corre por canales anulares (ojo y exterior), entre placas convectoras y entre espiras, con entradas y
+  cambios de dirección; el exponente efectivo puede ser otro (típicamente 0.6–0.8) y a rpm bajas el flujo deja de ser
+  turbulento. El exponente, `rpm_nom` y el piso se configuran en `config/ventilador.json` y deberían ajustarse con
+  termopares de prueba (perfilador) en una carga real.
+- **Gemelo del gateway:** con `vent_rpm` bueno usa ese factor; con la circulación reducida toma la T de la campana
+  interior (alimentación) como frontera, porque la T de retorno (`T_gas_pv`, en la base) ya no representa el gas que baña
+  la carga. Sin la señal de rpm, `T_gas_pv` con `h` nominal.
+- **Planta virtual (ejemplo):** su modelo de la carga usa el mismo factor con el gas de alimentación = la receta, y publica
+  la T de retorno como `T_gas_pv = T_sup + f · (T_alim − T_sup)` (T_sup = T media de las caras de la pila; mezcla lineal con
+  5 min de inercia, ejemplo). Así `h_nom · (T_gas_pv − T_sup) = f · h_nom · (T_alim − T_sup)`: un gemelo que no lee rpm recibe
+  en promedio el mismo calor que la carga, es decir, ve la falla en la temperatura medida.
+
 **Curva del gas (receta).** Rampa lineal de 30 °C a `Tsat` en `tRampa` h; meseta en `Tsat` durante `tSat` h;
 enfriamiento exponencial hacia 40 °C con constante `τ` (por horno). Se simulan 12 h de enfriamiento.
 
 **Numérica.** Volúmenes finitos, Euler explícito con `dt = 0.9 ×` límite de estabilidad. Malla 18×18 para la
 simulación con cuadros (cada 0.25 h, para animar) y 14×14 para el barrido. Tablas por temperatura cada 0.5 °C.
+`simular(p, { inicial: { t, T, D } })` arranca desde un estado dado (la proyección del 3D en vivo desde el gemelo).
 
 **Dosis térmica (Arrhenius).** Por celda, horas equivalentes a 700 °C:
 

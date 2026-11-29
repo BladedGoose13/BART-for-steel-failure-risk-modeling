@@ -180,13 +180,13 @@ desconocida, de más de 256 bytes, binario o de otro tipo se ignora. Cambios seg
     { "t_proceso": 0, "T_gas": 30, "factor_h": 1, "reconstruido": true,
       "rollos": [ { "posicion": 1, "T": [30, 30, …64 valores, °C enteros], "D": [0, 0, …64 valores, h-eq con 3 cifras] } ] },
     …,
-    { "t_proceso": 9.42, "T_gas": 676.2, "factor_h": 0.3, "rollos": [ … ] }
+    { "t_proceso": 9.42, "T_gas": 676.2, "factor_h": 0.15, "vent_rpm": 0, "rollos": [ … ] }
   ] }
 ```
 
 - **Obligatorios:** `tipo`, `base`, `t`, `malla`, `cuadros` (cada uno con `t_proceso` y `rollos` con `posicion`, `T` y `D` de
   `Nr·Nz` valores). **Opcionales:** `ciclo`, `t_proceso`, `historia`, `periodo_s`, `degradada`, `causa`, `motivo`, `fuente_T`,
-  `ejemplo`, y por cuadro `T_gas`, `factor_h` y `reconstruido`. La app descarta el mensaje completo si no cumple (`errorCampo`).
+  `ejemplo`, y por cuadro `T_gas`, `factor_h`, `vent_rpm` y `reconstruido`. La app descarta el mensaje completo si no cumple (`errorCampo`).
 - **Frecuencia:** al recibir `ver`, la historia completa (`historia: true`); después, con cada paso del gemelo
   (`GATEWAY_ESTIMACION_MS`, 5 s), solo el último cuadro, y a lo más **uno por segundo** por cliente. Si cambia el ciclo de la
   base, vuelve a mandar la historia.
@@ -198,8 +198,12 @@ desconocida, de más de 256 bytes, binario o de otro tipo se ignora. Cambios seg
   `arranque_caliente` (el gateway empezó con el ciclo en curso: la parte previa es la curva planeada y sus cuadros van con
   `reconstruido`), `sin_T` (sin T de gas medida buena: se mantiene la última), `ventilador_sin_dato` (`vent_rpm` sin calidad
   buena). La app marca además **datos viejos** si no llega un `campo` en 3 × `periodo_s` (mínimo 15 s).
-- **Ventilador:** con `vent_rpm` bueno y < 150 rpm (la regla de `VENTILADOR_DETENIDO`) el gemelo baja el h de las caras a
-  `factor_h` = 0.3 (**ejemplo**, el mismo supuesto de la planta virtual) y el aviso lo dice. Sin la señal, h nominal.
+- **Ventilador:** con `vent_rpm` bueno el gemelo usa `h = h_nom · max(piso, min(1, (rpm/rpm_nom)^0.8))` (Dittus–Boelter
+  con caudal ∝ rpm; `src/ventilador.js`, la misma función de la planta virtual; `rpm_nom` = 1480 y piso = 0.15 son
+  **ejemplo**, en `config/ventilador.json`, ruta con `GATEWAY_VENTILADOR`). Cada cuadro trae el `factor_h` real (4
+  decimales) y, opcional, las `vent_rpm` usadas; la app muestra «ventilador detenido: h al 15 % del nominal» cuando el factor
+  baja de 0.95. Con la circulación reducida la frontera pasa a `T_campana_int` (`fuente_T` lo dice). Sin la señal, h
+  nominal con `T_gas_pv` (física y supuestos en `docs/03_fisica_y_modelo.md` §1).
 - **Tiempo del ciclo con el gateway:** el gateway no manda `plan` (inicio del ciclo y de la saturación) y la planta virtual
   sella en tiempo real aunque corra a ×60, así que el tiempo **de proceso** sale de `t_proceso` del gemelo (en `estimacion` y
   `campo`): el reproductor lo sigue y el panel muestra «t proceso» (desde el calentamiento) en vez de «t ciclo» (desde la carga,

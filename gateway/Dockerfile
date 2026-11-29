@@ -14,7 +14,7 @@ COPY gateway/package.json gateway/package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
 WORKDIR /app
-COPY src/engine.js src/furnace.js src/model.js ./src/
+COPY src/engine.js src/furnace.js src/model.js src/campovivo.js src/ventilador.js ./src/
 COPY config ./config
 COPY gateway/src ./gateway/src
 

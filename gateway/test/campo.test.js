@@ -9,6 +9,7 @@ import { montar, avanzar } from '../util/ayuda.js';
 import { gas } from '../../src/engine.js';
 import { PATIO, paraMotor } from '../../src/furnace.js';
 import { errorCampo, CAMPO, fusionarCampo } from '../../src/campovivo.js';
+import { VENTILADOR, factorHVentilador } from '../../src/ventilador.js';
 
 const T_INICIO = Date.parse('2026-11-28T09:00:00Z');
 const V = 60, PASO_MS = 5000;
@@ -64,17 +65,20 @@ test('campo: arranque en caliente reconstruye la historia (cuadros marcados) y l
   assert.ok(!h.cuadros.at(-1).reconstruido, 'lo último ya es con la T medida');
 });
 
-test('gemelo: ventilador detenido baja el h (factor 0.3, ejemplo) y la carga se calienta más lento', () => {
-  const normal = new GemeloGateway({ velocidad: V }), sinVent = new GemeloGateway({ velocidad: V });
-  for (const g of [normal, sinVent]) g.estimaciones(T_INICIO, bases('carga'));
+test('gemelo: ventilador detenido baja el h (h ∝ rpm^0.8 con piso, ejemplo) y la carga se calienta más lento', () => {
+  const normal = new GemeloGateway({ velocidad: V }), sinVent = new GemeloGateway({ velocidad: V }), lento = new GemeloGateway({ velocidad: V });
+  for (const g of [normal, sinVent, lento]) g.estimaciones(T_INICIO, bases('carga'));
   const a = correr(normal, { hastaH: 5, rpm: () => 1480 });
   const b = correr(sinVent, { hastaH: 5, rpm: (h) => (h < 3 ? 1480 : 0) });
-  assert.equal(a.factor_h, 1); assert.equal(b.factor_h, 0.3);
+  const l = correr(lento, { hastaH: 5, rpm: (h) => (h < 3 ? 1480 : 740) });
+  assert.equal(a.factor_h, 1); assert.equal(b.factor_h, factorHVentilador(0)); assert.equal(b.factor_h, VENTILADOR.pisoNatural);
+  assert.equal(l.factor_h, Math.round(0.5 ** 0.8 * 1e4) / 1e4, `a la mitad de las rpm: ${l.factor_h}`);
   assert.equal(b.degradada, false, 'el ventilador detenido se modela; no degrada la estimación');
-  const ca = normal.campo('B07'), cb = sinVent.campo('B07');
+  const ca = normal.campo('B07'), cb = sinVent.campo('B07'), cl = lento.campo('B07');
   const media = (c) => c.cuadros[0].rollos.flatMap((r) => r.T).reduce((s, v) => s + v, 0) / 128;
-  assert.ok(media(cb) < media(ca) - 10, `campo más frío sin ventilador: ${media(cb).toFixed(0)} vs ${media(ca).toFixed(0)} °C`);
-  assert.equal(cb.cuadros[0].factor_h, 0.3);
+  assert.ok(media(cb) < media(cl) - 5 && media(cl) < media(ca) - 5, `más frío cuanto más lento: ${media(cb).toFixed(0)} < ${media(cl).toFixed(0)} < ${media(ca).toFixed(0)} °C`);
+  assert.equal(cb.cuadros[0].factor_h, VENTILADOR.pisoNatural); assert.equal(cb.cuadros[0].vent_rpm, 0);
+  assert.equal(errorCampo(cb), null);
   // sin la señal del ventilador el h es el nominal (y el resultado, el de antes)
   const sinSenal = new GemeloGateway({ velocidad: V }); sinSenal.estimaciones(T_INICIO, bases('carga'));
   assert.deepEqual(correr(sinSenal, { hastaH: 5 }).rollos.map((r) => r.T_frio), a.rollos.map((r) => r.T_frio));

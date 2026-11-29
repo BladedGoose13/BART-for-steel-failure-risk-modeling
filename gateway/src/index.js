@@ -6,6 +6,7 @@
 //   GATEWAY_CORS_ORIGEN (vacía: sin CORS; lista separada por comas para GET /historial)
 //   Gemelo con la T medida (fuente planta): GATEWAY_PLANTA_VELOCIDAD (60, debe coincidir con la planta virtual; 1 = planta real)
 //     · GATEWAY_GEMELO (1; 0 lo apaga) · GATEWAY_GEMELO_T (T_gas_pv | T_campana_int) · GATEWAY_ESTIMACION_MS (5000)
+//     · GATEWAY_VENTILADOR (ruta del JSON de h(rpm); por defecto config/ventilador.json, EJEMPLO)
 //   GATEWAY_REFRESCO_MS (5000; 0 lo apaga): reenvía en `muestras` los valores sin cambio (OPC UA solo reporta cambios)
 //   Solo fuente simulado: GATEWAY_VELOCIDAD (1) · GATEWAY_BASES (24) · GATEWAY_SEMILLA (42)
 import { crearConector } from './conectores/index.js';
@@ -17,6 +18,7 @@ import { crearRutaHistorial } from './historial.js';
 import { crearRutaIngesta } from './ingesta.js';
 import { resolverPuertos } from './puertos.js';
 import { GemeloGateway } from './gemelo.js';
+import { leerVentilador } from './ventilador.js';
 
 const fuente = process.env.GATEWAY_FUENTE || 'planta';
 const puertos = resolverPuertos();
@@ -45,6 +47,7 @@ const almacen = usaBaseDeDatos
 const usaGemelo = fuente !== 'simulado' && process.env.GATEWAY_GEMELO !== '0';
 const gemelo = usaGemelo ? new GemeloGateway({
   velocidad: Number(process.env.GATEWAY_PLANTA_VELOCIDAD ?? 60), fuenteT: process.env.GATEWAY_GEMELO_T || 'T_gas_pv',
+  ventilador: leerVentilador(),   // h ∝ rpm^0.8 con piso (config/ventilador.json, EJEMPLO; GATEWAY_VENTILADOR cambia la ruta)
 }) : null;
 const gateway = new Gateway({ conector, reloj, almacen, gemelo, estimacionMs: Number(process.env.GATEWAY_ESTIMACION_MS ?? (gemelo ? 5000 : 60000)),
   refrescoMs: Number(process.env.GATEWAY_REFRESCO_MS ?? (fuente === 'simulado' ? 0 : 5000)) });
