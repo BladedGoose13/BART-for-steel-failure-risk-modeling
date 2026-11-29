@@ -125,15 +125,13 @@ pongas ahí llega a GitHub.
 
 ### 3. Abrir el notebook
 
-Con el entorno activado:
+En VS Code, con las extensiones Python y Jupyter:
 
-```bash
-nbstripout --install   # una vez por clon: git quita las salidas del notebook en cada commit
-jupyter lab
-```
+1. Abre la carpeta del repo (File → Open Folder) y luego `notebooks/PCA_extendido_v11.ipynb`.
+2. Select Kernel → Python Environments → `bart-recocido` (o `.venv` si usaste pip).
+3. Una vez por clon, en la terminal: `nbstripout --install` (git quita las salidas del notebook en cada commit).
 
-Para comprobar que el notebook usa el entorno correcto, corre en una celda
-`import sys; print(sys.executable)`. La ruta debe incluir `bart-recocido` o `.venv`.
+Para confirmar el entorno: `import sys; print(sys.executable)` debe apuntar a `bart-recocido` o `.venv`.
 
 ## Gateway y en vivo
 
