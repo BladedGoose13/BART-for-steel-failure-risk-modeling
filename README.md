@@ -34,6 +34,8 @@ por ejemplo `#/recocido/dashboard/termico`, así que se puede compartir un enlac
 
 ## Correr
 
+Este deberia funcionar independiente del path pero si no me dicen y lo checo xoxo
+
 ```
 cat > ~/termo/demo.sh <<'EOF'
 #!/usr/bin/env bash
