@@ -1,0 +1,15 @@
+name: bart-recocido
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pymc>=5
+  - pymc-bart
+  - bambi
+  - arviz
+  - scikit-learn
+  - pandas
+  - openpyxl
+  - seaborn
+  - ipykernel
+  - nbstripout

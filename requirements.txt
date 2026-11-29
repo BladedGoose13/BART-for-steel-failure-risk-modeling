@@ -1,0 +1,10 @@
+pymc>=5
+pymc-bart
+bambi
+arviz
+scikit-learn
+pandas
+openpyxl
+seaborn
+ipykernel
+nbstripout
