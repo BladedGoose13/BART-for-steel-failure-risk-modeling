@@ -46,7 +46,7 @@ npm run test:escena  # escena 3D aislada y capturas
 ```
 
 Para publicar: subir `dist/index.html` a GitHub Pages. El logo de Ternium (`assets/ternium-logo.png`) va incrustado
-en el build como data URI, sobre una pastilla clara porque el archivo tiene fondo blanco.
+en el build como data URI, con fondo transparente (se generó del original con `tools/logo_transparente.py`).
 
 El gateway de ejemplo (WebSocket, OPC UA, MQTT Sparkplug B, PI Web API, historial opcional) está en `gateway/`;
 ver `gateway/README.md`.

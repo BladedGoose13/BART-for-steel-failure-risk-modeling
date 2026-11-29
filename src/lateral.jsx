@@ -4,7 +4,7 @@
 import { Icono } from './ui.jsx';
 import { useFuente, nivelFuente, textoFuente } from './planta.jsx';
 import { PROCESOS, VISTAS, CONEXION, vistaDe, pestanasDe } from './navegacion.js';
-import logoTernium from '../assets/ternium-logo.png';   // logo oficial (fondo blanco): va sobre una pastilla clara
+import logoTernium from '../assets/ternium-logo.png';   // logo oficial con fondo transparente (ver tools/logo_transparente.py)
 
 const ICONOS = { horno: Icono.horno, dashboard: Icono.tablero, 'en-vivo': Icono.planta };
 

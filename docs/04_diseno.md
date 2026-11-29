@@ -37,9 +37,11 @@
   `#FF8300`, verde `#00B451`, verde oscuro `#006600`, gris pálido `#D4D4D4`, gris acero `#485458`.
 - **Modo oscuro sin blanco:** fondo `#040506`; superficies `#0b0d0e` / `#101314` / `#161b1d`; líneas `#1a2023`;
   texto `#d4d4d4` (máximo), `#a3a3a3`, `#7d8487`, `#5f676a`. Acento `#ff9900`.
-- **Logo:** no se dibuja ni se recrea. Se usa el archivo oficial `assets/ternium-logo.png` (642×223, fondo
-  blanco) incrustado en el build, arriba del menú lateral, sobre una pastilla clara con margen libre igual a la
-  altura de la "T". Nunca estirar, recolorear ni poner sombra. Es el único lugar con blanco puro.
+- **Logo:** no se dibuja ni se recrea. Se usa el archivo oficial `assets/ternium-logo.png` (642×223, PNG con
+  fondo transparente, sin el blanco exterior; el original con fondo blanco queda en
+  `assets/ternium-logo-fondo-blanco.png` y `tools/logo_transparente.py` regenera el transparente) incrustado en el
+  build, arriba del menú lateral, con margen libre. Nunca estirar, recolorear ni poner sombra. El blanco del
+  símbolo y del texto es parte del logo oficial.
 - **Tipografía:** la guía usa Trade Gothic (títulos) y Sabon (texto largo). Pila actual: títulos con
   `"Trade Gothic Next", "Trade Gothic", Geist`; interfaz con Geist; números con Geist Mono tabular.
 - **Iconos:** propios, de línea de 1.5 px, esquinas redondeadas (ver `src/ui.jsx`). La guía de Ternium no define

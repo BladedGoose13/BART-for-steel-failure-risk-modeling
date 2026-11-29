@@ -108,9 +108,9 @@ revisar(lam.dis && /próximamente/.test(lam.txt), 'Laminado en frío deshabilita
 await pg.click('.lat-proceso [data-proceso=laminado]', { force: true }); await pg.waitForTimeout(200);
 revisar((await hash(pg)).startsWith('#/recocido/'), 'tocar Laminado en frío no cambia el proceso');
 
-// Logo: PNG incrustado (data URI), sin deformar, sobre una pastilla clara
+// Logo: PNG incrustado (data URI), sin deformar, con fondo transparente
 const logo = await pg.$eval('.logo-pastilla img', (i) => ({ src: i.src.slice(0, 22), nw: i.naturalWidth, nh: i.naturalHeight, r: i.getBoundingClientRect().width / i.getBoundingClientRect().height, fondo: getComputedStyle(i.parentElement).backgroundColor }));
-revisar(logo.src === 'data:image/png;base64,' && logo.nw === 642 && logo.nh === 223 && Math.abs(logo.r - 642 / 223) < 0.04 && logo.fondo === 'rgb(255, 255, 255)', `logo incrustado, 642×223, proporción ${logo.r.toFixed(3)}, pastilla ${logo.fondo}`);
+revisar(logo.src === 'data:image/png;base64,' && logo.nw === 642 && logo.nh === 223 && Math.abs(logo.r - 642 / 223) < 0.04 && logo.fondo === 'rgba(0, 0, 0, 0)', `logo incrustado, 642×223, proporción ${logo.r.toFixed(3)}, sin pastilla (${logo.fondo})`);
 await pg.screenshot({ path: `${out}/nav-conexion.png` });
 
 // ---------- Carga directa por hash e inválidos ----------
