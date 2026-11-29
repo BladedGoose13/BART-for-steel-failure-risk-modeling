@@ -14,8 +14,6 @@ especificación según su destino y el tiempo de saturación óptimo `t*` con su
 | Horno 3D (Carga, Receta, Rollo) | Dashboard (Optimización) |
 |---|---|
 | ![Horno 3D](docs/capturas/v4_horno.png) | ![Dashboard](docs/capturas/v4_dashboard.png) |
-| **En vivo → Horno 3D** (base B01, en modo en vivo) | **Móvil** (390×844) |
-| ![En vivo → Horno 3D](docs/capturas/v4_en_vivo_3d.png) | ![Móvil](docs/capturas/v4_movil.png) |
 
 ## Navegación
 
@@ -36,13 +34,40 @@ por ejemplo `#/recocido/dashboard/termico`, así que se puede compartir un enlac
 
 ## Correr
 
-```bash
-npm install
-npm run build        # dist/index.html, un solo archivo para GitHub Pages
-npm run serve        # http://localhost:8765/dist/index.html
-npm test             # motor, modelo de la carga, capa de datos, tabla del modelo y contrato del campo 3D (Node)
-npm run test:e2e     # Playwright: Horno, Dashboard, En vivo, Datos, navegación y móvil (requiere build + serve)
-npm run test:escena  # escena 3D aislada y capturas
+```bcat > ~/termo/demo.sh <<'EOF'
+#!/usr/bin/env bash
+# Levanta la app y la planta virtual en localhost desde una copia aparte (~/termo/demo, rama main),
+# para no chocar con los agentes que trabajan en ~/termo/recocido-campana.
+# Uso: bash ~/termo/demo.sh                                    (planta normal)
+#      bash ~/termo/demo.sh --falla B07:ventilador_detenido     (planta con una falla)
+set -e
+[ -d "$HOME/.local/node/bin" ] && export PATH="$HOME/.local/node/bin:$PATH"
+D="$HOME/termo/demo"
+
+# 1. Código: clona la primera vez; después solo trae lo nuevo de main
+if [ -d "$D/.git" ]; then git -C "$D" pull --ff-only
+else git clone git@github.com:BladedGoose13/BART-for-steel-failure-risk-modeling.git "$D"; fi
+cd "$D"
+
+# 2. Dependencias: reinstala solo si falta node_modules o cambió el lockfile
+instalar() { [ -d "$1/node_modules" ] && [ ! "$1/package-lock.json" -nt "$1/node_modules/.package-lock.json" ] || npm ci --prefix "$1"; }
+instalar . && instalar gateway && instalar tools/planta-virtual
+npm run build
+
+# 3. Cierra la demo anterior y revisa que los puertos estén libres
+tmux kill-session -t demo 2>/dev/null && sleep 6 || true
+for p in 8765 8787 8788 4840 1883; do
+  if ss -ltn | grep -q ":$p "; then echo "El puerto $p está ocupado. Cierra lo que lo usa (o corre: fuser -k $p/tcp) y vuelve a intentar."; exit 1; fi
+done
+
+# 4. App y planta virtual + gateway, cada una en su ventana de tmux
+tmux new-session -d -s demo -n app -c "$D" "export PATH='$PATH'; npm run serve"
+tmux new-window -t demo -n planta -c "$D" "export PATH='$PATH'; npm run planta -- $*"
+echo "App:     http://localhost:8765/dist/index.html"
+echo "Gateway: en la app, Datos y conexión → Gateway → ws://127.0.0.1:8787"
+echo "Ver la planta o mandarle comandos: tmux attach -t demo   (Ctrl+b n cambia de ventana · Ctrl+b d sale)"
+echo "Apagar todo: tmux kill-session -t demo"
+EOF
 ```
 
 Para publicar: subir `dist/index.html` a GitHub Pages. El logo de Ternium (`assets/ternium-logo.png`) va incrustado
