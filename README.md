@@ -80,6 +80,61 @@ bash ~/termo/demo.sh
 
 deberia salir en ```http://localhost:8765/dist/index.html``` u otro puerto de localhost.
 
+## Notebook (PCA + BART)
+
+`notebooks/PCA_extendido_v11.ipynb` hace el PCA, entrena el BART por propiedad y exporta
+`src/modelo_tabla.json`, la tabla que usa la app. Corre en tu computadora, no en Colab.
+
+### 1. Crear el entorno
+
+**Opción A: conda (recomendada).** Funciona con Anaconda, Miniconda o Miniforge.
+
+```bash
+conda env create -f environment.yml
+conda activate bart-recocido
+```
+
+- Si `environment.yml` cambia, actualiza con `conda env update -f environment.yml --prune`.
+- En PowerShell, si `conda activate` no funciona, corre `conda init powershell` una vez y vuelve a abrir la terminal.
+
+**Opción B: pip.** Necesitas Python 3.12 a 3.14.
+
+Windows (PowerShell):
+
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+Linux o macOS:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+- Si PowerShell bloquea `Activate.ps1`, corre `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+- Si al importar PyMC aparece `g++ not detected`, PyMC va a correr mucho más lento. Usa la opción A.
+
+### 2. Datos (nunca se suben)
+
+Copia `Recocido -Tec.xlsx` a la carpeta `datos/`. Git la ignora, así que ni el Excel ni nada de lo que
+pongas ahí llega a GitHub.
+
+### 3. Abrir el notebook
+
+En VS Code, con las extensiones Python y Jupyter:
+
+1. Abre la carpeta del repo (File → Open Folder) y luego `notebooks/PCA_extendido_v11.ipynb`.
+2. Select Kernel → Python Environments → `bart-recocido` (o `.venv` si usaste pip).
+3. Una vez por clon, en la terminal: `nbstripout --install` (git quita las salidas del notebook en cada commit).
+
+Para confirmar el entorno: `import sys; print(sys.executable)` debe apuntar a `bart-recocido` o `.venv`.
+
+## Gateway y en vivo
+
 Con la fuente Gateway, el Horno 3D en vivo de una base (clic en su id en En vivo → Bases) dibuja hasta «ahora» el campo
 térmico del gemelo del gateway (calculado con la T medida) y después la proyección atenuada: el motor sigue con la receta
 desde el estado del gemelo en «ahora» (sin salto de color). El ventilador entra con física (h ∝ rpm^0.8 con piso de
