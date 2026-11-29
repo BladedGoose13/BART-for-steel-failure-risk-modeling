@@ -17,9 +17,12 @@
 // la curva PLANEADA hasta el punto que indica la T medida y la fase (en saturación se supone que acaba de empezar:
 // prudente, la dosis queda subestimada) y la estimación sale marcada `degradada` con su motivo (y su `causa`, un código).
 //
-// Ventilador: si `vent_rpm` llega bueno y por debajo de REGLAS.ventiladorMinRpm (la misma regla de la alarma
-// VENTILADOR_DETENIDO), el h de las caras del rollo baja a `factorHSinVentilador` (0.3, EJEMPLO: el mismo supuesto de la
-// planta virtual). Sin la señal del ventilador se usa el h nominal.
+// Ventilador: con `vent_rpm` bueno el h de las caras es h_nom · factorHVentilador(rpm) (src/ventilador.js, la MISMA función
+// de la planta virtual): (rpm/rpm_nom)^0.8 por Dittus–Boelter con caudal ∝ rpm, con piso de convección natural; rpm_nom y
+// el piso son EJEMPLO (config/ventilador.json). Sin la señal del ventilador se usa el h nominal. Con la circulación
+// reducida (factor < umbralReducido) la T de retorno del gas (T_gas_pv, en la base) ya no representa el gas que baña la
+// carga: la frontera pasa a T_campana_int (lado de la alimentación) si está buena. Sin rpm, la frontera sigue siendo
+// T_gas_pv con h nominal: si la T de retorno ya refleja la falla (como en la planta virtual), el gemelo la ve igual.
 //
 // Campo para el 3D (mensaje `campo`, src/campovivo.js): de cada base activa se guarda una historia de rejillas r–z
 // reducidas (T y dosis por celda, un cuadro por media hora de proceso, a lo más CAMPO.maxCuadros) que el servidor
@@ -28,7 +31,7 @@ import { crearGemelo, gas, T0 } from '../../src/engine.js';
 import { HORNOS, PATIO, paraMotor } from '../../src/furnace.js';
 import { evaluar, dosisRequerida, SECTORES } from '../../src/model.js';
 import { CAMPO, agregarCuadro } from '../../src/campovivo.js';
-import { REGLAS } from './reglas.js';
+import { VENTILADOR, configVentilador, factorHVentilador, circulacionReducida } from '../../src/ventilador.js';
 import { iso } from './reloj.js';
 
 export const Q_ACTIVACION = 250;                 // kJ/mol (ejemplo; el mismo de src/app.jsx y del simulado)
@@ -51,12 +54,12 @@ export function diamIntDe(rollo) {
 
 export class GemeloGateway {
   // velocidad: factor de tiempo de la planta (1 = real). fuenteT: variable preferida para la frontera.
+  // ventilador: configuración de h(rpm) (src/ventilador.js; el gateway la lee de config/ventilador.json, EJEMPLO)
   constructor({ velocidad = 60, malla = MALLA, fuenteT = 'T_gas_pv', maxAvanceMs = 10 * 60 * 1000, edadMaxCargaMs = 30000, Q = Q_ACTIVACION,
-    ventiladorMinRpm = REGLAS.ventiladorMinRpm, factorHSinVentilador = 0.3 } = {}) {
+    ventilador = VENTILADOR } = {}) {
     if (!(velocidad > 0)) throw new Error('GemeloGateway: velocidad debe ser mayor que 0');
     if (!['T_gas_pv', 'T_campana_int'].includes(fuenteT)) throw new Error('GemeloGateway: fuenteT debe ser T_gas_pv o T_campana_int');
-    if (!(factorHSinVentilador > 0 && factorHSinVentilador <= 1)) throw new Error('GemeloGateway: factorHSinVentilador debe estar en (0, 1]');
-    Object.assign(this, { velocidad, malla, fuenteT, maxAvanceMs, edadMaxCargaMs, Q, ventiladorMinRpm, factorHSinVentilador });
+    Object.assign(this, { velocidad, malla, fuenteT, maxAvanceMs, edadMaxCargaMs, Q, ventilador: configVentilador(ventilador) });
     this.medidas = new Map();   // base -> { T_gas_pv: { v, q, t, nuevas: [v...] }, T_campana_int: ..., T_carga: ... }
     this.bases = new Map();     // base -> estado del ciclo en curso
   }
@@ -73,12 +76,13 @@ export class GemeloGateway {
   }
 
   // T que se usa como frontera en este paso: { T, variable } o null si no hay ninguna medida buena.
-  // Prefiere `fuenteT`; si no está buena, la otra. Promedia las lecturas nuevas desde el paso anterior.
-  _medida(base) {
+  // Prefiere `fuenteT` (con la circulación reducida, T_campana_int); si no está buena, la otra. Promedia las lecturas nuevas
+  // desde el paso anterior.
+  _medida(base, reducida = false) {
     const m = this.medidas.get(base);
     if (!m) return null;
-    const otra = this.fuenteT === 'T_gas_pv' ? 'T_campana_int' : 'T_gas_pv';
-    for (const variable of [this.fuenteT, otra]) {
+    const pref = reducida ? 'T_campana_int' : this.fuenteT, otra = pref === 'T_gas_pv' ? 'T_campana_int' : 'T_gas_pv';
+    for (const variable of [pref, otra]) {
       const x = m[variable];
       if (!x || x.q !== 'good' || !Number.isFinite(x.v)) continue;
       const T = x.nuevas.length ? x.nuevas.reduce((a, b) => a + b, 0) / x.nuevas.length : x.v;
@@ -87,13 +91,13 @@ export class GemeloGateway {
     return null;
   }
 
-  // Factor del h por el ventilador: { f, sinDato }. Sin la señal (fuente que no la trae) el h es el nominal; con la señal
-  // no buena se conserva el último factor y la estimación se marca degradada.
+  // Factor del h por el ventilador: { f, rpm, sinDato }. Sin la señal (fuente que no la trae) el h es el nominal; con la
+  // señal no buena se conservan el último factor y las últimas rpm y la estimación se marca degradada.
   _factorH(base, b) {
     const x = this.medidas.get(base)?.vent_rpm;
-    if (!x) return { f: b.factorH, sinDato: false };
-    if (x.q !== 'good' || !Number.isFinite(x.v)) return { f: b.factorH, sinDato: true };
-    return { f: x.v < this.ventiladorMinRpm ? this.factorHSinVentilador : 1, sinDato: false };
+    if (!x) return { f: b.factorH, rpm: b.rpm, sinDato: false };
+    if (x.q !== 'good' || !Number.isFinite(x.v)) return { f: b.factorH, rpm: b.rpm, sinDato: true };
+    return { f: factorHVentilador(x.v, this.ventilador), rpm: x.v, sinDato: false };
   }
 
   // ---- estado de un ciclo -------------------------------------------------------------------------------------
@@ -104,7 +108,7 @@ export class GemeloGateway {
       id: ci.id, horno, receta: ci.receta, carga: ci.carga, params,
       gemelos: params.map((p) => crearGemelo(p, undefined, this.malla)),
       creadoEnFase: ci.fase, activo: false, caliente: false, tUlt: ahora, prevD: null, finalEmitido: false, ultimaT: null,
-      factorH: 1, historia: [], ultima: null,
+      factorH: 1, rpm: null, historia: [], ultima: null,
     };
   }
 
@@ -129,7 +133,7 @@ export class GemeloGateway {
   // Cuadro de la historia del campo (rejilla reducida de cada rollo en este instante del proceso)
   _cuadro(b, Tgas, reconstruido = false) {
     const c = {
-      t_proceso: b.gemelos[0].estado().t / 3600, T_gas: Tgas, factor_h: b.factorH, reconstruido,
+      t_proceso: b.gemelos[0].estado().t / 3600, T_gas: Tgas, factor_h: b.factorH, vent_rpm: reconstruido ? null : b.rpm, reconstruido,
       rollos: b.gemelos.map((gm, k) => ({ posicion: b.carga[k].posicion, T: Float32Array.from(gm.T), D: Float32Array.from(gm.D) }))
         .sort((x, y) => x.posicion - y.posicion).slice(0, CAMPO.maxRollos),   // la app dibuja a lo más 4 (los de abajo)
     };
@@ -153,15 +157,15 @@ export class GemeloGateway {
       }
       const activa = FASES_ACTIVAS.includes(fase);
       if (!activa && !(fase === 'descarga' && b.activo && !b.finalEmitido)) { this._limpiar(info.base); continue; }
-      const med = this._medida(info.base);
+      const fh = this._factorH(info.base, b);
+      const med = this._medida(info.base, circulacionReducida(fh.f, this.ventilador));
       if (med) b.ultimaT = med;
 
       let degradada = false, motivo = null, causa = null;
-      const fh = this._factorH(info.base, b);
       let Tusada;
       if (!b.activo) {
         if (!med) continue;                                 // aún no hay medida buena para arrancar
-        b.activo = true; b.tUlt = ahora; b.factorH = fh.f;
+        b.activo = true; b.tUlt = ahora; b.factorH = fh.f; b.rpm = fh.rpm;
         if (b.creadoEnFase !== 'carga') {                   // el ciclo ya venía en curso: arranque en caliente
           b.caliente = true;
           this._reconstruir(b, fase, med.T);
@@ -170,7 +174,7 @@ export class GemeloGateway {
       } else {
         const T = med?.T ?? b.ultimaT?.T;
         if (T === undefined) continue;
-        b.factorH = fh.f;
+        b.factorH = fh.f; b.rpm = fh.rpm;
         const dtMs = Math.min(Math.max(0, ahora - b.tUlt), this.maxAvanceMs);
         const dtSim = dtMs / 1000 * this.velocidad;
         if (dtSim > 1e-6) for (const gm of b.gemelos) gm.avanzar(dtSim, acotar(T, 0, 800), b.factorH);
@@ -188,7 +192,7 @@ export class GemeloGateway {
       if (fase === 'descarga') b.finalEmitido = true;
       const tProceso = r(b.gemelos[0].estado().t / 3600, 3);
       b.ultima = { degradada, motivo, causa, fuente_T: (med ?? b.ultimaT)?.variable ?? null };
-      salida.push({ base: info.base, t: ahora, rollos, t_proceso: tProceso, factor_h: b.factorH, ...b.ultima, ejemplo: true });
+      salida.push({ base: info.base, t: ahora, rollos, t_proceso: tProceso, factor_h: r(b.factorH, 4), ...b.ultima, ejemplo: true });
     }
     return salida;
   }
@@ -204,7 +208,8 @@ export class GemeloGateway {
       tipo: 'campo', base, t: iso(b.tUlt), ciclo: b.id, t_proceso: r(ult.t_proceso, 3), malla: { Nr: this.malla.Nr, Nz: this.malla.Nz },
       historia, periodo_s: periodoS, ...b.ultima, ejemplo: true,
       cuadros: cs.map((c) => ({
-        t_proceso: r(c.t_proceso, 3), T_gas: Number.isFinite(c.T_gas) ? r(c.T_gas, 1) : null, factor_h: c.factor_h, ...(c.reconstruido ? { reconstruido: true } : {}),
+        t_proceso: r(c.t_proceso, 3), T_gas: Number.isFinite(c.T_gas) ? r(c.T_gas, 1) : null, factor_h: r(c.factor_h, 4),
+        ...(Number.isFinite(c.vent_rpm) ? { vent_rpm: r(c.vent_rpm, 1) } : {}), ...(c.reconstruido ? { reconstruido: true } : {}),
         rollos: c.rollos.map((x) => ({ posicion: x.posicion, T: Array.from(x.T, (v) => Math.round(v)), D: Array.from(x.D, sig3) })),
       })),
     };

@@ -46,7 +46,7 @@ npm run test:escena  # escena 3D aislada y capturas
 ```
 
 Para publicar: subir `dist/index.html` a GitHub Pages. El logo de Ternium (`assets/ternium-logo.png`) va incrustado
-en el build como data URI, sobre una pastilla clara porque el archivo tiene fondo blanco.
+en el build como data URI, con fondo transparente (se generó del original con `tools/logo_transparente.py`).
 
 El gateway de ejemplo (WebSocket, OPC UA, MQTT Sparkplug B, PI Web API, historial opcional) está en `gateway/`;
 ver `gateway/README.md`.
@@ -62,7 +62,9 @@ npm run planta             # planta virtual + gateway; Ctrl+C cierra ambos
 ```
 
 Con la fuente Gateway, el Horno 3D en vivo de una base (clic en su id en En vivo → Bases) dibuja hasta «ahora» el campo
-térmico del gemelo del gateway (calculado con la T medida) y después la proyección atenuada con la receta; un aviso en el
+térmico del gemelo del gateway (calculado con la T medida) y después la proyección atenuada: el motor sigue con la receta
+desde el estado del gemelo en «ahora» (sin salto de color). El ventilador entra con física (h ∝ rpm^0.8 con piso de
+convección natural, valores de ejemplo en `config/ventilador.json`); un aviso en el
 visor dice de dónde sale el campo y si está degradado. Con la demo, el 3D usa el modelo con la receta planeada. Contrato
 (`ver` → `campo`) en `docs/02_arquitectura.md`.
 
@@ -70,7 +72,7 @@ Prueba de punta a punta con la planta virtual (arranca y cierra `npm run planta`
 `config/puertos.json` libres, `npm run planta:instalar`, `npm run build` y `npm run serve` en otra terminal):
 
 ```bash
-npm run test:e2e:planta    # conecta la app al gateway, abre el 3D de una base, inyecta ventilador_detenido y compara su campo con otra base
+npm run test:e2e:planta    # conecta la app al gateway, abre el 3D de una base, inyecta ventilador_detenido y compara su campo y su T medida con otra base
 ```
 
 Arquitectura, variables de entorno, puertos y cómo apuntar a servidores reales en `docs/10_conexiones.md`.

@@ -44,6 +44,8 @@ en el reporte del equipo.
 | P | Mo et al. (2012), multi-rollo en horno de campana, *Advanced Materials Research* | Diferencias entre rollos de la pila. |
 | P | Haouam & Bigerelle (2015), *Heat and Mass Transfer* 51, 265–276 | Distribución de flujo, convección y radiación. |
 | U | Eurocódigo 3, EN 1993-1-2 | `c(T)` y `λ(T)` del acero. |
+| U | Dittus y Boelter (1930), *Univ. Calif. Publ. Eng.* 2:443 · Incropera, DeWitt, Bergman y Lavine, *Fundamentals of Heat and Mass Transfer* (cap. 8, flujo interno) | `Nu ∝ Re^0.8`: `h ∝ rpm^0.8` del ventilador (`src/ventilador.js`). Aproximación: la pila no es un tubo liso. |
+| U | Leyes de afinidad de ventiladores (p. ej. ASHRAE Handbook — HVAC Systems and Equipment, cap. «Fans») | Caudal ∝ rpm con el mismo sistema de ductos. |
 
 ## Estadística y modelo
 

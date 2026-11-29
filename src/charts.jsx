@@ -217,7 +217,7 @@ export function Grafica({
               {guia && <line x1={X(mk.x)} x2={X(mk.x)} y1={Y(mk.y) + Math.sign(dy) * 7} y2={Y(mk.y) + dy + (dy < 0 ? 4 : -12)} stroke="var(--texto-3)" />}
               <circle cx={X(mk.x)} cy={Y(mk.y)} r={mk.r || 5} fill={mk.color} stroke="#040506" strokeWidth="2" />
               {mk.texto && <text className="marca halo" x={X(mk.x) + (izq ? -9 : 9) * (guia ? 0.6 : 1)} y={Y(mk.y) + dy} textAnchor={izq ? 'end' : 'start'}>{mk.texto}
-                {mk.texto2 && <tspan className="marca-2" x={X(mk.x) + (izq ? -9 : 9) * (guia ? 0.6 : 1)} dy="15">{mk.texto2}</tspan>}</text>}
+                {[].concat(mk.texto2 || []).map((l, k) => <tspan key={k} className="marca-2" x={X(mk.x) + (izq ? -9 : 9) * (guia ? 0.6 : 1)} dy="15">{l}</tspan>)}</text>}
             </g>
           );
         })}

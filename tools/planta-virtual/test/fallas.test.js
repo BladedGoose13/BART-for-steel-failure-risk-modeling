@@ -2,6 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { arrancar, arrancarConCliente, clienteOpcUa, esperar, dormir, nodeId } from '../util-pruebas.js';
 import { parsearFalla, ejecutarComando } from '../src/comandos.js';
+import { PlantaFisica } from '../src/fisica.js';
+import { Perfilador } from '../src/perfilador.js';
+import { VENTILADOR, factorHVentilador } from '../../../src/ventilador.js';
+
+// Nodo Sparkplug falso para el perfilador (sin broker)
+const nodoFalso = () => { const vivos = new Set(); return { dispositivoVivo: (b) => vivos.has(b), nacerDispositivo: async (b) => { vivos.add(b); }, datos: async () => {}, muerteDispositivo: async (b) => { vivos.delete(b); } }; };
 
 test('parsearFalla y comandos de stdin', async () => {
   assert.deepEqual(parsearFalla('b07:termopar_congelado'), { base: 'B07', tipo: 'termopar_congelado' });
@@ -56,18 +62,28 @@ test('punto_rocio_alto y h2_bajo: llegan por MQTT (punto de rocío sobre −30 �
   } finally { await sp.cerrar(); await pv.detener(); }
 });
 
-test('ventilador_detenido baja el h del perfilador y la carga se calienta más lento', { timeout: 60000 }, async () => {
+test('ventilador_detenido baja el h de la carga (h ∝ rpm^0.8 con piso): el perfilador la ve más fría y T_gas_pv (retorno) cae', { timeout: 60000 }, async () => {
+  // Física sola (sin red): dos plantas iguales con reloj falso; en una se detiene el ventilador de una base en calentamiento
   const corrida = async (conFalla) => {
-    const pv = await arrancar({ perfilador: 'B07', fallas: conFalla ? [{ base: 'B07', tipo: 'ventilador_detenido' }] : [], velocidad: 1800, periodoPerfiladorMs: 100000 });
-    try {
-      await pv.tickPerfilador();
-      const h0 = pv.perfilador.hOriginal, h = pv.perfilador.p.hCaras;
-      const r = await pv.perfilador.tick();
-      return { factor: h[1] / h0[1], frio: r.lecturas['TC_Carga/PuntoFrio'].v, borde: r.lecturas['TC_Carga/Borde'].v };
-    } finally { await pv.detener(); }
+    let real = Date.parse('2026-11-28T09:00:00Z');
+    const planta = new PlantaFisica({ velocidad: 60, ahoraReal: () => real });
+    await planta.iniciar();
+    const X = planta.nombres.find((b) => planta.fase(b) === 'calentamiento' && planta.detalle(b).c.params[0].tRampa - (planta.info(b).ciclo.t_horas - 1) > 2.5);
+    const perf = new Perfilador({ planta, nodo: nodoFalso(), baseFija: X });
+    await perf.tick();
+    if (conFalla) planta.inyectarFalla(X, 'ventilador_detenido');
+    let inst = null;
+    for (let k = 0; k < 18; k++) { real += 5000; planta.avanzar(); inst = planta.instantanea(X); }   // 1.5 h de planta
+    const r = await perf.tick();
+    return { X, factor: planta.factorH(X), frio: r.lecturas['TC_Carga/PuntoFrio'].v, borde: r.lecturas['TC_Carga/Borde'].v,
+      pv: inst.valores.T_gas_pv.v, sp: inst.valores.T_gas_sp.v, camp: inst.valores.T_campana_int.v, rpm: inst.valores.vent_rpm.v };
   };
   const normal = await corrida(false), sin = await corrida(true);
+  assert.equal(normal.X, sin.X);
   assert.equal(normal.factor, 1);
-  assert.ok(Math.abs(sin.factor - 0.3) < 1e-9, `factor ${sin.factor}`);
-  assert.ok(sin.frio < normal.frio && sin.borde < normal.borde, `normal ${normal.frio}/${normal.borde} vs sin ventilador ${sin.frio}/${sin.borde}`);
+  assert.equal(sin.factor, factorHVentilador(0, VENTILADOR)); assert.equal(sin.rpm, 0);
+  assert.ok(sin.frio < normal.frio - 2 && sin.borde < normal.borde - 40, `normal ${normal.frio}/${normal.borde} vs sin ventilador ${sin.frio}/${sin.borde}`);
+  assert.ok(Math.abs(normal.pv - normal.sp) < 8, `sin falla T_gas_pv sigue a la consigna (${normal.pv} vs ${normal.sp})`);
+  assert.ok(sin.sp - sin.pv > 40, `con la falla el gas de retorno se acerca a la carga (${sin.pv} vs consigna ${sin.sp})`);
+  assert.ok(Math.abs(sin.camp - normal.camp) < 6, 'la campana interior (alimentación) sigue regulada');
 });

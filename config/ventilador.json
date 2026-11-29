@@ -1,0 +1,8 @@
+{
+  "ejemplo": true,
+  "_nota": "EJEMPLO, no son datos de Ternium. h/h_nom = max(pisoNatural, min(1, (rpm/rpmNominal)^exponente)): Dittus–Boelter (Nu ∝ Re^0.8) con caudal ∝ rpm y un piso de convección natural. Lo leen el gateway (gemelo) y la planta virtual con gateway/src/ventilador.js; GATEWAY_VENTILADOR cambia la ruta. Ver docs/03_fisica_y_modelo.md §1.",
+  "rpmNominal": 1480,
+  "exponente": 0.8,
+  "pisoNatural": 0.15,
+  "umbralReducido": 0.95
+}

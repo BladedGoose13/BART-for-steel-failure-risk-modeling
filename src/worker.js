@@ -15,11 +15,15 @@ function recordar(mapa, clave, calcularlo) {
 }
 
 // soloSims: solo las simulaciones con cuadros (sin el barrido de tiempos); lo usa el modo en vivo, que no optimiza
-export function calcular(rollos, avisar, { soloSims = false } = {}) {
+// iniciales: [{ t, T, D } | null] por rollo (proyección del 3D en vivo desde el estado del gemelo, src/campovivo.js);
+// el estado va en la clave de la caché junto con los parámetros.
+export function calcular(rollos, avisar, { soloSims = false, iniciales = null } = {}) {
   const total = (soloSims ? 1 : 2) * rollos.length;
   let hecho = 0;
-  const sims = rollos.map((p) => {
-    const s = recordar(cacheSim, JSON.stringify(p), () => simular(p));
+  const sims = rollos.map((p, k) => {
+    const inicial = iniciales ? iniciales[k] || null : null;
+    const clave = inicial ? JSON.stringify(p) + '|inicial|' + JSON.stringify(inicial) : JSON.stringify(p);
+    const s = recordar(cacheSim, clave, () => simular(p, { inicial }));
     avisar({ tipo: 'progreso', hecho: ++hecho, total });
     return s;
   });
@@ -34,5 +38,5 @@ export function calcular(rollos, avisar, { soloSims = false } = {}) {
 }
 
 if (typeof self !== 'undefined' && typeof window === 'undefined') {
-  self.onmessage = (e) => calcular(e.data.rollos, (msg) => self.postMessage({ id: e.data.id, ...msg }), { soloSims: !!e.data.soloSims });
+  self.onmessage = (e) => calcular(e.data.rollos, (msg) => self.postMessage({ id: e.data.id, ...msg }), { soloSims: !!e.data.soloSims, iniciales: e.data.iniciales || null });
 }

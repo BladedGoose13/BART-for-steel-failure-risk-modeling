@@ -47,8 +47,8 @@ npx playwright install chromium   # si Playwright no encuentra navegador
   **menú lateral** que despliega secciones y paneles (ver `docs/04_diseno.md`). En móvil se usan cajones y hojas.
 - **Lo que no suma resta:** nada de números o adornos sin propósito. No sobrediseñar.
 - **Marca Ternium:** paleta oficial en modo oscuro, sin blanco puro (texto máximo `#d4d4d4`). **No dibujes ni
-  recrees el logo de Ternium**: el menú lateral usa `assets/ternium-logo.png` (versión oficial, fondo blanco),
-  incrustada como data URI en el build y sobre una pastilla clara. Iconos propios de línea, no los de Ternium.
+  recrees el logo de Ternium**: el menú lateral usa `assets/ternium-logo.png` (versión para fondos oscuros: PNG transparente, solo símbolo y texto en blanco),
+  incrustada como data URI en el build, sin pastilla. Iconos propios de línea, no los de Ternium.
 - **No inventes datos de Ternium.** Todo valor supuesto (costos, especificaciones por sector, tipos de horno,
   nombres de tags) se marca como "ejemplo" en la UI y en el código, y se puede configurar.
 - **Ternium I+D prefiere herramientas prácticas y amigables con Excel**, y le importan más las propiedades
@@ -75,7 +75,7 @@ npx playwright install chromium   # si Playwright no encuentra navegador
 | `src/vivopaneles.jsx` | Paneles de solo lectura del Horno 3D en modo en vivo (Carga, Receta, Rollo). |
 | `test/navegacion.mjs`, `test/vivo.mjs`, `test/datos.mjs`, `test/modelo_tabla.mjs` | Pruebas en Node (en `npm test`): hash y navegación, modo en vivo, capa de datos, tabla del modelo. |
 | `test/e2e_navegacion.mjs`, `test/e2e_vivo3d.mjs` | Pruebas Playwright (en `npm run test:e2e`): navegación y hash, y En vivo → Horno 3D. |
-| `assets/ternium-logo.png` | Logo oficial del menú lateral (fondo blanco); el build lo incrusta como data URI. |
+| `assets/ternium-logo.png` | Logo oficial del menú lateral (PNG transparente; el original con fondo blanco está en `assets/ternium-logo-fondo-blanco.png`, se regenera con `tools/logo_transparente.py`); el build lo incrusta como data URI. |
 | `src/horno.jsx` | Vista Horno: riel (horno, receta, carga con arrastrar y soltar), panel del rollo, visor 3D y reproductor. |
 | `src/tablero.jsx` | Dashboard: t* y su distribución, costo, riesgo, propiedades, ciclo, dosis, tablas mecánica y termofísica. |
 | `src/charts.jsx` | Gráficas SVG propias (`Grafica`, `Histograma`, `Densidad`). |

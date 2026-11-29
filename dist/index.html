@@ -359,8 +359,8 @@ h1, h2, h3, .heroe b { font-family: "Trade Gothic Next", "Trade Gothic LT Std", 
 .lat-alternar { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 6px; background: none; color: var(--texto-3); cursor: pointer; }
 .lat-alternar:hover { background: var(--gris-200); color: var(--texto); }
 /* Logo oficial (fondo blanco): pastilla clara con margen libre ≥ la altura de la «T»; nunca se estira ni se recolorea */
-.logo-pastilla { flex: none; display: inline-flex; padding: 7px 8px; border-radius: 6px; background: #fff; }
-.logo-pastilla img { display: block; height: 22px; width: auto; aspect-ratio: 642 / 223; }
+.logo-pastilla { flex: none; display: inline-flex; padding: 4px 2px; }   /* PNG con fondo transparente: sin pastilla clara */
+.logo-pastilla img { display: block; height: 34px; width: auto; aspect-ratio: 642 / 223; }
 /* Selector de proceso (nivel 1) */
 .lat-proceso { order: 1; flex: none; display: grid; gap: 2px; padding: 8px; border-bottom: 1px solid var(--linea); }
 .lat-proceso button { height: 30px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: var(--texto-3); font-size: 13px; text-align: left; white-space: nowrap; cursor: pointer; }
@@ -472,8 +472,8 @@ h1, h2, h3, .heroe b { font-family: "Trade Gothic Next", "Trade Gothic LT Std", 
   .lat-sup { order: 0; position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--linea); background: rgba(4,5,6,.94); backdrop-filter: blur(8px); }
   .lat-cab { height: auto; padding: 0; border: 0; }
   .lat-alternar { display: none; }
-  .logo-pastilla { padding: 5px 6px; }
-  .logo-pastilla img { height: 18px; }
+  .logo-pastilla { padding: 2px; }
+  .logo-pastilla img { height: 26px; }
   .lat-proceso { flex: 1; min-width: 0; display: flex; gap: 2px; padding: 0; border: 0; overflow: hidden; }
   .lat-proceso button { height: 30px; padding: 0 8px; font-size: 12.5px; gap: 6px; min-width: 0; }
   .lat-proceso button:disabled .lp-nombre { overflow: hidden; text-overflow: ellipsis; }
@@ -548,7 +548,7 @@ h1, h2, h3, .heroe b { font-family: "Trade Gothic Next", "Trade Gothic LT Std", 
 .pv-pag button:first-child svg { transform: rotate(90deg); } .pv-pag button:last-child svg { transform: rotate(-90deg); }
 /* Tabla */
 .pv-cuerpo { position: relative; min-height: 0; overflow: hidden; }
-.pv-tabla { height: 100%; overflow: hidden; outline: none; }
+.pv-tabla { height: 100%; overflow: hidden; outline: none; padding-right: 10px; }   /* la celda de alarmas (fondo rojo) no toca el borde de la vista */
 .pv-tabla:focus-visible { box-shadow: inset 0 0 0 1px rgba(255,153,0,.5); }
 .hoja { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .hoja th { height: 34px; padding: 2px 5px; text-align: right; vertical-align: bottom; font: 500 11.5px/1.2 var(--sans); color: var(--texto-2); border-bottom: 1px solid var(--gris-400); white-space: nowrap; }
@@ -557,6 +557,7 @@ h1, h2, h3, .heroe b { font-family: "Trade Gothic Next", "Trade Gothic LT Std", 
 .hoja th button i { font-style: normal; font-size: 8px; color: var(--acento); }
 .hoja th small { display: block; font: 10px var(--mono); color: var(--texto-4); }
 .hoja td { height: calc(var(--fila) - 1px); padding: 0 5px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--linea); line-height: 1; }
+.hoja th:last-child, .hoja td:last-child { padding-right: 16px; }   /* la última columna no queda pegada al borde */
 .hoja .c-base, .hoja .c-horno, .hoja .c-fase, .hoja .c-tend, .hoja .c-dosis, .hoja .c-p, .hoja .c-accion, .hoja .c-alarmas { text-align: left; }
 .hoja td em { font-style: normal; color: var(--texto-3); }
 .pv-fila { cursor: pointer; }
@@ -783,7 +784,7 @@ svg.mini.critico path { stroke: #ff8a66; }
 .vivo-cab .corto { display: none; }
 
 /* De dónde sale el campo 3D en vivo: gemelo con la T medida o modelo planeado (src/campovivo.js, avisoCampo) */
-.aviso-campo { margin: 10px 0 0; max-width: 300px; display: flex; gap: 8px; align-items: flex-start; font-size: 11.5px; line-height: 1.35; color: var(--texto-3); pointer-events: none; }
+.aviso-campo { margin: 10px 0 0; max-width: 300px; display: flex; gap: 8px; align-items: flex-start; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--linea); background: rgba(4,5,6,.82); font-size: 12px; line-height: 1.4; color: var(--texto-2); pointer-events: none; }   /* fondo propio: se lee sobre el rollo naranja */
 .aviso-campo .punto { margin-top: 4px; }
 .aviso-campo span { display: grid; gap: 1px; }
 .aviso-campo b { font-weight: 500; color: var(--texto-2); }
@@ -967,20 +968,23 @@ svg.mini.critico path { stroke: #ff8a66; }
       s += h;
     }
   }
-  function simular(p, { Nr = 18, Nz = 18, dtCuadro = 0.25 } = {}) {
+  function simular(p, { Nr = 18, Nz = 18, dtCuadro = 0.25, inicial = null } = {}) {
     const m = preparar(p, Nr, Nz);
     const total = p.tRampa + p.tSat + T_ENFRIAMIENTO;
-    const T = new Float64Array(m.N).fill(T0), D = new Float64Array(m.N), Tn = new Float64Array(m.N);
-    const nCuadros = Math.floor(total / dtCuadro + 1e-9) + 1;
+    const t0 = inicial ? Math.min(Math.max(0, inicial.t), total) : 0;
+    if (inicial && (inicial.T?.length !== m.N || inicial.D?.length !== m.N)) throw new Error(`simular: el estado inicial debe traer ${m.N} valores de T y de D`);
+    const T = inicial ? Float64Array.from(inicial.T, (v) => Math.min(800, Math.max(0, v))) : new Float64Array(m.N).fill(T0);
+    const D = inicial ? Float64Array.from(inicial.D, (v) => Math.max(0, v)) : new Float64Array(m.N), Tn = new Float64Array(m.N);
+    const nCuadros = Math.floor((total - t0) / dtCuadro + 1e-9) + 1;
     const cuadrosT = new Float32Array(nCuadros * m.N), cuadrosD = new Float32Array(nCuadros * m.N);
     const tiempos = new Float32Array(nCuadros), gasT = new Float32Array(nCuadros);
     let dTmax = 0;
     for (let c = 0; c < nCuadros; c++) {
-      if (c > 0) avanzar(m, p, T, D, Tn, (c - 1) * dtCuadro * 3600, c * dtCuadro * 3600);
+      if (c > 0) avanzar(m, p, T, D, Tn, (t0 + (c - 1) * dtCuadro) * 3600, (t0 + c * dtCuadro) * 3600);
       cuadrosT.set(T, c * m.N);
       cuadrosD.set(D, c * m.N);
-      tiempos[c] = c * dtCuadro;
-      gasT[c] = gas(c * dtCuadro, p);
+      tiempos[c] = t0 + c * dtCuadro;
+      gasT[c] = gas(t0 + c * dtCuadro, p);
       let a = Infinity, b = -Infinity;
       for (let k = 0; k < m.N; k++) {
         a = Math.min(a, T[k]);
@@ -995,7 +999,7 @@ svg.mini.critico path { stroke: #ff8a66; }
     }
     const serie = (k, arr) => Float32Array.from({ length: nCuadros }, (_, f) => arr[f * m.N + k]);
     const frioT = serie(kFrio, cuadrosT);
-    const iFinSat = Math.min(nCuadros - 1, Math.round((p.tRampa + p.tSat) / dtCuadro));
+    const iFinSat = Math.min(nCuadros - 1, Math.max(0, Math.round((p.tRampa + p.tSat - t0) / dtCuadro)));
     const iIgual = frioT.findIndex((v) => v >= p.Tsat - 10);
     return {
       Nr,
@@ -1003,6 +1007,7 @@ svg.mini.critico path { stroke: #ff8a66; }
       N: m.N,
       nCuadros,
       dtCuadro,
+      t0,
       tiempos,
       gasT,
       cuadrosT,
@@ -1049,11 +1054,13 @@ svg.mini.critico path { stroke: #ff8a66; }
     if (mapa.size > 24) mapa.delete(mapa.keys().next().value);
     return v;
   }
-  function calcular(rollos, avisar, { soloSims = false } = {}) {
+  function calcular(rollos, avisar, { soloSims = false, iniciales = null } = {}) {
     const total = (soloSims ? 1 : 2) * rollos.length;
     let hecho = 0;
-    const sims = rollos.map((p) => {
-      const s = recordar(cacheSim, JSON.stringify(p), () => simular(p));
+    const sims = rollos.map((p, k) => {
+      const inicial = iniciales ? iniciales[k] || null : null;
+      const clave = inicial ? JSON.stringify(p) + "|inicial|" + JSON.stringify(inicial) : JSON.stringify(p);
+      const s = recordar(cacheSim, clave, () => simular(p, { inicial }));
       avisar({ tipo: "progreso", hecho: ++hecho, total });
       return s;
     });
@@ -1067,7 +1074,7 @@ svg.mini.critico path { stroke: #ff8a66; }
     avisar({ tipo: "barridos", barridos, candidatos: CANDIDATOS });
   }
   if (typeof self !== "undefined" && typeof window === "undefined") {
-    self.onmessage = (e) => calcular(e.data.rollos, (msg) => self.postMessage({ id: e.data.id, ...msg }), { soloSims: !!e.data.soloSims });
+    self.onmessage = (e) => calcular(e.data.rollos, (msg) => self.postMessage({ id: e.data.id, ...msg }), { soloSims: !!e.data.soloSims, iniciales: e.data.iniciales || null });
   }
 })();
 
@@ -2095,20 +2102,23 @@ Error generating stack: `+a.message+`
       s += h;
     }
   }
-  function simular(p, { Nr = 18, Nz = 18, dtCuadro = 0.25 } = {}) {
+  function simular(p, { Nr = 18, Nz = 18, dtCuadro = 0.25, inicial = null } = {}) {
     const m = preparar(p, Nr, Nz);
     const total = p.tRampa + p.tSat + T_ENFRIAMIENTO;
-    const T = new Float64Array(m.N).fill(T0), D = new Float64Array(m.N), Tn = new Float64Array(m.N);
-    const nCuadros = Math.floor(total / dtCuadro + 1e-9) + 1;
+    const t0 = inicial ? Math.min(Math.max(0, inicial.t), total) : 0;
+    if (inicial && (inicial.T?.length !== m.N || inicial.D?.length !== m.N)) throw new Error(`simular: el estado inicial debe traer ${m.N} valores de T y de D`);
+    const T = inicial ? Float64Array.from(inicial.T, (v) => Math.min(800, Math.max(0, v))) : new Float64Array(m.N).fill(T0);
+    const D = inicial ? Float64Array.from(inicial.D, (v) => Math.max(0, v)) : new Float64Array(m.N), Tn = new Float64Array(m.N);
+    const nCuadros = Math.floor((total - t0) / dtCuadro + 1e-9) + 1;
     const cuadrosT = new Float32Array(nCuadros * m.N), cuadrosD = new Float32Array(nCuadros * m.N);
     const tiempos = new Float32Array(nCuadros), gasT = new Float32Array(nCuadros);
     let dTmax = 0;
     for (let c = 0; c < nCuadros; c++) {
-      if (c > 0) avanzar(m, p, T, D, Tn, (c - 1) * dtCuadro * 3600, c * dtCuadro * 3600);
+      if (c > 0) avanzar(m, p, T, D, Tn, (t0 + (c - 1) * dtCuadro) * 3600, (t0 + c * dtCuadro) * 3600);
       cuadrosT.set(T, c * m.N);
       cuadrosD.set(D, c * m.N);
-      tiempos[c] = c * dtCuadro;
-      gasT[c] = gas(c * dtCuadro, p);
+      tiempos[c] = t0 + c * dtCuadro;
+      gasT[c] = gas(t0 + c * dtCuadro, p);
       let a = Infinity, b = -Infinity;
       for (let k = 0; k < m.N; k++) {
         a = Math.min(a, T[k]);
@@ -2123,7 +2133,7 @@ Error generating stack: `+a.message+`
     }
     const serie = (k, arr) => Float32Array.from({ length: nCuadros }, (_, f) => arr[f * m.N + k]);
     const frioT = serie(kFrio, cuadrosT);
-    const iFinSat = Math.min(nCuadros - 1, Math.round((p.tRampa + p.tSat) / dtCuadro));
+    const iFinSat = Math.min(nCuadros - 1, Math.max(0, Math.round((p.tRampa + p.tSat - t0) / dtCuadro)));
     const iIgual = frioT.findIndex((v) => v >= p.Tsat - 10);
     return {
       Nr,
@@ -2131,6 +2141,7 @@ Error generating stack: `+a.message+`
       N: m.N,
       nCuadros,
       dtCuadro,
+      t0,
       tiempos,
       gasT,
       cuadrosT,
@@ -2215,11 +2226,13 @@ Error generating stack: `+a.message+`
     if (mapa.size > 24) mapa.delete(mapa.keys().next().value);
     return v;
   }
-  function calcular(rollos, avisar2, { soloSims = false } = {}) {
+  function calcular(rollos, avisar2, { soloSims = false, iniciales = null } = {}) {
     const total = (soloSims ? 1 : 2) * rollos.length;
     let hecho = 0;
-    const sims = rollos.map((p) => {
-      const s = recordar(cacheSim, JSON.stringify(p), () => simular(p));
+    const sims = rollos.map((p, k) => {
+      const inicial = iniciales ? iniciales[k] || null : null;
+      const clave = inicial ? JSON.stringify(p) + "|inicial|" + JSON.stringify(inicial) : JSON.stringify(p);
+      const s = recordar(cacheSim, clave, () => simular(p, { inicial }));
       avisar2({ tipo: "progreso", hecho: ++hecho, total });
       return s;
     });
@@ -2233,7 +2246,7 @@ Error generating stack: `+a.message+`
     avisar2({ tipo: "barridos", barridos, candidatos: CANDIDATOS });
   }
   if (typeof self !== "undefined" && typeof window === "undefined") {
-    self.onmessage = (e) => calcular(e.data.rollos, (msg) => self.postMessage({ id: e.data.id, ...msg }), { soloSims: !!e.data.soloSims });
+    self.onmessage = (e) => calcular(e.data.rollos, (msg) => self.postMessage({ id: e.data.id, ...msg }), { soloSims: !!e.data.soloSims, iniciales: e.data.iniciales || null });
   }
 
   // src/furnace.js
@@ -2338,6 +2351,20 @@ Error generating stack: `+a.message+`
     return lut;
   }
 
+  // src/ventilador.js
+  var VENTILADOR = Object.freeze({
+    ejemplo: true,
+    rpmNominal: 1480,
+    // rpm con las que se definió el h nominal de cada horno (EJEMPLO)
+    exponente: 0.8,
+    // Dittus–Boelter (Re^0.8) con caudal ∝ rpm
+    pisoNatural: 0.15,
+    // h mínimo / h nominal: convección natural + radiación sin ventilador (EJEMPLO)
+    umbralReducido: 0.95
+    // por debajo de este factor la circulación se considera reducida (aviso y T de frontera del gemelo)
+  });
+  var circulacionReducida = (f, c = VENTILADOR) => Number.isFinite(f) && f < c.umbralReducido;
+
   // src/campovivo.js
   var CAMPO = {
     maxRollos: 4,
@@ -2370,6 +2397,7 @@ Error generating stack: `+a.message+`
       if (!c || !finito(c.t_proceso) || c.t_proceso < 0 || c.t_proceso > 400) return "cuadro sin t_proceso válido";
       if (c.T_gas !== void 0 && c.T_gas !== null && !finito(c.T_gas)) return "T_gas inválida";
       if (c.factor_h !== void 0 && !(finito(c.factor_h) && c.factor_h > 0 && c.factor_h <= 1)) return "factor_h fuera de (0, 1]";
+      if (c.vent_rpm !== void 0 && c.vent_rpm !== null && !(finito(c.vent_rpm) && c.vent_rpm >= 0)) return "vent_rpm inválidas";
       if (!Array.isArray(c.rollos) || !c.rollos.length || c.rollos.length > CAMPO.maxRollos) return `rollos: de 1 a ${CAMPO.maxRollos}`;
       for (const r of c.rollos) {
         if (!r || !entero(r.posicion, 1, 99)) return "posición inválida";
@@ -2408,6 +2436,7 @@ Error generating stack: `+a.message+`
       causa: m.causa ?? null,
       fuente_T: m.fuente_T ?? null,
       factor_h: finito(ult.factor_h) ? ult.factor_h : 1,
+      vent_rpm: finito(ult.vent_rpm) ? ult.vent_rpm : null,
       periodo_s: finito(m.periodo_s) ? m.periodo_s : CAMPO.periodoDefectoS,
       ejemplo: m.ejemplo === true
     };
@@ -2455,18 +2484,48 @@ Error generating stack: `+a.message+`
     const bil = (f) => (c(f, i0, j0) * (1 - u) + c(f, i1, j0) * u) * (1 - v) + (c(f, i0, j1) * (1 - u) + c(f, i1, j1) * u) * v;
     return bil(a) * (1 - w) + bil(b) * w;
   }
+  function remuestrear(src, Nr0, Nz0, Nr, Nz, destino = new Float64Array(Nr * Nz)) {
+    const ejes = (n0, n2) => Array.from({ length: n2 }, (_, i) => {
+      const x = Math.max(0, Math.min(n0 - 1, (i + 0.5) / n2 * n0 - 0.5)), a = Math.min(n0 - 2, Math.floor(x));
+      return [a, x - a];
+    });
+    const er = ejes(Nr0, Nr), ez = ejes(Nz0, Nz);
+    for (let j = 0; j < Nz; j++) {
+      const [b, v] = ez[j];
+      for (let i = 0; i < Nr; i++) {
+        const [a, u] = er[i], c = (ii, jj) => src[jj * Nr0 + ii];
+        destino[j * Nr + i] = (c(a, b) * (1 - u) + c(a + 1, b) * u) * (1 - v) + (c(a, b + 1) * (1 - u) + c(a + 1, b + 1) * u) * v;
+      }
+    }
+    return destino;
+  }
+  function estadoInicialDe(rv, Nr = 18, Nz = 18) {
+    if (!rv || !rv.n) return null;
+    const f = rv.n - 1, N0 = rv.N;
+    const T = remuestrear(rv.T.subarray(f * N0, (f + 1) * N0), rv.Nr, rv.Nz, Nr, Nz);
+    const D = remuestrear(rv.D.subarray(f * N0, (f + 1) * N0), rv.Nr, rv.Nz, Nr, Nz);
+    return { t: Math.round(rv.tFin * 1e4) / 1e4, T: Array.from(T, (x) => Math.round(x * 100) / 100), D: Array.from(D, (x) => x > 0 ? Number(x.toPrecision(5)) : 0) };
+  }
+  var paramsProyeccion = (params, factorH = 1) => factorH < 1 ? params.map((p) => ({ ...p, hCaras: p.hCaras.map((h) => Math.round(h * factorH * 1e3) / 1e3) })) : params;
   var CAUSAS = {
     arranque_caliente: "historia previa reconstruida con la curva planeada",
     sin_T: "sin T de gas medida buena: se mantiene la última",
     ventilador_sin_dato: "sin dato bueno del ventilador: se supone el último estado"
   };
+  function textoVentilador(campo2) {
+    const f = campo2 && campo2.factor_h;
+    if (!circulacionReducida(f, VENTILADOR)) return "";
+    const rpm = finito(campo2.vent_rpm) ? campo2.vent_rpm : null;
+    const estado = rpm === null ? "ventilador lento" : rpm < 1 ? "ventilador detenido" : `ventilador a ${Math.round(rpm).toLocaleString("es-MX")} rpm`;
+    return ` · ${estado}: h al ${Math.round(f * 100)} % del nominal (h ∝ rpm^0,8; ejemplo)`;
+  }
   function avisoCampo({ campo: campo2 = null, fuente = "demo", fase = null, ahora = Date.now() } = {}) {
     const enProceso = ["calentamiento", "saturacion", "enfriamiento"].includes(fase);
     if (!campo2 || !campo2.cuadros.length) {
       const porQue = fuente !== "gateway" ? "esta fuente no manda el campo del gemelo" : enProceso ? "esperando el campo del gemelo del gateway" : "el gemelo solo corre con la carga en proceso";
       return { nivel: "info", fuente: "modelo", texto: "Campo 3D: modelo con la receta planeada", detalle: porQue };
     }
-    const extra = campo2.factor_h < 1 ? ` · ventilador detenido: h al ${Math.round(campo2.factor_h * 100)} % (ejemplo)` : "";
+    const extra = textoVentilador(campo2);
     const edad = ahora - campo2.recibido, limite = CAMPO.factorViejo * campo2.periodo_s * 1e3;
     if (edad > Math.max(15e3, limite)) {
       const min = Math.max(1, Math.round(edad / 6e4));
@@ -2475,7 +2534,7 @@ Error generating stack: `+a.message+`
     if (campo2.degradada) {
       return { nivel: "aviso", fuente: "gemelo", texto: "Gemelo degradado", detalle: (CAUSAS[campo2.causa] || campo2.motivo || "estimación degradada") + extra };
     }
-    return { nivel: "ok", fuente: "gemelo", texto: "Campo 3D: gemelo con la T medida", detalle: "después de «ahora», proyección atenuada con la receta" + extra };
+    return { nivel: "ok", fuente: "gemelo", texto: "Campo 3D: gemelo con la T medida", detalle: "después de «ahora», proyección desde el gemelo con la receta" + extra };
   }
 
   // src/scene3d.js
@@ -2905,8 +2964,9 @@ void main() {
     };
     const estado = {
       rollos: [],
-      // [{ id, Ri, Ro, H, y0, espiras, sim, vivo }] de abajo hacia arriba
+      // [{ id, Ri, Ro, H, y0, espiras, sim, vivo, proy }] de abajo hacia arriba
       // vivo: campo del gemelo (src/campovivo.js, vivoPorRollo); donde cubre el instante se dibuja en vez de sim
+      // proy: proyección del motor desde el último cuadro del gemelo (simular con `inicial`); después de «ahora»
       alturaMax: 5.8,
       h: 160,
       critico: -1,
@@ -3110,7 +3170,7 @@ void main() {
     })();
     const part = Array.from({ length: N_P }, () => ({ u: semilla(), s: semilla(), j1: semilla() * 2 - 1, j2: semilla() * 2 - 1, th: semilla() * TAU }));
     function muestrear(sim, t, modo, destino, g = (x) => normalizar(modo, x)) {
-      const f = Math.min(sim.nCuadros - 1, Math.max(0, t / sim.dtCuadro)), a = Math.floor(f), b = Math.min(sim.nCuadros - 1, a + 1), w = f - a;
+      const f = Math.min(sim.nCuadros - 1, Math.max(0, (t - (sim.t0 || 0)) / sim.dtCuadro)), a = Math.floor(f), b = Math.min(sim.nCuadros - 1, a + 1), w = f - a;
       const src = modo === "T" ? sim.cuadrosT : sim.cuadrosD;
       for (let k = 0; k < sim.N; k++) destino[k] = g(src[a * sim.N + k] * (1 - w) + src[b * sim.N + k] * w);
       return destino;
@@ -3121,10 +3181,11 @@ void main() {
       estado.rollos.forEach((r) => {
         let v = porId.get(r.id);
         if (!v) {
-          v = { id: r.id, Ri: r.Ri, Ro: r.Ro, H: r.H, y0: r.y0 + 3.2, tex: texCampo(), sim: null, prev: null, tCambio: 0, campo: null, campoPrev: null, resalte: 0, vivo: null, fuente: null };
+          v = { id: r.id, Ri: r.Ri, Ro: r.Ro, H: r.H, y0: r.y0 + 3.2, tex: texCampo(), sim: null, prev: null, tCambio: 0, campo: null, campoPrev: null, resalte: 0, vivo: null, proy: null, fuente: null };
           porId.set(r.id, v);
         }
         v.vivo = r.vivo || null;
+        v.proy = v.vivo && r.proy || null;
         const k = 1 - Math.exp(-dt / 0.13), ky = 1 - Math.exp(-dt / 0.16);
         v.Ri += (r.Ri - v.Ri) * k;
         v.Ro += (r.Ro - v.Ro) * k;
@@ -3155,6 +3216,7 @@ void main() {
         alturaHecha = estado.alturaMax;
       }
     }
+    const proyeccionEn = (v, t) => v.proy && v.vivo && t > v.vivo.tFin && t >= v.proy.t0 - 1e-6 ? v.proy : null;
     function subirCampo(v, t) {
       const s = v.sim, modo = estado.modo, rv = v.vivo;
       gl.bindTexture(gl.TEXTURE_2D, v.tex);
@@ -3164,6 +3226,14 @@ void main() {
         muestrearVivo(rv, t, modo, v.campoVivo, (x) => normalizar(modo, x));
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, rv.Nr, rv.Nz, 0, gl.RED, gl.FLOAT, v.campoVivo);
         return [rv.Nr, rv.Nz];
+      }
+      const pr2 = proyeccionEn(v, t);
+      if (pr2) {
+        v.fuente = "proyeccion";
+        if (!v.campoProy || v.campoProy.length !== pr2.N) v.campoProy = new Float32Array(pr2.N);
+        muestrear(pr2, t, modo, v.campoProy);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, pr2.Nr, pr2.Nz, 0, gl.RED, gl.FLOAT, v.campoProy);
+        return [pr2.Nr, pr2.Nz];
       }
       v.fuente = s ? "modelo" : null;
       if (!s) {
@@ -3539,12 +3609,20 @@ void main() {
       for (const v of a) x += v;
       return a.length ? x / a.length : null;
     };
-    function lectura() {
-      const t = estado.tiempo();
+    function lectura(t = estado.tiempo()) {
       return vista.map((v) => {
         const modelo = v.sim ? media(muestrear(v.sim, t, "T", new Float32Array(v.sim.N), (x) => x)) : null;
         const gemelo = v.vivo && cubre(v.vivo, t) ? media(muestrearVivo(v.vivo, t, "T", new Float32Array(v.vivo.N))) : null;
-        return { id: v.id, t, fuente: gemelo !== null ? "gemelo" : v.sim ? "modelo" : null, mediaT: gemelo ?? modelo, mediaModelo: modelo, tFinGemelo: v.vivo ? v.vivo.tFin : null };
+        const pr2 = gemelo === null ? proyeccionEn(v, t) : null, proy = pr2 ? media(muestrear(pr2, t, "T", new Float32Array(pr2.N), (x) => x)) : null;
+        return {
+          id: v.id,
+          t,
+          fuente: gemelo !== null ? "gemelo" : proy !== null ? "proyeccion" : v.sim ? "modelo" : null,
+          mediaT: gemelo ?? proy ?? modelo,
+          mediaModelo: modelo,
+          tFinGemelo: v.vivo ? v.vivo.tFin : null,
+          t0Proyeccion: v.proy ? v.proy.t0 : null
+        };
       });
     }
     return {
@@ -3830,7 +3908,7 @@ void main() {
     const a = avisoCampo({ campo: campo2, fuente, fase, ahora });
     return /* @__PURE__ */ React.createElement("p", { className: `aviso-campo ${a.nivel}`, "data-fuente-campo": a.fuente, "data-nivel": a.nivel, title: a.detalle, role: "status" }, /* @__PURE__ */ React.createElement("i", { className: `punto ${a.nivel === "ok" ? "ok" : a.nivel === "aviso" ? "aviso" : "tenue"}` }), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("b", null, a.texto), /* @__PURE__ */ React.createElement("small", null, a.detalle)));
   }
-  function Visor({ escenaRef, rollos, sims, horno, receta, vista, setVista, seleccion, setSeleccion, critico, proceso, tAnim, reproduciendo, alternar, buscar, vel, setVel, ocupado, vivo = null, campoVivo = null }) {
+  function Visor({ escenaRef, rollos, sims, horno, receta, vista, setVista, seleccion, setSeleccion, critico, proceso, tAnim, reproduciendo, alternar, buscar, vel, setVel, ocupado, vivo = null, campoVivo = null, proyVivo = null }) {
     const lienzo = useRef2(null), capa = useRef2(null), vivoR = useRef2(vivo), eligeR = useRef2(setSeleccion);
     vivoR.current = vivo;
     eligeR.current = setSeleccion;
@@ -3859,7 +3937,7 @@ void main() {
     const e = escenaRef.current;
     if (e) {
       const { ys } = pila(rollos);
-      e.estado.rollos = rollos.map((r, k) => ({ id: r.id, ...geometria(r), y0: ys[k], sim: sims[r.id] || null, vivo: campoVivo && campoVivo[r.id] || null }));
+      e.estado.rollos = rollos.map((r, k) => ({ id: r.id, ...geometria(r), y0: ys[k], sim: sims[r.id] || null, vivo: campoVivo && campoVivo[r.id] || null, proy: proyVivo && proyVivo[r.id] || null }));
       e.estado.alturaMax = H.alturaMax;
       e.estado.h = H.h;
       e.estado.critico = rollos.findIndex((r) => r.id === critico);
@@ -3887,7 +3965,7 @@ void main() {
       return () => cancelAnimationFrame(raf);
     }, [proceso, reproduciendo]);
     const valorEn = (sim, rn, zn) => {
-      const f = Math.min(sim.nCuadros - 1, tAnim.current / sim.dtCuadro), a = Math.floor(f), b = Math.min(sim.nCuadros - 1, a + 1), w = f - a;
+      const f = Math.min(sim.nCuadros - 1, Math.max(0, (tAnim.current - (sim.t0 || 0)) / sim.dtCuadro)), a = Math.floor(f), b = Math.min(sim.nCuadros - 1, a + 1), w = f - a;
       const x = Math.max(0, Math.min(sim.Nr - 1, rn * (sim.Nr - 1))), y = Math.max(0, Math.min(sim.Nz - 1, zn * (sim.Nz - 1)));
       const i0 = Math.floor(x), j0 = Math.floor(y), i1 = Math.min(sim.Nr - 1, i0 + 1), j1 = Math.min(sim.Nz - 1, j0 + 1), u = x - i0, v = y - j0;
       const src = vista.modo === "T" ? sim.cuadrosT : sim.cuadrosD;
@@ -3899,11 +3977,12 @@ void main() {
     if (pase) {
       if (pase.tipo === "rollo") {
         const k = rollos.findIndex((r2) => r2.id === pase.id), r = rollos[k], s = r && sims[r.id], rv = r && campoVivo && campoVivo[r.id];
-        const gem = !!rv && cubre(rv, tAnim.current), x = gem ? valorVivo(rv, tAnim.current, pase.rn, pase.zn, vista.modo) : s ? valorEn(s, pase.rn, pase.zn) : null;
+        const t2 = tAnim.current, gem = !!rv && cubre(rv, t2), pr = !gem && rv && proyVivo && proyVivo[r.id], usaPr = !!pr && t2 > rv.tFin && t2 >= pr.t0 - 1e-6;
+        const x = gem ? valorVivo(rv, t2, pase.rn, pase.zn, vista.modo) : usaPr ? valorEn(pr, pase.rn, pase.zn) : s ? valorEn(s, pase.rn, pase.zn) : null;
         if (r) tip = {
           titulo: `Posición ${k + 1} · ${nombreRollo(r)}`,
           valor: x === null ? null : vista.modo === "T" ? `${n(x)} °C` : `${n(x, 2)} h-eq`,
-          nota: vivo ? `${gem ? "Gemelo con la T medida" : "Modelo con la receta"} · clic para enfocar` : "Clic para editar"
+          nota: vivo ? `${gem ? "Gemelo con la T medida" : usaPr ? "Proyección desde el gemelo" : "Modelo con la receta"} · clic para enfocar` : "Clic para editar"
         };
       } else {
         const [titulo, nota] = DESC_PARTE[pase.tipo === "campana" ? pase.cual : pase.tipo];
@@ -3923,7 +4002,7 @@ void main() {
       ["corte", "Corte", Icono.corte],
       ["giro", "Girar solo", Icono.girar]
     ];
-    return /* @__PURE__ */ React.createElement("section", { className: "visor", "aria-label": "Horno de campana en 3D" }, /* @__PURE__ */ React.createElement("canvas", { ref: lienzo, className: "lienzo", role: "img", "aria-label": `Horno ${H.nombre} con ${rollos.length} rollos. Arrastra para girar.` }), /* @__PURE__ */ React.createElement("div", { className: "vineta" }), /* @__PURE__ */ React.createElement("div", { ref: capa, className: "capa-3d" }), /* @__PURE__ */ React.createElement("div", { className: `haz ${ocupado ? "si" : ""}` }), sinGL && /* @__PURE__ */ React.createElement("div", { className: "sin-gl" }, "Este navegador no tiene WebGL2. Prueba con Chrome, Edge, Firefox o Safari recientes."), /* @__PURE__ */ React.createElement("div", { className: "v-sup" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "tabs", role: "tablist", "aria-label": "Campo que se muestra" }, /* @__PURE__ */ React.createElement("button", { role: "tab", "aria-selected": vista.modo === "T", onClick: () => setVista((v) => ({ ...v, modo: "T" })) }, "Temperatura"), /* @__PURE__ */ React.createElement("button", { role: "tab", "aria-selected": vista.modo === "D", onClick: () => setVista((v) => ({ ...v, modo: "D" })) }, "Dosis")), /* @__PURE__ */ React.createElement("div", { className: "escala" }, /* @__PURE__ */ React.createElement("div", { className: "grad", style: { background: `linear-gradient(90deg, ${paradas.join(",")})` } }), /* @__PURE__ */ React.createElement("div", { className: "marcas" }, marcas.map(([v, txt, c]) => /* @__PURE__ */ React.createElement("span", { key: txt, className: c, style: { left: `${100 * posicion2(vista.modo, vista.modo === "T" ? v : Math.log10(v))}%` } }, txt)))), vivo && vivo.campo && /* @__PURE__ */ React.createElement(AvisoCampo, { ...vivo.campo })), /* @__PURE__ */ React.createElement("div", { className: "herramientas", role: "toolbar", "aria-label": "Vista" }, herramientas.map(([k, txt, Ic]) => /* @__PURE__ */ React.createElement("button", { key: k, className: "icono", "aria-pressed": !!vista[k], title: txt, "aria-label": txt, onClick: () => setVista((v) => ({ ...v, [k]: !v[k] })) }, /* @__PURE__ */ React.createElement(Ic, null))), /* @__PURE__ */ React.createElement("button", { className: "icono", title: "Reiniciar vista", "aria-label": "Reiniciar vista", onClick: () => escenaRef.current && escenaRef.current.reiniciarVista() }, /* @__PURE__ */ React.createElement(Icono.centrar, null)))), vista.gas && t > 0 && t < proceso.tEnd && /* @__PURE__ */ React.createElement("div", { className: "leyenda-gas" }, gases.map(([c, txt]) => /* @__PURE__ */ React.createElement("span", { key: txt }, /* @__PURE__ */ React.createElement("i", { className: c }), txt))), !rollos.length && /* @__PURE__ */ React.createElement("div", { className: "aviso-vacio" }, vivo ? "Esta base no tiene carga registrada" : "Arrastra rollos del patio a la carga"), tip && /* @__PURE__ */ React.createElement("div", { className: "tip-3d", style: { transform: `translate(${Math.min(pase.x + 14, (lienzo.current ? lienzo.current.clientWidth : 9999) - 250)}px, ${pase.y + 14}px)` } }, /* @__PURE__ */ React.createElement("b", null, tip.titulo), tip.valor && /* @__PURE__ */ React.createElement("span", { className: "v" }, tip.valor), /* @__PURE__ */ React.createElement("span", null, tip.nota)), e && !e.estado.cerrado && reproduciendo && /* @__PURE__ */ React.createElement("div", { className: "estado-campanas" }, /* @__PURE__ */ React.createElement(Spinner, null), "Bajando campanas"), /* @__PURE__ */ React.createElement("div", { className: "reproductor" }, /* @__PURE__ */ React.createElement("button", { className: "icono", onClick: alternar, "aria-label": reproduciendo ? "Pausar" : "Reproducir el recocido" }, reproduciendo ? /* @__PURE__ */ React.createElement(Icono.pausa, null) : /* @__PURE__ */ React.createElement(Icono.play, null)), /* @__PURE__ */ React.createElement("button", { className: "icono", onClick: () => buscar(0), "aria-label": "Volver al inicio" }, /* @__PURE__ */ React.createElement(Icono.inicio, null)), /* @__PURE__ */ React.createElement("div", { className: "lectura-t" }, /* @__PURE__ */ React.createElement("b", { ref: lecturaT }, "0.0"), /* @__PURE__ */ React.createElement("small", null, "h"), /* @__PURE__ */ React.createElement("span", { ref: lecturaF })), /* @__PURE__ */ React.createElement("div", { className: "pista" }, /* @__PURE__ */ React.createElement("div", { className: "fases" }, FASES(proceso).map(([f, a, b]) => /* @__PURE__ */ React.createElement("i", { key: f, className: f === "Saturación" ? "sat" : f === "Enfriamiento" ? "enf" : "", style: { width: `${(b - a) / proceso.tEnd * 100}%` }, title: f }))), vivo && /* @__PURE__ */ React.createElement("div", { className: "proyeccion", style: { left: `${Math.min(100, vivo.tAhora / proceso.tEnd * 100)}%` }, title: "Proyección del modelo con la receta de la base" }), /* @__PURE__ */ React.createElement("div", { className: "avance", ref: avance }), vivo && /* @__PURE__ */ React.createElement("div", { className: "marca-ahora", style: { left: `${Math.min(100, vivo.tAhora / proceso.tEnd * 100)}%` } }, /* @__PURE__ */ React.createElement("span", null, "ahora"), /* @__PURE__ */ React.createElement("i", null)), /* @__PURE__ */ React.createElement("input", { ref: rango, type: "range", min: 0, max: proceso.tEnd, step: 0.05, defaultValue: 0, onChange: (ev) => buscar(+ev.target.value), "aria-label": "Tiempo del ciclo" })), vivo && /* @__PURE__ */ React.createElement("button", { className: "icono ahora", "aria-pressed": vivo.seguir, onClick: vivo.irAhora, "aria-label": "Seguir el instante actual de la planta", title: "Ir al instante actual y seguir lo medido" }, "Ahora"), /* @__PURE__ */ React.createElement("button", { className: "icono vel", onClick: () => setVel(vel === 1 ? 2 : vel === 2 ? 4 : 1), "aria-label": "Velocidad de reproducción" }, vel, "×")));
+    return /* @__PURE__ */ React.createElement("section", { className: "visor", "aria-label": "Horno de campana en 3D" }, /* @__PURE__ */ React.createElement("canvas", { ref: lienzo, className: "lienzo", role: "img", "aria-label": `Horno ${H.nombre} con ${rollos.length} rollos. Arrastra para girar.` }), /* @__PURE__ */ React.createElement("div", { className: "vineta" }), /* @__PURE__ */ React.createElement("div", { ref: capa, className: "capa-3d" }), /* @__PURE__ */ React.createElement("div", { className: `haz ${ocupado ? "si" : ""}` }), sinGL && /* @__PURE__ */ React.createElement("div", { className: "sin-gl" }, "Este navegador no tiene WebGL2. Prueba con Chrome, Edge, Firefox o Safari recientes."), /* @__PURE__ */ React.createElement("div", { className: "v-sup" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "tabs", role: "tablist", "aria-label": "Campo que se muestra" }, /* @__PURE__ */ React.createElement("button", { role: "tab", "aria-selected": vista.modo === "T", onClick: () => setVista((v) => ({ ...v, modo: "T" })) }, "Temperatura"), /* @__PURE__ */ React.createElement("button", { role: "tab", "aria-selected": vista.modo === "D", onClick: () => setVista((v) => ({ ...v, modo: "D" })) }, "Dosis")), /* @__PURE__ */ React.createElement("div", { className: "escala" }, /* @__PURE__ */ React.createElement("div", { className: "grad", style: { background: `linear-gradient(90deg, ${paradas.join(",")})` } }), /* @__PURE__ */ React.createElement("div", { className: "marcas" }, marcas.map(([v, txt, c]) => /* @__PURE__ */ React.createElement("span", { key: txt, className: c, style: { left: `${100 * posicion2(vista.modo, vista.modo === "T" ? v : Math.log10(v))}%` } }, txt)))), vivo && vivo.campo && /* @__PURE__ */ React.createElement(AvisoCampo, { ...vivo.campo })), /* @__PURE__ */ React.createElement("div", { className: "herramientas", role: "toolbar", "aria-label": "Vista" }, herramientas.map(([k, txt, Ic]) => /* @__PURE__ */ React.createElement("button", { key: k, className: "icono", "aria-pressed": !!vista[k], title: txt, "aria-label": txt, onClick: () => setVista((v) => ({ ...v, [k]: !v[k] })) }, /* @__PURE__ */ React.createElement(Ic, null))), /* @__PURE__ */ React.createElement("button", { className: "icono", title: "Reiniciar vista", "aria-label": "Reiniciar vista", onClick: () => escenaRef.current && escenaRef.current.reiniciarVista() }, /* @__PURE__ */ React.createElement(Icono.centrar, null)))), vista.gas && t > 0 && t < proceso.tEnd && /* @__PURE__ */ React.createElement("div", { className: "leyenda-gas" }, gases.map(([c, txt]) => /* @__PURE__ */ React.createElement("span", { key: txt }, /* @__PURE__ */ React.createElement("i", { className: c }), txt))), !rollos.length && /* @__PURE__ */ React.createElement("div", { className: "aviso-vacio" }, vivo ? "Esta base no tiene carga registrada" : "Arrastra rollos del patio a la carga"), tip && /* @__PURE__ */ React.createElement("div", { className: "tip-3d", style: { transform: `translate(${Math.min(pase.x + 14, (lienzo.current ? lienzo.current.clientWidth : 9999) - 250)}px, ${pase.y + 14}px)` } }, /* @__PURE__ */ React.createElement("b", null, tip.titulo), tip.valor && /* @__PURE__ */ React.createElement("span", { className: "v" }, tip.valor), /* @__PURE__ */ React.createElement("span", null, tip.nota)), e && !e.estado.cerrado && reproduciendo && /* @__PURE__ */ React.createElement("div", { className: "estado-campanas" }, /* @__PURE__ */ React.createElement(Spinner, null), "Bajando campanas"), /* @__PURE__ */ React.createElement("div", { className: "reproductor" }, /* @__PURE__ */ React.createElement("button", { className: "icono", onClick: alternar, "aria-label": reproduciendo ? "Pausar" : "Reproducir el recocido" }, reproduciendo ? /* @__PURE__ */ React.createElement(Icono.pausa, null) : /* @__PURE__ */ React.createElement(Icono.play, null)), /* @__PURE__ */ React.createElement("button", { className: "icono", onClick: () => buscar(0), "aria-label": "Volver al inicio" }, /* @__PURE__ */ React.createElement(Icono.inicio, null)), /* @__PURE__ */ React.createElement("div", { className: "lectura-t" }, /* @__PURE__ */ React.createElement("b", { ref: lecturaT }, "0.0"), /* @__PURE__ */ React.createElement("small", null, "h"), /* @__PURE__ */ React.createElement("span", { ref: lecturaF })), /* @__PURE__ */ React.createElement("div", { className: "pista" }, /* @__PURE__ */ React.createElement("div", { className: "fases" }, FASES(proceso).map(([f, a, b]) => /* @__PURE__ */ React.createElement("i", { key: f, className: f === "Saturación" ? "sat" : f === "Enfriamiento" ? "enf" : "", style: { width: `${(b - a) / proceso.tEnd * 100}%` }, title: f }))), vivo && /* @__PURE__ */ React.createElement("div", { className: "proyeccion", style: { left: `${Math.min(100, vivo.tAhora / proceso.tEnd * 100)}%` }, title: proyVivo ? "Proyección: el motor sigue con la receta desde el estado del gemelo en «ahora»" : "Proyección del modelo con la receta de la base" }), /* @__PURE__ */ React.createElement("div", { className: "avance", ref: avance }), vivo && /* @__PURE__ */ React.createElement("div", { className: "marca-ahora", style: { left: `${Math.min(100, vivo.tAhora / proceso.tEnd * 100)}%` } }, /* @__PURE__ */ React.createElement("span", null, "ahora"), /* @__PURE__ */ React.createElement("i", null)), /* @__PURE__ */ React.createElement("input", { ref: rango, type: "range", min: 0, max: proceso.tEnd, step: 0.05, defaultValue: 0, onChange: (ev) => buscar(+ev.target.value), "aria-label": "Tiempo del ciclo" })), vivo && /* @__PURE__ */ React.createElement("button", { className: "icono ahora", "aria-pressed": vivo.seguir, onClick: vivo.irAhora, "aria-label": "Seguir el instante actual de la planta", title: "Ir al instante actual y seguir lo medido" }, "Ahora"), /* @__PURE__ */ React.createElement("button", { className: "icono vel", onClick: () => setVel(vel === 1 ? 2 : vel === 2 ? 4 : 1), "aria-label": "Velocidad de reproducción" }, vel, "×")));
   }
 
   // src/charts.jsx
@@ -4084,7 +4163,7 @@ void main() {
       return /* @__PURE__ */ React.createElement("g", { key: i }, /* @__PURE__ */ React.createElement("line", { x1: cx, x2: cx, y1: a, y2: b, stroke: "var(--texto)", strokeWidth: "1.2" }), /* @__PURE__ */ React.createElement("line", { x1: cx - 4, x2: cx + 4, y1: a, y2: a, stroke: "var(--texto)", strokeWidth: "1.2" }), /* @__PURE__ */ React.createElement("line", { x1: cx - 4, x2: cx + 4, y1: b, y2: b, stroke: "var(--texto)", strokeWidth: "1.2" }), /* @__PURE__ */ React.createElement("text", { className: "marca halo", x: cx + (izq ? -8 : 8), y: (a + b) / 2, dominantBaseline: "middle", textAnchor: izq ? "end" : "start" }, c.texto));
     }), marcas.map((mk, i) => {
       const izq = mk.izq ?? X(mk.x) > W * 0.72, dy = mk.dy ?? (mk.abajo ? 17 : mk.texto2 ? -24 : -9), guia = Math.abs(dy) > 30;
-      return /* @__PURE__ */ React.createElement("g", { key: i }, guia && /* @__PURE__ */ React.createElement("line", { x1: X(mk.x), x2: X(mk.x), y1: Y(mk.y) + Math.sign(dy) * 7, y2: Y(mk.y) + dy + (dy < 0 ? 4 : -12), stroke: "var(--texto-3)" }), /* @__PURE__ */ React.createElement("circle", { cx: X(mk.x), cy: Y(mk.y), r: mk.r || 5, fill: mk.color, stroke: "#040506", strokeWidth: "2" }), mk.texto && /* @__PURE__ */ React.createElement("text", { className: "marca halo", x: X(mk.x) + (izq ? -9 : 9) * (guia ? 0.6 : 1), y: Y(mk.y) + dy, textAnchor: izq ? "end" : "start" }, mk.texto, mk.texto2 && /* @__PURE__ */ React.createElement("tspan", { className: "marca-2", x: X(mk.x) + (izq ? -9 : 9) * (guia ? 0.6 : 1), dy: "15" }, mk.texto2)));
+      return /* @__PURE__ */ React.createElement("g", { key: i }, guia && /* @__PURE__ */ React.createElement("line", { x1: X(mk.x), x2: X(mk.x), y1: Y(mk.y) + Math.sign(dy) * 7, y2: Y(mk.y) + dy + (dy < 0 ? 4 : -12), stroke: "var(--texto-3)" }), /* @__PURE__ */ React.createElement("circle", { cx: X(mk.x), cy: Y(mk.y), r: mk.r || 5, fill: mk.color, stroke: "#040506", strokeWidth: "2" }), mk.texto && /* @__PURE__ */ React.createElement("text", { className: "marca halo", x: X(mk.x) + (izq ? -9 : 9) * (guia ? 0.6 : 1), y: Y(mk.y) + dy, textAnchor: izq ? "end" : "start" }, mk.texto, [].concat(mk.texto2 || []).map((l, k) => /* @__PURE__ */ React.createElement("tspan", { key: k, className: "marca-2", x: X(mk.x) + (izq ? -9 : 9) * (guia ? 0.6 : 1), dy: "15" }, l))));
     }), hover !== null && /* @__PURE__ */ React.createElement("line", { x1: xs[hover], x2: xs[hover], y1: m.t, y2: alto - m.b, stroke: "rgba(212,212,212,0.28)" }), hover !== null && vista.map((s) => /* @__PURE__ */ React.createElement("circle", { key: s.nombre, cx: xs[hover], cy: Y(s.y[hover]), r: "4", fill: s.color, stroke: "#040506", strokeWidth: "2" }))), hover !== null && /* @__PURE__ */ React.createElement("div", { className: "tooltip", style: { left: Math.min(W - 190, Math.max(0, xs[hover] + 12)), top: m.t } }, /* @__PURE__ */ React.createElement("div", { className: "tt-titulo" }, xTitulo ? `${xFmt(x[hover])} ${xTitulo.split(" ").pop()}` : xFmt(x[hover])), vista.map((s) => /* @__PURE__ */ React.createElement("div", { className: "tt-fila", key: s.nombre }, /* @__PURE__ */ React.createElement("svg", { width: "12", height: "6" }, /* @__PURE__ */ React.createElement("line", { x1: "1", y1: "3", x2: "11", y2: "3", stroke: s.color, strokeWidth: "2", strokeDasharray: s.guiones || "none" })), /* @__PURE__ */ React.createElement("b", null, yFmt(s.y[hover])), /* @__PURE__ */ React.createElement("span", null, s.nombre))), extra && extra(hover).map(([k, v]) => /* @__PURE__ */ React.createElement("div", { className: "tt-fila", key: k }, /* @__PURE__ */ React.createElement("span", { className: "tt-sin" }), /* @__PURE__ */ React.createElement("b", null, v), /* @__PURE__ */ React.createElement("span", null, k)))));
   }
   function Globo({ x, y, W, titulo, filas }) {
@@ -5814,7 +5893,7 @@ void main() {
   }
 
   // assets/ternium-logo.png
-  var ternium_logo_default = "data:image/png;base64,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";
+  var ternium_logo_default = "data:image/png;base64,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";
 
   // src/lateral.jsx
   var ICONOS = { horno: Icono.horno, dashboard: Icono.tablero, "en-vivo": Icono.planta };
@@ -5965,7 +6044,7 @@ void main() {
         series: [{ nombre: "Horno", color: FRIO2, y: filas.map((f) => f.horno) }, { nombre: "Pruebas y reclamos", color: "#7d8487", guiones: "5 4", y: filas.map((f) => f.calidad) }, { nombre: "Total", color: CAL2, grosor: 2.5, area: true, y: filas.map((f) => f.total) }],
         marcas: [
           ...Math.abs(dt) >= 0.25 ? [{ x: receta.tSat, y: rec.total, color: "#7d8487", r: 4, texto: "receta", izq: receta.tSat < opt.t, abajo: receta.tSat > opt.t }] : [],
-          { x: opt.t, y: opt.total, color: "#ff9900", texto: `t* ${hrs(opt.t)} h`, texto2: Math.abs(dt) >= 0.25 ? delta.join(" · ") : void 0, izq: false, dy: -50 }
+          { x: opt.t, y: opt.total, color: "#ff9900", texto: `t* ${hrs(opt.t)} h`, texto2: Math.abs(dt) >= 0.25 ? delta : void 0, izq: false, dy: -50 }
         ],
         descripcion: "Costo por tiempo de saturación"
       }
@@ -6508,9 +6587,10 @@ void main() {
   var nuevoId = () => `r${++contador}`;
   var RECETA_NULA = { Tsat: 680, tSat: 14 };
   var CARGA_INICIAL = ["cs08", "if07", "cs10", "cs15"].map((m) => ({ ...PATIO.find((p) => p.modelo === m), id: nuevoId() }));
-  function useMotor(rollos, horno, receta, { soloSims = false } = {}) {
-    const params = paraMotor(rollos, horno, receta, Q), clave = JSON.stringify(params);
-    const [sims, setSims] = useState7({}), [completo, setCompleto] = useState7(null), [ocupado, setOcupado] = useState7(true), [progreso, setProgreso] = useState7(0);
+  function useMotor(rollos, horno, receta, { soloSims = false, inicio = null } = {}) {
+    const params = inicio ? paramsProyeccion(paraMotor(rollos, horno, receta, Q), inicio.factorH) : paraMotor(rollos, horno, receta, Q);
+    const clave = JSON.stringify(params) + (inicio ? `|${inicio.clave}` : "");
+    const [sims, setSims] = useState7({}), [completo, setCompleto] = useState7(null), [ocupado, setOcupado] = useState7(true), [progreso, setProgreso] = useState7(0), [de, setDe] = useState7(null);
     const w = useRef6(null), id = useRef6(0), pedido = useRef6(null), primera = useRef6(true);
     const recibir = (m) => {
       if (m.id !== id.current) return;
@@ -6519,6 +6599,7 @@ void main() {
       if (m.tipo === "sims") {
         p.sims = m.sims;
         setSims(Object.fromEntries(p.ids.map((i, k) => [i, m.sims[k]])));
+        setDe(p.grupo);
         if (soloSims) setOcupado(false);
       }
       if (m.tipo === "barridos") {
@@ -6538,15 +6619,17 @@ void main() {
     useEffect5(() => {
       const lanzar = () => {
         const miId = ++id.current;
-        pedido.current = { id: miId, ids: rollos.map((r) => r.id), rollos: rollos.map((r) => ({ ...r })), horno, receta: { ...receta }, params };
+        pedido.current = { id: miId, ids: rollos.map((r) => r.id), rollos: rollos.map((r) => ({ ...r })), horno, receta: { ...receta }, params, grupo: inicio ? inicio.grupo : null };
         if (!rollos.length) {
           setCompleto(null);
           setOcupado(false);
+          setDe(null);
           return;
         }
         setOcupado(true);
-        if (w.current) w.current.postMessage({ id: miId, rollos: params, soloSims });
-        else setTimeout(() => calcular(params, (m) => recibir({ id: miId, ...m }), { soloSims }), 20);
+        const iniciales = inicio ? inicio.lista : null;
+        if (w.current) w.current.postMessage({ id: miId, rollos: params, soloSims, iniciales });
+        else setTimeout(() => calcular(params, (m) => recibir({ id: miId, ...m }), { soloSims, iniciales }), 20);
       };
       if (primera.current) {
         primera.current = false;
@@ -6556,7 +6639,7 @@ void main() {
       const t = setTimeout(lanzar, 120);
       return () => clearTimeout(t);
     }, [clave]);
-    return { sims, completo, ocupado, progreso };
+    return { sims, completo, ocupado, progreso, de };
   }
   function App() {
     const [horno, setHorno] = useState7("h2");
@@ -6609,6 +6692,16 @@ void main() {
       verBase(baseVista);
     }, [baseVista]);
     const campoVivo = useMemo2(() => enVivo ? vivoPorRollo(bv.campo, bv.rollos) : null, [enVivo && bv.campo, enVivo && bv.rollos.map((r) => `${r.id}:${r.posicion}`).join()]);
+    const inicioProy = useMemo2(() => {
+      if (!campoVivo || !bv.campo) return null;
+      const lista = bv.rollos.map((r) => estadoInicialDe(campoVivo[r.id]));
+      const ref = lista.find(Boolean);
+      if (!ref) return null;
+      const factorH = Number.isFinite(bv.campo.factor_h) ? bv.campo.factor_h : 1, grupo = `${vivo.base}|${bv.campo.ciclo ?? ""}`;
+      return { lista, factorH, grupo, clave: `${grupo}|${ref.t}|${factorH}|${lista.map((x) => x ? 1 : 0).join("")}` };
+    }, [campoVivo]);
+    const motorProy = useMotor(inicioProy ? bv.rollos : [], bv ? bv.horno : "h2", bv && bv.receta ? bv.receta : RECETA_NULA, { soloSims: true, inicio: inicioProy });
+    const proyVivo = inicioProy && motorProy.de === inicioProy.grupo ? motorProy.sims : null;
     const res = useMemo2(() => {
       if (!completo || !rollos.length) return null;
       const rs = completo.ids.map((id, k) => {
@@ -6905,6 +6998,7 @@ void main() {
         setVel,
         ocupado: enVivo ? motorVivo.ocupado : ocupado,
         campoVivo,
+        proyVivo: enVivo ? proyVivo : null,
         vivo: enVivo ? { tAhora: bv.tProc, seguir, irAhora, campo: { campo: bv.campo, fuente: fuenteActual()?.nombre || "demo", fase: bv.f.fase } } : null
       }
     ))), nav.vista === "dashboard" && /* @__PURE__ */ React.createElement("main", { className: "vista-tablero" }, /* @__PURE__ */ React.createElement(Tablero, { res, receta, costos, setCostos, aplicar, exportar, tVista, ocupado, pestana: nav.pestana, ir })), nav.vista === "en-vivo" && /* @__PURE__ */ React.createElement("main", { className: "vista-planta" }, /* @__PURE__ */ React.createElement(PlantaEnVivo, { abrirEnSimulador, abrirVivo, foco: focoVivo, consumirFoco: () => setFocoVivo(null), avisar: avisar2, movil, pestana: nav.pestana, ir })), nav.vista === "conexion" && /* @__PURE__ */ React.createElement("main", { className: "vista-datos" }, /* @__PURE__ */ React.createElement("div", { className: "pestanas-barra" }, /* @__PURE__ */ React.createElement("h2", { className: "vista-titulo" }, "Datos y conexión")), /* @__PURE__ */ React.createElement(DatosConexion, { costos, setCostos, importarRollos, avisar: avisar2 })), /* @__PURE__ */ React.createElement("div", { className: aviso ? "toast" : "sr-only", role: "status", "aria-live": "polite", "aria-atomic": "true" }, aviso)));

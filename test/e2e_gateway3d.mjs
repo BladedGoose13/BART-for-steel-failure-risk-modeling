@@ -1,7 +1,10 @@
 // E2E del 3D en vivo con el gateway real (Playwright): arranca la planta virtual y el gateway (`npm run planta`, puertos de
 // config/puertos.json), conecta la app en modo Gateway, abre el Horno 3D de una base, inyecta `ventilador_detenido` en
 // esa base por la entrada estándar de la planta y comprueba que su campo 3D (el del gemelo) se separa del modelo planeado
-// y que el de otra base no. Limpia los procesos que lanza.
+// y que el de otra base no. No depende solo de las rpm: verifica que la señal térmica MEDIDA de la base con falla (T_gas_pv,
+// gas de retorno, contra su consigna) diverge de la base de control, que el campo del gemelo coincide con el termopar de
+// carga medido (perfilador en esa base) y que la proyección después de «ahora» arranca del gemelo (sin salto).
+// Limpia los procesos que lanza.
 // Requiere `npm run build`, `npm run serve` (BASE_URL, por defecto http://localhost:8765) y `npm run planta:instalar`.
 // Uso: npm run test:e2e:planta   (variables: BASE_URL, CHROME_PATH, ESPERA_FALLA_S)
 import { chromium } from 'playwright';
@@ -36,8 +39,9 @@ async function limpiar() {
 }
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, async () => { await limpiar(); process.exit(1); });
 
-// Cliente propio del gateway: fase y t_proceso de cada base (para elegir bases y saber cuándo hay gemelo)
-const bases = new Map();
+// Cliente propio del gateway: fase y t_proceso de cada base (para elegir bases y saber cuándo hay gemelo), las últimas
+// temperaturas medidas y la última estimación de cada base
+const bases = new Map(), medidas = new Map(), estimaciones = new Map();
 let ws = null;
 const conectarWs = () => new Promise((ok, mal) => {
   ws = new WebSocket(WS_URL);   // el WebSocket global de Node 22
@@ -45,7 +49,8 @@ const conectarWs = () => new Promise((ok, mal) => {
     const m = JSON.parse(ev.data);
     if (m.tipo === 'estado_inicial') for (const b of m.bases) bases.set(b.base, { fase: b.ciclo?.fase, horno: b.horno, tProc: null });
     if (m.tipo === 'ciclo' && bases.has(m.base) && m.fase) bases.get(m.base).fase = m.fase;
-    if (m.tipo === 'estimacion' && bases.has(m.base)) bases.get(m.base).tProc = m.t_proceso;
+    if (m.tipo === 'estimacion' && bases.has(m.base)) { bases.get(m.base).tProc = m.t_proceso; estimaciones.set(m.base, m); }
+    if (m.tipo === 'muestras') { const x = medidas.get(m.base) || {}; for (const [k, v] of Object.entries(m.valores || {})) if (v && v.q === 'good') x[k] = v.v; medidas.set(m.base, x); }
   };
   ws.onopen = ok; ws.onerror = () => mal(new Error(`no se pudo abrir ${WS_URL}`));
 });
@@ -99,6 +104,10 @@ try {
     return { d: l.reduce((s, r) => s + (r.mediaT - r.mediaModelo), 0) / l.length, t: l[0].t, tFin: l[0].tFinGemelo, fuentes: l.map((r) => r.fuente) };
   });
 
+  // Termopar de carga de prueba (perfilador) en X: la T medida de la carga para contrastar el campo del gemelo
+  planta.stdin.write(`perfilador ${X}\n`);
+  // brecha medida del gas: consigna − T de retorno (T_gas_pv), °C
+  const brecha = (k) => { const x = medidas.get(k) || {}; return Number.isFinite(x.T_gas_sp) && Number.isFinite(x.T_gas_pv) ? x.T_gas_sp - x.T_gas_pv : NaN; };
   await abrir3d(X);
   revisar((await pg.$eval('.chip-vivo', (e) => e.textContent.trim())) === `En vivo · ${X}`, `Horno 3D en vivo de ${X}`);
   // la primera `estimacion` después de conectar llega en ≤ 5 s (un paso del gemelo)
@@ -117,6 +126,13 @@ try {
   await abrir3d(Y);
   const dY0 = await desvio();
   revisar(true, `${Y} antes: desvío ${dY0.d.toFixed(1)} °C a ${dY0.t.toFixed(2)} h`);
+  const bX0 = brecha(X), bY0 = brecha(Y);
+  // contraste del gemelo con el termopar de carga (perfilador en X) antes de la falla: la diferencia de base se debe sobre
+  // todo a las rejillas (8 × 8 del gemelo, 10 × 10 de la planta: el punto frío cae en celdas distintas) y a la historia
+  // reconstruida al arrancar. Con la falla el gemelo no debe separarse del termopar más que eso (+8 °C).
+  for (let i = 0; i < 40 && !Number.isFinite(estimaciones.get(X)?.rollos?.[0]?.T_carga); i++) await dormir(500);
+  const c0 = estimaciones.get(X)?.rollos?.[0];
+  revisar(Math.abs(bX0) < 10 && Math.abs(bY0) < 10, `antes de la falla la T de retorno medida sigue a la consigna: ${X} ${bX0.toFixed(1)} °C · ${Y} ${bY0.toFixed(1)} °C`);
 
   // ---------- Falla en X (la app observa Y mientras tanto: el gateway solo le manda Y) ----------
   planta.stdin.write(`falla ${X} ventilador_detenido\n`);
@@ -130,8 +146,28 @@ try {
   revisar(dX1.tFin > dX0.tFin + 0.3, `${X}: el campo del gemelo avanzó (${dX0.tFin.toFixed(2)} → ${dX1.tFin.toFixed(2)} h)`);
   revisar(cX < -5, `${X} con el ventilador detenido: su campo 3D se separa del modelo (${dX0.d.toFixed(1)} → ${dX1.d.toFixed(1)} °C, cambio ${cX.toFixed(1)} °C)`);
   revisar(Math.abs(cY) < 3 && Math.abs(cX) > 2 * Math.abs(cY), `${Y} sin falla no cambia (${dY0.d.toFixed(1)} → ${dY1.d.toFixed(1)} °C, cambio ${cY.toFixed(1)} °C)`);
-  const aviso1 = await pg.$eval('.aviso-campo', (e) => e.textContent);
-  revisar(/ventilador detenido/.test(aviso1), `el aviso de ${X} lo dice: «${aviso1}»`);
+  const aviso1 = await pg.$eval('.aviso-campo', (e) => ({ texto: e.textContent, detalle: e.title }));
+  revisar(/ventilador detenido: h al \d+ % del nominal/.test(aviso1.detalle) && /ejemplo/.test(aviso1.detalle), `el aviso de ${X} da el factor real: «${aviso1.texto} — ${aviso1.detalle}»`);
+
+  await pg.screenshot({ path: `${out}/gateway3d_falla_1440.png` });
+
+  // ---------- La señal térmica MEDIDA (no solo las rpm) ----------
+  const bX1 = brecha(X), bY1 = brecha(Y), eX = estimaciones.get(X);
+  revisar(bX1 > 25 && Math.abs(bY1) < 10 && bX1 - bX0 > 20, `con la falla la T de retorno medida de ${X} cae bajo su consigna (${bX0.toFixed(1)} → ${bX1.toFixed(1)} °C) y la de ${Y} no (${bY0.toFixed(1)} → ${bY1.toFixed(1)} °C)`);
+  revisar(eX && eX.fuente_T === 'T_campana_int' && eX.factor_h < 0.5, `el gemelo de ${X} usa la T de alimentación con el h reducido (fuente ${eX?.fuente_T}, factor ${eX?.factor_h})`);
+  const r1 = eX?.rollos?.[0];
+  revisar(c0 && r1 && Number.isFinite(c0.T_carga) && Number.isFinite(r1.T_carga) && Math.abs(r1.dif_T_carga) < Math.abs(c0.dif_T_carga) + 8,
+    `el gemelo sigue al termopar de carga medido en ${X}: T_carga ${c0?.T_carga} → ${r1?.T_carga} °C, punto frío del gemelo ${c0?.T_frio} → ${r1?.T_frio} °C (diferencia ${c0?.dif_T_carga} → ${r1?.dif_T_carga} °C)`);
+
+  // ---------- Proyección después de «ahora»: arranca del último cuadro del gemelo ----------
+  const tP = await pg.evaluate(() => document.querySelector('.lienzo').__escena.lectura()[0].tFinGemelo + 0.3);
+  await pg.waitForFunction((t) => { const l = document.querySelector('.lienzo').__escena.lectura(t); return l.every((r) => r.fuente === 'proyeccion' && Math.abs(r.t0Proyeccion - r.tFinGemelo) < 0.3); }, tP, { timeout: 15000 }).catch(() => {});
+  const salto = await pg.evaluate((t) => {
+    const e = document.querySelector('.lienzo').__escena, ahora = e.lectura(t - 0.3), despues = e.lectura(t);
+    return despues.map((r, k) => ({ fuente: r.fuente, proy: r.mediaT - ahora[k].mediaT, modelo: r.mediaModelo - ahora[k].mediaT }));
+  }, tP);
+  revisar(salto.every((x) => x.fuente === 'proyeccion' && Math.abs(x.proy) < 10 && Math.abs(x.modelo) > Math.abs(x.proy) + 5),
+    `después de «ahora» la proyección sigue del gemelo sin salto: ${salto.map((x) => `${x.proy.toFixed(1)} °C (modelo desde t = 0: ${x.modelo.toFixed(1)})`).join(' · ')}`);
 
   // ---------- Sin scroll ----------
   for (const [w, h] of [[1440, 900], [1280, 720]]) {

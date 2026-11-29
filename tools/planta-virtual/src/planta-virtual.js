@@ -9,6 +9,7 @@ import { crearServidorOpcUa } from './servidor-opcua.js';
 import { crearBroker, NodoBorde } from './sparkplug.js';
 import { Perfilador } from './perfilador.js';
 import { leerPuertos } from './puertos.js';
+import { leerVentilador } from '../../../gateway/src/ventilador.js';
 
 const DEFS_NAVE = [...VARIABLES_NAVE.map((v) => ({ metrica: v.metrica, tipo: v.tipo })), ...METRICAS_CICLO];
 // Último evento "aproximado" según la fase, para el DBIRTH de un ciclo que ya venía en curso
@@ -28,10 +29,10 @@ export async function iniciarPlantaVirtual(opciones = {}) {
     puertoOpcua = puertos.opcua, puertoMqtt = puertos.mqtt,
     perfilador: baseFijaPerfilador = null, fallas = [],
     periodoMs = 1000, periodoPerfiladorMs = 5000, rebirthCadaS = 30,
-    log = () => {},
+    log = () => {}, ventilador = leerVentilador(),   // h(rpm): config/ventilador.json (EJEMPLO), el mismo archivo del gateway
   } = opciones;
 
-  const planta = new PlantaFisica({ velocidad, semilla, nBases, periodoPublicacionMs: periodoMs });
+  const planta = new PlantaFisica({ velocidad, semilla, nBases, periodoPublicacionMs: periodoMs, ventilador });
   await planta.iniciar();
   for (const f of fallas) planta.inyectarFalla(f.base, f.tipo);
   if (baseFijaPerfilador && !planta.existe(baseFijaPerfilador)) throw new Error(`base desconocida para el perfilador: ${baseFijaPerfilador}`);

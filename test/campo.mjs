@@ -109,7 +109,11 @@ assert.equal(deg.nivel, 'aviso'); assert.match(deg.detalle, /curva planeada/);
 assert.match(avisoCampo({ campo: { ...base, degradada: true, causa: 'raro', motivo: 'algo pasó' }, fuente: 'gateway', ahora }).detalle, /algo pasó/);
 const viejo = avisoCampo({ campo: { ...base, recibido: ahora - 120000 }, fuente: 'gateway', ahora });
 assert.equal(viejo.nivel, 'aviso'); assert.match(viejo.texto, /sin datos nuevos hace 2 min/);
-assert.match(avisoCampo({ campo: { ...base, factor_h: 0.3 }, fuente: 'gateway', ahora }).detalle, /ventilador detenido: h al 30 % \(ejemplo\)/);
+assert.match(avisoCampo({ campo: { ...base, factor_h: 0.15, vent_rpm: 0 }, fuente: 'gateway', ahora }).detalle, /ventilador detenido: h al 15 % del nominal .*ejemplo/);
+assert.match(avisoCampo({ campo: { ...base, factor_h: 0.574, vent_rpm: 740 }, fuente: 'gateway', ahora }).detalle, /ventilador a 740 rpm: h al 57 %/);
+assert.match(avisoCampo({ campo: { ...base, factor_h: 0.4 }, fuente: 'gateway', ahora }).detalle, /ventilador lento: h al 40 %/);
+assert.doesNotMatch(avisoCampo({ campo: { ...base, factor_h: 0.995, vent_rpm: 1472 }, fuente: 'gateway', ahora }).detalle, /ventilador/, 'el ruido normal no avisa');
+mal((m) => { m.cuadros[0].vent_rpm = -3; }, 'vent_rpm negativas');
 
 // ---------- FuenteGateway.ver: manda `ver` al abrir y al cambiar; la demo no manda nada ----------
 class WSFalso {

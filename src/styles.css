@@ -346,8 +346,8 @@ h1, h2, h3, .heroe b { font-family: "Trade Gothic Next", "Trade Gothic LT Std", 
 .lat-alternar { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 6px; background: none; color: var(--texto-3); cursor: pointer; }
 .lat-alternar:hover { background: var(--gris-200); color: var(--texto); }
 /* Logo oficial (fondo blanco): pastilla clara con margen libre ≥ la altura de la «T»; nunca se estira ni se recolorea */
-.logo-pastilla { flex: none; display: inline-flex; padding: 7px 8px; border-radius: 6px; background: #fff; }
-.logo-pastilla img { display: block; height: 22px; width: auto; aspect-ratio: 642 / 223; }
+.logo-pastilla { flex: none; display: inline-flex; padding: 4px 2px; }   /* PNG con fondo transparente: sin pastilla clara */
+.logo-pastilla img { display: block; height: 34px; width: auto; aspect-ratio: 642 / 223; }
 /* Selector de proceso (nivel 1) */
 .lat-proceso { order: 1; flex: none; display: grid; gap: 2px; padding: 8px; border-bottom: 1px solid var(--linea); }
 .lat-proceso button { height: 30px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: var(--texto-3); font-size: 13px; text-align: left; white-space: nowrap; cursor: pointer; }
@@ -459,8 +459,8 @@ h1, h2, h3, .heroe b { font-family: "Trade Gothic Next", "Trade Gothic LT Std", 
   .lat-sup { order: 0; position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--linea); background: rgba(4,5,6,.94); backdrop-filter: blur(8px); }
   .lat-cab { height: auto; padding: 0; border: 0; }
   .lat-alternar { display: none; }
-  .logo-pastilla { padding: 5px 6px; }
-  .logo-pastilla img { height: 18px; }
+  .logo-pastilla { padding: 2px; }
+  .logo-pastilla img { height: 26px; }
   .lat-proceso { flex: 1; min-width: 0; display: flex; gap: 2px; padding: 0; border: 0; overflow: hidden; }
   .lat-proceso button { height: 30px; padding: 0 8px; font-size: 12.5px; gap: 6px; min-width: 0; }
   .lat-proceso button:disabled .lp-nombre { overflow: hidden; text-overflow: ellipsis; }
@@ -535,7 +535,7 @@ h1, h2, h3, .heroe b { font-family: "Trade Gothic Next", "Trade Gothic LT Std", 
 .pv-pag button:first-child svg { transform: rotate(90deg); } .pv-pag button:last-child svg { transform: rotate(-90deg); }
 /* Tabla */
 .pv-cuerpo { position: relative; min-height: 0; overflow: hidden; }
-.pv-tabla { height: 100%; overflow: hidden; outline: none; }
+.pv-tabla { height: 100%; overflow: hidden; outline: none; padding-right: 10px; }   /* la celda de alarmas (fondo rojo) no toca el borde de la vista */
 .pv-tabla:focus-visible { box-shadow: inset 0 0 0 1px rgba(255,153,0,.5); }
 .hoja { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .hoja th { height: 34px; padding: 2px 5px; text-align: right; vertical-align: bottom; font: 500 11.5px/1.2 var(--sans); color: var(--texto-2); border-bottom: 1px solid var(--gris-400); white-space: nowrap; }
@@ -544,6 +544,7 @@ h1, h2, h3, .heroe b { font-family: "Trade Gothic Next", "Trade Gothic LT Std", 
 .hoja th button i { font-style: normal; font-size: 8px; color: var(--acento); }
 .hoja th small { display: block; font: 10px var(--mono); color: var(--texto-4); }
 .hoja td { height: calc(var(--fila) - 1px); padding: 0 5px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--linea); line-height: 1; }
+.hoja th:last-child, .hoja td:last-child { padding-right: 16px; }   /* la última columna no queda pegada al borde */
 .hoja .c-base, .hoja .c-horno, .hoja .c-fase, .hoja .c-tend, .hoja .c-dosis, .hoja .c-p, .hoja .c-accion, .hoja .c-alarmas { text-align: left; }
 .hoja td em { font-style: normal; color: var(--texto-3); }
 .pv-fila { cursor: pointer; }
@@ -770,7 +771,7 @@ svg.mini.critico path { stroke: #ff8a66; }
 .vivo-cab .corto { display: none; }
 
 /* De dónde sale el campo 3D en vivo: gemelo con la T medida o modelo planeado (src/campovivo.js, avisoCampo) */
-.aviso-campo { margin: 10px 0 0; max-width: 300px; display: flex; gap: 8px; align-items: flex-start; font-size: 11.5px; line-height: 1.35; color: var(--texto-3); pointer-events: none; }
+.aviso-campo { margin: 10px 0 0; max-width: 300px; display: flex; gap: 8px; align-items: flex-start; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--linea); background: rgba(4,5,6,.82); font-size: 12px; line-height: 1.4; color: var(--texto-2); pointer-events: none; }   /* fondo propio: se lee sobre el rollo naranja */
 .aviso-campo .punto { margin-top: 4px; }
 .aviso-campo span { display: grid; gap: 1px; }
 .aviso-campo b { font-weight: 500; color: var(--texto-2); }

@@ -9,7 +9,7 @@ import { Lateral, Pestanas, panelDe } from './lateral.jsx';
 import { useNavegacion, VISTAS } from './navegacion.js';
 import { PlantaEnVivo } from './planta.jsx';
 import { fuenteActual, verBase } from './datos/conexion.js';
-import { vivoPorRollo } from './campovivo.js';
+import { vivoPorRollo, estadoInicialDe, paramsProyeccion } from './campovivo.js';
 import { useBaseVivo, idRolloVivo, posicionDeId, criticoDe } from './vivo.js';
 import { CabVivo, ListaVivo, RecetaVivo, RolloVivo } from './vivopaneles.jsx';
 import { DatosConexion } from './datos.jsx';
@@ -29,15 +29,19 @@ const CARGA_INICIAL = ['cs08', 'if07', 'cs10', 'cs15'].map((m) => ({ ...PATIO.fi
 
 // Motor en un Web Worker; si el navegador no lo permite, corre en el hilo principal
 // soloSims: sin el barrido de tiempos (el modo en vivo solo proyecta el ciclo, no optimiza)
-function useMotor(rollos, horno, receta, { soloSims = false } = {}) {
-  const params = paraMotor(rollos, horno, receta, Q), clave = JSON.stringify(params);
-  const [sims, setSims] = useState({}), [completo, setCompleto] = useState(null), [ocupado, setOcupado] = useState(true), [progreso, setProgreso] = useState(0);
+// inicio: { lista: [estado inicial | null por rollo], factorH, clave, grupo } para proyectar desde el estado del gemelo
+// (src/campovivo.js, estadoInicialDe); el h de las caras se escala con el factor del ventilador del último cuadro.
+// `de` dice de qué grupo (base|ciclo) son las simulaciones que devuelve.
+function useMotor(rollos, horno, receta, { soloSims = false, inicio = null } = {}) {
+  const params = inicio ? paramsProyeccion(paraMotor(rollos, horno, receta, Q), inicio.factorH) : paraMotor(rollos, horno, receta, Q);
+  const clave = JSON.stringify(params) + (inicio ? `|${inicio.clave}` : '');
+  const [sims, setSims] = useState({}), [completo, setCompleto] = useState(null), [ocupado, setOcupado] = useState(true), [progreso, setProgreso] = useState(0), [de, setDe] = useState(null);
   const w = useRef(null), id = useRef(0), pedido = useRef(null), primera = useRef(true);
   const recibir = (m) => {
     if (m.id !== id.current) return;
     const p = pedido.current;
     if (m.tipo === 'progreso') setProgreso(m.hecho / m.total);
-    if (m.tipo === 'sims') { p.sims = m.sims; setSims(Object.fromEntries(p.ids.map((i, k) => [i, m.sims[k]]))); if (soloSims) setOcupado(false); }
+    if (m.tipo === 'sims') { p.sims = m.sims; setSims(Object.fromEntries(p.ids.map((i, k) => [i, m.sims[k]]))); setDe(p.grupo); if (soloSims) setOcupado(false); }
     if (m.tipo === 'barridos') { setCompleto({ ...p, barridos: m.barridos, candidatos: m.candidatos }); setOcupado(false); }
   };
   useEffect(() => {
@@ -50,17 +54,18 @@ function useMotor(rollos, horno, receta, { soloSims = false } = {}) {
   useEffect(() => {
     const lanzar = () => {
       const miId = ++id.current;
-      pedido.current = { id: miId, ids: rollos.map((r) => r.id), rollos: rollos.map((r) => ({ ...r })), horno, receta: { ...receta }, params };
-      if (!rollos.length) { setCompleto(null); setOcupado(false); return; }
+      pedido.current = { id: miId, ids: rollos.map((r) => r.id), rollos: rollos.map((r) => ({ ...r })), horno, receta: { ...receta }, params, grupo: inicio ? inicio.grupo : null };
+      if (!rollos.length) { setCompleto(null); setOcupado(false); setDe(null); return; }
       setOcupado(true);
-      if (w.current) w.current.postMessage({ id: miId, rollos: params, soloSims });
-      else setTimeout(() => calcular(params, (m) => recibir({ id: miId, ...m }), { soloSims }), 20);
+      const iniciales = inicio ? inicio.lista : null;
+      if (w.current) w.current.postMessage({ id: miId, rollos: params, soloSims, iniciales });
+      else setTimeout(() => calcular(params, (m) => recibir({ id: miId, ...m }), { soloSims, iniciales }), 20);
     };
     if (primera.current) { primera.current = false; lanzar(); return; }
     const t = setTimeout(lanzar, 120);
     return () => clearTimeout(t);
   }, [clave]);
-  return { sims, completo, ocupado, progreso };
+  return { sims, completo, ocupado, progreso, de };
 }
 
 function App() {
@@ -99,6 +104,19 @@ function App() {
   const baseVista = vivo ? vivo.base : null;
   useEffect(() => { verBase(baseVista); }, [baseVista]);
   const campoVivo = useMemo(() => (enVivo ? vivoPorRollo(bv.campo, bv.rollos) : null), [enVivo && bv.campo, enVivo && bv.rollos.map((r) => `${r.id}:${r.posicion}`).join()]);
+  // Proyección después de «ahora»: el motor (en el worker) arranca del último cuadro del gemelo, interpolado a su rejilla, y
+  // sigue con la receta planeada (y el h del ventilador de ese cuadro). Sin campo del gemelo no hay proyección propia: el 3D
+  // sigue con el modelo desde t = 0, como antes.
+  const inicioProy = useMemo(() => {
+    if (!campoVivo || !bv.campo) return null;
+    const lista = bv.rollos.map((r) => estadoInicialDe(campoVivo[r.id]));
+    const ref = lista.find(Boolean);
+    if (!ref) return null;
+    const factorH = Number.isFinite(bv.campo.factor_h) ? bv.campo.factor_h : 1, grupo = `${vivo.base}|${bv.campo.ciclo ?? ''}`;
+    return { lista, factorH, grupo, clave: `${grupo}|${ref.t}|${factorH}|${lista.map((x) => (x ? 1 : 0)).join('')}` };
+  }, [campoVivo]);
+  const motorProy = useMotor(inicioProy ? bv.rollos : [], bv ? bv.horno : 'h2', bv && bv.receta ? bv.receta : RECETA_NULA, { soloSims: true, inicio: inicioProy });
+  const proyVivo = inicioProy && motorProy.de === inicioProy.grupo ? motorProy.sims : null;
 
   // Modelo de riesgo sobre la carga calculada (familia, reducción y destino se toman de la carga actual)
   const res = useMemo(() => {
@@ -322,7 +340,7 @@ function App() {
               <Visor escenaRef={escenaRef} rollos={enVivo ? bv.rollos : rollos} sims={enVivo ? motorVivo.sims : sims} horno={enVivo ? bv.horno : horno} receta={enVivo ? recetaVivo : receta}
                 vista={vista} setVista={setVista} seleccion={selActiva} setSeleccion={setSelActiva}
                 critico={enVivo ? criticoVivo : criticoId} proceso={procActivo} tAnim={tAnim} reproduciendo={rep} alternar={alternar} buscar={buscar} vel={vel} setVel={setVel}
-                ocupado={enVivo ? motorVivo.ocupado : ocupado} campoVivo={campoVivo}
+                ocupado={enVivo ? motorVivo.ocupado : ocupado} campoVivo={campoVivo} proyVivo={enVivo ? proyVivo : null}
                 vivo={enVivo ? { tAhora: bv.tProc, seguir, irAhora, campo: { campo: bv.campo, fuente: fuenteActual()?.nombre || 'demo', fase: bv.f.fase } } : null} />
             </div>
           </main>

@@ -7,31 +7,50 @@
 // se publican afuera son siempre de reloj real (Date.now()), los pone quien publica.
 // Fallas: se inyectan aquí (capa propia) y no con las del conector, para poder limpiarlas y no depender de
 // sus ventanas de tiempo. El conector se crea con sus fallas aleatorias apagadas: la planta es reproducible.
+//
+// Modelo térmico de la carga (la "verdad" de la planta, EJEMPLO): bajo demanda (perfilador o ventilador detenido) se corre
+// el motor r–z de cada rollo con el gas de ALIMENTACIÓN = la curva planeada (la campana de calentamiento regula la campana
+// interior, por eso T_campana_int sigue a la receta) y h = h_nom · factorHVentilador(rpm) (src/ventilador.js, la misma
+// función del gemelo del gateway; rpm nominal y piso de ejemplo en config/ventilador.json). La historia del ventilador se
+// guarda en tiempo simulado, así que el modelo se puede crear tarde (se pone al día desde el inicio del calentamiento).
+// T medida del gas (T_gas_pv, termopar en la base, en el gas de RETORNO): con la circulación nominal el gas sale de la carga
+// casi a la T de alimentación (el supuesto de gas uniforme del motor); con el ventilador lento se estanca y se acerca a la
+// superficie de la carga: T_gas_pv = T_sup + f · (T_alim − T_sup), con f = h/h_nom y T_sup la T media de las caras de la
+// pila (mezcla lineal, EJEMPLO). Con esa forma, h_nom · (T_gas_pv − T_sup) = f · h_nom · (T_alim − T_sup): un gemelo que no
+// lee las rpm y usa T_gas_pv con el h nominal recibe en promedio el mismo calor que la carga: ve la falla en la T medida.
 
 import { ConectorSimulado } from '../../../gateway/src/conectores/simulado.js';
 import { crearRng } from '../../../gateway/src/rng.js';
+import { crearGemelo, gas as gasPlan, T0 } from '../../../src/engine.js';
+import { VENTILADOR, configVentilador, factorHVentilador } from '../../../src/ventilador.js';
 
 export const TIPOS_FALLA = ['termopar_congelado', 'ventilador_detenido', 'punto_rocio_alto', 'termopar_abierto', 'h2_bajo'];
 export const DESCRIPCION_FALLA = {
   termopar_congelado: 'T_gas_pv y T_campana_int dejan de cambiar (calidad buena: el dato se queda pegado)',
-  ventilador_detenido: 'vent_rpm y vent_A en 0; el h de las caras del rollo baja y la carga se calienta más lento',
+  ventilador_detenido: 'vent_rpm y vent_A en 0; h = h_nom·(rpm/rpm_nom)^0,8 con piso de convección natural (ejemplo): la carga se calienta más lento y T_gas_pv (retorno) se acerca a la T de la carga',
   punto_rocio_alto: 'el punto de rocío sube sobre −30 °C (≈ −15 °C)',
   termopar_abierto: 'T_gas_pv se va a escala alta (1370 °C) con calidad mala',
   h2_bajo: 'H₂ por debajo de lo normal (60 % en H₂ puro, 1 % en HNx)',
 };
-export const FACTOR_H_SIN_VENTILADOR = 0.3;   // el h baja a 30 % sin ventilador (ejemplo)
 export const FASES_ACTIVAS = ['calentamiento', 'saturacion', 'enfriamiento'];
 
 const H = 3600 * 1000;
 const T_AMBIENTE = 35;
-const VENT_NOMINAL = 1480;
+const VENT_NOMINAL = 1480;                       // rpm con la campana puesta (las del conector simulado, ejemplo)
+export const MALLA_CARGA = { Nr: 10, Nz: 10 };   // rejilla del modelo térmico de la carga (y del perfilador)
+const PASO_CARGA_S = 120;                        // s simulados por paso del modelo de la carga
+const TAU_RETORNO_MS = 5 * 60 * 1000;            // inercia del gas de retorno y del termopar al cambiar el ventilador (ejemplo)
 const r1 = (v) => Math.round(v * 10) / 10;
 const r2 = (v) => Math.round(v * 100) / 100;
 const acotar = (v, a, b) => Math.min(b, Math.max(a, v));
 
 export class PlantaFisica {
-  constructor({ velocidad = 60, semilla = 42, nBases = 24, periodoPublicacionMs = 1000, ahoraReal = Date.now } = {}) {
+  constructor({ velocidad = 60, semilla = 42, nBases = 24, periodoPublicacionMs = 1000, ahoraReal = Date.now, ventilador = VENTILADOR } = {}) {
     this.velocidad = velocidad;
+    this.ventilador = configVentilador(ventilador);
+    this.paradas = new Map();           // base -> [{ desde, hasta }] del ventilador detenido, en tiempo SIMULADO (ms)
+    this.modelos = new Map();           // base -> modelo térmico de la carga del ciclo en curso (bajo demanda)
+    this.retorno = new Map();           // base -> { f, t }: factor de mezcla del gas de retorno (sigue a h/h_nom con inercia)
     this.semilla = semilla;
     this.ahoraReal = ahoraReal;
     const inicioReal = ahoraReal();
@@ -93,12 +112,21 @@ export class PlantaFisica {
     if (!TIPOS_FALLA.includes(tipo)) throw new Error(`falla desconocida: ${tipo} (válidas: ${TIPOS_FALLA.join(', ')})`);
     if (!this.existe(base)) throw new Error(`base desconocida: ${base}`);
     const m = this.fallasActivas.get(base) || this.fallasActivas.set(base, new Map()).get(base);
-    if (!m.has(tipo)) m.set(tipo, { desde: this.ahoraReal() });
+    if (m.has(tipo)) return;
+    m.set(tipo, { desde: this.ahoraReal() });
+    if (tipo === 'ventilador_detenido') {
+      this.modeloCarga(base);   // el modelo se pone al día con el ventilador nominal hasta aquí
+      (this.paradas.get(base) || this.paradas.set(base, []).get(base)).push({ desde: this.reloj.ahora(), hasta: Infinity });
+    }
   }
   limpiarFalla(base, tipo) {
     if (!this.existe(base)) throw new Error(`base desconocida: ${base}`);
     const m = this.fallasActivas.get(base);
     if (!m) return 0;
+    if ((!tipo || tipo === 'ventilador_detenido') && m.has('ventilador_detenido')) {
+      this.modeloCarga(base);   // hasta aquí con el ventilador detenido
+      for (const p of this.paradas.get(base) || []) if (p.hasta === Infinity) p.hasta = this.reloj.ahora();
+    }
     const n = tipo ? (m.delete(tipo) ? 1 : 0) : m.size;
     if (!tipo) m.clear();
     return n;
@@ -108,6 +136,47 @@ export class PlantaFisica {
     const sal = [];
     for (const [base, m] of this.fallasActivas) for (const [tipo, f] of m) sal.push({ base, tipo, desde: f.desde });
     return sal;
+  }
+
+  // ---- ventilador y modelo térmico de la carga --------------------------------------------------
+  // rpm del ventilador en un instante simulado (sin ruido): 0 si estaba detenido, nominal si no
+  rpmEn(base, t = this.reloj.ahora()) {
+    const paro = (this.paradas.get(base) || []).some((p) => t >= p.desde && t < p.hasta);
+    return paro ? 0 : VENT_NOMINAL;
+  }
+  // h / h_nom en un instante simulado (la misma función que usa el gemelo del gateway)
+  factorH(base, t = this.reloj.ahora()) { return factorHVentilador(this.rpmEn(base, t), this.ventilador); }
+
+  // Modelo térmico de la carga de una base (ciclo en curso), puesto al día al reloj simulado. Se crea la primera vez que se
+  // pide; si cambia el ciclo, se rehace. { cicloN, gemelos: [motor incremental por rollo], params, tSim, tCalent, inicio }
+  modeloCarga(base) {
+    const { c } = this._interna(base);
+    let m = this.modelos.get(base);
+    if (!m || m.cicloN !== c.n) {
+      const params = c.params.map((p) => ({ ...p, hCaras: [...p.hCaras] }));   // copia: el motor reescribe el h con el factor
+      const tCalent = c.tInicioSat - params[0].tRampa;                            // h desde el inicio del ciclo
+      m = { cicloN: c.n, params, gemelos: params.map((p) => crearGemelo(p, undefined, MALLA_CARGA)), tCalent, inicio: c.inicio, tSim: c.inicio + tCalent * H };
+      this.modelos.set(base, m);
+    }
+    const ahora = Math.min(this.reloj.ahora(), c.inicio + c.dur);
+    while (m.tSim < ahora - 1) {
+      const dt = Math.min(PASO_CARGA_S * 1000, ahora - m.tSim), tm = m.tSim + dt / 2;
+      const hProc = (tm - m.inicio) / H - m.tCalent, f = this.factorH(base, tm);
+      for (let k = 0; k < m.gemelos.length; k++) m.gemelos[k].avanzar(dt / 1000, hProc < 0 ? T0 : gasPlan(hProc, m.params[k]), f);
+      m.tSim += dt;
+    }
+    return m;
+  }
+
+  // T media de las caras de la pila (celdas del borde de cada rollo), °C
+  superficieCarga(m) {
+    let s = 0, n = 0;
+    for (const g of m.gemelos) {
+      for (let j = 0; j < g.Nz; j++) for (let i = 0; i < g.Nr; i++) {
+        if (i === 0 || j === 0 || i === g.Nr - 1 || j === g.Nz - 1) { s += g.T[j * g.Nr + i]; n++; }
+      }
+    }
+    return s / n;
   }
 
   detenerBase(base) { if (!this.existe(base)) throw new Error(`base desconocida: ${base}`); this.detenidas.add(base); }
@@ -130,6 +199,15 @@ export class PlantaFisica {
 
     // -- control y proceso (OPC UA) --
     let pv = u.T_gas_pv, pvCamp = u.T_campana_int, qPv = 'good';
+    // Gas de retorno con la circulación reducida: se acerca a la superficie de la carga (modelo arriba), con inercia
+    const fH = this.factorH(base, t), ret = this.retorno.get(base) || { f: 1, t };
+    ret.f += (fH - ret.f) * (1 - Math.exp(-Math.max(0, t - ret.t) / TAU_RETORNO_MS)); ret.t = t;
+    if (Math.abs(ret.f - fH) < 1e-4) ret.f = fH;
+    this.retorno.set(base, ret);
+    if (ret.f < 1 && FASES_ACTIVAS.includes(fase)) {
+      const Ts = this.superficieCarga(this.modeloCarga(base));
+      pv = Ts + ret.f * (pv - Ts);
+    }
     if (fl.has('termopar_congelado')) {
       const f = fl.get('termopar_congelado');
       f.pv ??= pv; f.camp ??= pvCamp;
