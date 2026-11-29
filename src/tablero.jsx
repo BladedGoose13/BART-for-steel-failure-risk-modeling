@@ -93,7 +93,7 @@ export function Tablero({ res, receta, costos, setCostos, aplicar, exportar, tVi
                 series={[{ nombre: 'Horno', color: FRIO, y: filas.map((f) => f.horno) }, { nombre: 'Pruebas y reclamos', color: '#7d8487', guiones: '5 4', y: filas.map((f) => f.calidad) }, { nombre: 'Total', color: CAL, grosor: 2.5, area: true, y: filas.map((f) => f.total) }]}
                 marcas={[
                   ...(Math.abs(dt) >= 0.25 ? [{ x: receta.tSat, y: rec.total, color: '#7d8487', r: 4, texto: 'receta', izq: receta.tSat < opt.t, abajo: receta.tSat > opt.t }] : []),
-                  { x: opt.t, y: opt.total, color: '#ff9900', texto: `t* ${hrs(opt.t)} h`, texto2: Math.abs(dt) >= 0.25 ? delta.join(' · ') : undefined, izq: false, dy: -50 },
+                  { x: opt.t, y: opt.total, color: '#ff9900', texto: `t* ${hrs(opt.t)} h`, texto2: Math.abs(dt) >= 0.25 ? delta : undefined, izq: false, dy: -50 },
                 ]} descripcion="Costo por tiempo de saturación" />
             )}</Relleno>
           </section>
