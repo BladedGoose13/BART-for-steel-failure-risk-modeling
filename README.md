@@ -72,22 +72,13 @@ echo "Ver la planta o mandarle comandos: tmux attach -t demo   (Ctrl+b n cambia 
 echo "Apagar todo: tmux kill-session -t demo"
 EOF
 ```
-
-Para publicar: subir `dist/index.html` a GitHub Pages. El logo de Ternium (`assets/ternium-logo.png`) va incrustado
-en el build como data URI, con fondo transparente (se generó del original con `tools/logo_transparente.py`).
-
-El gateway de ejemplo (WebSocket, OPC UA, MQTT Sparkplug B, PI Web API, historial opcional) está en `gateway/`;
-ver `gateway/README.md`.
-
-### Datos en vivo: `npm run planta`
-
-Arranca la planta virtual (datos simulados, EJEMPLO) y el gateway con la fuente `planta`, en un solo comando:
+### Despues de pegar eso en la terminal es esto`
 
 ```bash
-npm run planta:instalar    # una vez: instala las dependencias de gateway/ y tools/planta-virtual/
-npm run planta             # planta virtual + gateway; Ctrl+C cierra ambos
-# en la app: Datos y conexión → Gateway → ws://127.0.0.1:8787
+~/termo/demo.sh
 ```
+
+deberia salir en ```http://localhost:8765/dist/index.html``` u otro puerto de localhost.
 
 Con la fuente Gateway, el Horno 3D en vivo de una base (clic en su id en En vivo → Bases) dibuja hasta «ahora» el campo
 térmico del gemelo del gateway (calculado con la T medida) y después la proyección atenuada: el motor sigue con la receta
