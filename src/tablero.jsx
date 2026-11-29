@@ -18,7 +18,6 @@ export function Tablero({ res, receta, costos, setCostos, aplicar, exportar, tVi
     <span className="etiqueta">Receta {n(receta.Tsat)} °C · {hrs(receta.tSat)} h</span>
     <label className="num">Hora de horno<input type="number" min="1" max="60" value={costos.hora} onChange={(e) => setCostos((c) => ({ ...c, hora: +e.target.value || 1 }))} /><em>pr</em></label>
     <label className="num">Re-recocer un rollo<input type="number" min="5" max="300" value={costos.interno} onChange={(e) => setCostos((c) => ({ ...c, interno: +e.target.value || 5 }))} /><em>pr</em></label>
-    <span className="tenue nota-costos" title="pr = costo de una prueba de tensión · costos de ejemplo">pr = costo de una prueba de tensión · costos de ejemplo</span>
     <button className="boton chico" onClick={exportar} disabled={!res}><Icono.bajar t={14} />CSV</button>
   </>);
   const barra = <Pestanas vista="dashboard" pestana={sub} ir={ir} extra={extra} />;
@@ -88,7 +87,7 @@ export function Tablero({ res, receta, costos, setCostos, aplicar, exportar, tVi
           </section>
           <section className="tarjeta">
             <h3>Costo de la carga</h3>
-            <p className="desc">Horno + pruebas y reclamos; t* es el mínimo del total.</p>
+            <p className="desc">Horno + pruebas y reclamos; t* es el mínimo del total. pr = costo de una prueba de tensión (costos de ejemplo).</p>
             <Relleno menos={LEY}>{(alto) => (
               <Grafica alto={alto} x={x} xDom={[2, 40]} yDom={[0, Math.max(...filas.filter((f) => f.t <= opt.t * 1.8).map((f) => f.total)) * 1.08]} xTitulo="saturación (h)" yTitulo="pr" bandas={fuera}
                 series={[{ nombre: 'Horno', color: FRIO, y: filas.map((f) => f.horno) }, { nombre: 'Pruebas y reclamos', color: '#7d8487', guiones: '5 4', y: filas.map((f) => f.calidad) }, { nombre: 'Total', color: CAL, grosor: 2.5, area: true, y: filas.map((f) => f.total) }]}

@@ -71,6 +71,7 @@ npx playwright install chromium   # si Playwright no encuentra navegador
 | `src/navegacion.js` | Navegación en 3 niveles (proceso → vista → pestaña) en el hash `#/proceso/vista/pestaña`; lógica pura y hook `useNavegacion`. Ver `docs/09_navegacion.md`. |
 | `src/lateral.jsx` | Menú lateral (selector de proceso, vistas, Conexión) y fila de pestañas (`Pestanas`, `panelDe`). |
 | `src/vivo.js` | Modo En vivo del Horno 3D: carga, receta y tiempo de una base desde el store en vivo (lógica pura y hook `useBaseVivo`). |
+| `src/campovivo.js` | Contrato `ver` → `campo` (campo térmico del gemelo del gateway): validación, historia, muestreo y avisos; lo usan el gateway y la app. Ver `docs/02_arquitectura.md`. |
 | `src/vivopaneles.jsx` | Paneles de solo lectura del Horno 3D en modo en vivo (Carga, Receta, Rollo). |
 | `test/navegacion.mjs`, `test/vivo.mjs`, `test/datos.mjs`, `test/modelo_tabla.mjs` | Pruebas en Node (en `npm test`): hash y navegación, modo en vivo, capa de datos, tabla del modelo. |
 | `test/e2e_navegacion.mjs`, `test/e2e_vivo3d.mjs` | Pruebas Playwright (en `npm run test:e2e`): navegación y hash, y En vivo → Horno 3D. |

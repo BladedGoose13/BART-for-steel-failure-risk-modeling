@@ -415,3 +415,18 @@ Una entrada por tarea: fecha y hora, tarea del backlog, qué cambió, decisiones
     última estimación (sin cambio; comportamiento previo).
   - No se probó con una planta real ni con PI Web API; no se midió el costo de la historia con 24 bases a ×600; el móvil con el
     gateway no tiene prueba propia (el aviso oculta el detalle a ≤ 860 px).
+
+## 2026-11-28 — Integración (rama `integracion`)
+
+- **Merge `navegacion` + `planta-virtual`:** conflictos reales solo en `package.json` (se unieron los scripts: pruebas de navegación y
+  vivo, `planta`, `planta:instalar`, `test:planta`) y en `docs/BITACORA.md` (se conservaron las dos historias completas). README,
+  CLAUDE.md y el backlog se unieron sin conflicto; se verificó que no se perdiera nada de `navegacion` (3 niveles, En vivo → 3D) ni de
+  `planta-virtual` (modo Gateway, alarmas activas al conectar en `src/datos/store.js`, `config/puertos.json`).
+- **Verificado a mano con `npm run planta` y la app en modo Gateway** (1440×900 y 1280×720, sin scroll, cero errores de consola): llegan
+  las 24 bases; con `--falla B07:ventilador_detenido` la alarma aparece al conectar después; clic en una base y en un rollo abre su 3D.
+- **3D en vivo con lo medido** (subagente): contrato `ver` → `campo`, gemelo con `vent_rpm` (h × 0.3 por debajo de 150 rpm, ejemplo),
+  `t_proceso` en el reproductor, avisos de degradación y e2e `test:e2e:planta` (ver `docs/02_arquitectura.md`).
+- **Q.1–Q.3 corregidos:** la etiqueta «fuera del historial» pasa al pie de la banda (ya no cruza la curva); la nota «pr = …» sale de la
+  fila de pestañas y se integra al subtítulo de la gráfica de costo (a 1280 se truncaba); en móvil «Bajando campanas» va en una pastilla
+  con fondo propio sobre el reproductor y la marca «600» de la escala se oculta a ≤ 860 px (se tocaba con «720 °C»).
+- **No verificado:** móvil con el gateway; planta real / PI; el e2e de la planta (`test:e2e:planta`) no se volvió a correr tras Q.1–Q.3.

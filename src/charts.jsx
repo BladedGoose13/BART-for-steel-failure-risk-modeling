@@ -161,7 +161,7 @@ export function Grafica({
         {bandas.map((b, i) => (
           <g key={i}>
             <rect x={X(b.desde)} y={m.t} width={Math.max(0, X(b.hasta) - X(b.desde))} height={alto - m.t - m.b} fill={b.relleno || 'rgba(212,212,212,0.025)'} />
-            {b.texto && (b.forzar || X(b.hasta) - X(b.desde) > b.texto.length * 6.4 + 12) && <text className="eje halo" x={X(b.desde) + 6} y={m.t + 13}>{b.texto}</text>}
+            {b.texto && (b.forzar || X(b.hasta) - X(b.desde) > b.texto.length * 6.4 + 12) && <text className="eje halo" x={X(b.desde) + 6} y={alto - m.b - 8}>{b.texto}</text>}
           </g>
         ))}
         {yt.map((v) => (

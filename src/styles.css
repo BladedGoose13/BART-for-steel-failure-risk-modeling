@@ -199,7 +199,7 @@ input[type=range]:active::-webkit-slider-thumb { transform: scale(1.25); }
   .principal .controles { order: 3; }
   .principal .resultados { display: flex; }
   .lectura .t { font-size: 30px; }
-  .escala { width: 160px; }
+  .escala { width: 160px; } .escala .marcas span.opc { display: none; }   /* «600» y «720 °C» se tocan a 160 px */
   .cabecera { padding: 0 16px; }
   .reproductor, .grupo, .celda { padding-left: 16px; padding-right: 16px; }
   .controles, .resultados { padding: 0; }
@@ -417,7 +417,6 @@ h1, h2, h3, .heroe b { font-family: "Trade Gothic Next", "Trade Gothic LT Std", 
 /* Dashboard: sub-vistas (pestañas) que llenan la pantalla */
 .vista-tablero .tablero { flex: 1; min-height: 0; max-width: none; margin: 0; display: flex; flex-direction: column; padding: 0; }
 .tablero > .sub { margin: 12px 20px 0; }
-.tablero .pestanas-extra .nota-costos { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .tablero .pestanas-extra .num input { height: 28px; }
 .sub { flex: 1; min-height: 0; display: grid; border-top: 1px solid var(--linea); border-left: 1px solid var(--linea); animation: aparece-panel .3s var(--curva); }
 .sub .tarjeta { min-height: 0; display: flex; flex-direction: column; }
@@ -483,7 +482,7 @@ h1, h2, h3, .heroe b { font-family: "Trade Gothic Next", "Trade Gothic LT Std", 
   .vista-titulo { line-height: 44px; }
   .horno-cuerpo { display: flex; flex-direction: column; }
   .vista-horno .visor { order: -1; height: 56vh; min-height: 380px; flex: none; }
-  .estado-campanas { top: auto; bottom: 72px; }   /* arriba del reproductor: no encima de las herramientas */
+  .estado-campanas { top: auto; bottom: 72px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--linea); background: rgba(4,5,6,.86); }   /* arriba del reproductor, sobre fondo propio: legible sobre la escena */
   .horno-panel { border-right: 0; overflow: visible; padding: 14px 16px 18px; }
   .panel-carga .marco-pila { flex: none; height: 260px; }
   .vista-tablero .tablero { height: auto; }

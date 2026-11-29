@@ -276,7 +276,7 @@ export function Visor({ escenaRef, rollos, sims, horno, receta, vista, setVista,
   }
 
   const paradas = vista.modo === 'T' ? PARADAS_T : PARADAS_D;
-  const marcas = vista.modo === 'T' ? [[20, '20'], [400, '400'], [600, '600'], [720, '720 °C']] : [[0.01, '0.01'], [0.1, '0.1'], [1, '1'], [10, '10 h-eq']];
+  const marcas = vista.modo === 'T' ? [[20, '20'], [400, '400'], [600, '600', 'opc'], [720, '720 °C']] : [[0.01, '0.01'], [0.1, '0.1'], [1, '1'], [10, '10 h-eq']];
   const t = tAnim.current, finSat = proceso.tR + proceso.tS;
   const gases = [['gas', 'Atmósfera protectora', vista.gas]];
   if (vista.campanas && t > 0 && t < proceso.tR + 0.01) gases.push(['comb', 'Combustión', vista.gas]);
@@ -301,7 +301,7 @@ export function Visor({ escenaRef, rollos, sims, horno, receta, vista, setVista,
           </div>
           <div className="escala">
             <div className="grad" style={{ background: `linear-gradient(90deg, ${paradas.join(',')})` }} />
-            <div className="marcas">{marcas.map(([v, txt]) => <span key={txt} style={{ left: `${100 * posicion(vista.modo, vista.modo === 'T' ? v : Math.log10(v))}%` }}>{txt}</span>)}</div>
+            <div className="marcas">{marcas.map(([v, txt, c]) => <span key={txt} className={c} style={{ left: `${100 * posicion(vista.modo, vista.modo === 'T' ? v : Math.log10(v))}%` }}>{txt}</span>)}</div>
           </div>
           {vivo && vivo.campo && <AvisoCampo {...vivo.campo} />}
         </div>

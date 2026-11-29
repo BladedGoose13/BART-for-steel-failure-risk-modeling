@@ -79,9 +79,9 @@
 
 ## Pendientes menores (QA de navegación)
 
-- [ ] **Q.1** Dashboard Optimización a 1280×720: la etiqueta «fuera del historial» se traslapa con la curva de costo.
-- [ ] **Q.2** Dashboard a 1280×720: el campo «pr = …» del encabezado se trunca («pr = costo de una prueba de ten…»).
-- [ ] **Q.3** En móvil 390×844 (En vivo → Horno 3D): «Bajando campanas» cae sobre la escena, y las etiquetas
+- [x] **Q.1** Dashboard Optimización a 1280×720: la etiqueta «fuera del historial» se traslapa con la curva de costo.
+- [x] **Q.2** Dashboard a 1280×720: el campo «pr = …» del encabezado se trunca («pr = costo de una prueba de ten…»).
+- [x] **Q.3** En móvil 390×844 (En vivo → Horno 3D): «Bajando campanas» cae sobre la escena, y las etiquetas
   «600 720 °C» de la escala quedan muy juntas.
 
 ## P2 — después
