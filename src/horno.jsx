@@ -204,9 +204,10 @@ function AvisoCampo({ campo, fuente, fase }) {
   );
 }
 
-export function Visor({ escenaRef, rollos, sims, horno, receta, vista, setVista, seleccion, setSeleccion, critico, proceso, tAnim, reproduciendo, alternar, buscar, vel, setVel, ocupado, vivo = null, campoVivo = null }) {
+export function Visor({ escenaRef, rollos, sims, horno, receta, vista, setVista, seleccion, setSeleccion, critico, proceso, tAnim, reproduciendo, alternar, buscar, vel, setVel, ocupado, vivo = null, campoVivo = null, proyVivo = null }) {
   // vivo: { tAhora, seguir, irAhora, campo: { campo, fuente, fase } } cuando se ve una base de la planta (solo lectura); null en el simulador
   // campoVivo: { [id del rollo]: campo del gemelo } (src/campovivo.js); donde cubre el instante, la escena lo dibuja en vez del modelo
+  // proyVivo: { [id del rollo]: simulación del motor que arranca del último cuadro del gemelo }; después de «ahora» va en vez del modelo
   const lienzo = useRef(null), capa = useRef(null), vivoR = useRef(vivo), eligeR = useRef(setSeleccion);
   vivoR.current = vivo; eligeR.current = setSeleccion;   // la escena se crea una vez: el elegir de cada modo (simulador o en vivo) va por ref
   const [pase, setPase] = useState(null), [sinGL, setSinGL] = useState(false), [, setLista] = useState(false);
@@ -226,7 +227,7 @@ export function Visor({ escenaRef, rollos, sims, horno, receta, vista, setVista,
   const e = escenaRef.current;
   if (e) {
     const { ys } = pila(rollos);
-    e.estado.rollos = rollos.map((r, k) => ({ id: r.id, ...geometria(r), y0: ys[k], sim: sims[r.id] || null, vivo: (campoVivo && campoVivo[r.id]) || null }));
+    e.estado.rollos = rollos.map((r, k) => ({ id: r.id, ...geometria(r), y0: ys[k], sim: sims[r.id] || null, vivo: (campoVivo && campoVivo[r.id]) || null, proy: (proyVivo && proyVivo[r.id]) || null }));
     e.estado.alturaMax = H.alturaMax; e.estado.h = H.h;
     e.estado.critico = rollos.findIndex((r) => r.id === critico);
     e.estado.seleccion = seleccion; e.estado.modo = vista.modo;
@@ -254,7 +255,7 @@ export function Visor({ escenaRef, rollos, sims, horno, receta, vista, setVista,
 
   // Valor del campo bajo el puntero
   const valorEn = (sim, rn, zn) => {
-    const f = Math.min(sim.nCuadros - 1, tAnim.current / sim.dtCuadro), a = Math.floor(f), b = Math.min(sim.nCuadros - 1, a + 1), w = f - a;
+    const f = Math.min(sim.nCuadros - 1, Math.max(0, (tAnim.current - (sim.t0 || 0)) / sim.dtCuadro)), a = Math.floor(f), b = Math.min(sim.nCuadros - 1, a + 1), w = f - a;
     const x = Math.max(0, Math.min(sim.Nr - 1, rn * (sim.Nr - 1))), y = Math.max(0, Math.min(sim.Nz - 1, zn * (sim.Nz - 1)));
     const i0 = Math.floor(x), j0 = Math.floor(y), i1 = Math.min(sim.Nr - 1, i0 + 1), j1 = Math.min(sim.Nz - 1, j0 + 1), u = x - i0, v = y - j0;
     const src = vista.modo === 'T' ? sim.cuadrosT : sim.cuadrosD;
@@ -266,9 +267,10 @@ export function Visor({ escenaRef, rollos, sims, horno, receta, vista, setVista,
   if (pase) {
     if (pase.tipo === 'rollo') {
       const k = rollos.findIndex((r) => r.id === pase.id), r = rollos[k], s = r && sims[r.id], rv = r && campoVivo && campoVivo[r.id];
-      const gem = !!rv && cubre(rv, tAnim.current), x = gem ? valorVivo(rv, tAnim.current, pase.rn, pase.zn, vista.modo) : s ? valorEn(s, pase.rn, pase.zn) : null;
+      const t = tAnim.current, gem = !!rv && cubre(rv, t), pr = !gem && rv && proyVivo && proyVivo[r.id], usaPr = !!pr && t > rv.tFin && t >= pr.t0 - 1e-6;
+      const x = gem ? valorVivo(rv, t, pase.rn, pase.zn, vista.modo) : usaPr ? valorEn(pr, pase.rn, pase.zn) : s ? valorEn(s, pase.rn, pase.zn) : null;
       if (r) tip = { titulo: `Posición ${k + 1} · ${nombreRollo(r)}`, valor: x === null ? null : vista.modo === 'T' ? `${n(x)} °C` : `${n(x, 2)} h-eq`,
-        nota: vivo ? `${gem ? 'Gemelo con la T medida' : 'Modelo con la receta'} · clic para enfocar` : 'Clic para editar' };
+        nota: vivo ? `${gem ? 'Gemelo con la T medida' : usaPr ? 'Proyección desde el gemelo' : 'Modelo con la receta'} · clic para enfocar` : 'Clic para editar' };
     } else {
       const [titulo, nota] = DESC_PARTE[pase.tipo === 'campana' ? pase.cual : pase.tipo];
       tip = { titulo, nota };
@@ -330,7 +332,7 @@ export function Visor({ escenaRef, rollos, sims, horno, receta, vista, setVista,
         <div className="lectura-t"><b ref={lecturaT}>0.0</b><small>h</small><span ref={lecturaF} /></div>
         <div className="pista">
           <div className="fases">{FASES(proceso).map(([f, a, b]) => <i key={f} className={f === 'Saturación' ? 'sat' : f === 'Enfriamiento' ? 'enf' : ''} style={{ width: `${((b - a) / proceso.tEnd) * 100}%` }} title={f} />)}</div>
-          {vivo && <div className="proyeccion" style={{ left: `${Math.min(100, (vivo.tAhora / proceso.tEnd) * 100)}%` }} title="Proyección del modelo con la receta de la base" />}
+          {vivo && <div className="proyeccion" style={{ left: `${Math.min(100, (vivo.tAhora / proceso.tEnd) * 100)}%` }} title={proyVivo ? 'Proyección: el motor sigue con la receta desde el estado del gemelo en «ahora»' : 'Proyección del modelo con la receta de la base'} />}
           <div className="avance" ref={avance} />
           {vivo && <div className="marca-ahora" style={{ left: `${Math.min(100, (vivo.tAhora / proceso.tEnd) * 100)}%` }}><span>ahora</span><i /></div>}
           <input ref={rango} type="range" min={0} max={proceso.tEnd} step={0.05} defaultValue={0} onChange={(ev) => buscar(+ev.target.value)} aria-label="Tiempo del ciclo" />

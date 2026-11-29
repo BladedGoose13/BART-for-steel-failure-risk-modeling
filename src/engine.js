@@ -124,17 +124,23 @@ function avanzar(m, p, T, D, Tn, desde, hasta) {   // segundos
 }
 
 // Simulación completa con cuadros para animar (cada dtCuadro horas)
-export function simular(p, { Nr = 18, Nz = 18, dtCuadro = 0.25 } = {}) {
+// inicial (opcional): { t, T, D } — la simulación arranca en t (h de proceso) con T (°C) y dosis acumulada D (h-eq) por
+// celda (Nr·Nz valores, celda k = j·Nr + i) y sigue con la receta de `p` desde ahí. Es la proyección del 3D en vivo desde el
+// estado del gemelo (src/campovivo.js, estadoInicialDe). Los cuadros empiezan en t0 = inicial.t (tiempos[c] = t0 + c·dtCuadro).
+export function simular(p, { Nr = 18, Nz = 18, dtCuadro = 0.25, inicial = null } = {}) {
   const m = preparar(p, Nr, Nz);
   const total = p.tRampa + p.tSat + T_ENFRIAMIENTO;
-  const T = new Float64Array(m.N).fill(T0), D = new Float64Array(m.N), Tn = new Float64Array(m.N);
-  const nCuadros = Math.floor(total / dtCuadro + 1e-9) + 1;
+  const t0 = inicial ? Math.min(Math.max(0, inicial.t), total) : 0;
+  if (inicial && (inicial.T?.length !== m.N || inicial.D?.length !== m.N)) throw new Error(`simular: el estado inicial debe traer ${m.N} valores de T y de D`);
+  const T = inicial ? Float64Array.from(inicial.T, (v) => Math.min(800, Math.max(0, v))) : new Float64Array(m.N).fill(T0);
+  const D = inicial ? Float64Array.from(inicial.D, (v) => Math.max(0, v)) : new Float64Array(m.N), Tn = new Float64Array(m.N);
+  const nCuadros = Math.floor((total - t0) / dtCuadro + 1e-9) + 1;
   const cuadrosT = new Float32Array(nCuadros * m.N), cuadrosD = new Float32Array(nCuadros * m.N);
   const tiempos = new Float32Array(nCuadros), gasT = new Float32Array(nCuadros);
   let dTmax = 0;
   for (let c = 0; c < nCuadros; c++) {
-    if (c > 0) avanzar(m, p, T, D, Tn, (c - 1) * dtCuadro * 3600, c * dtCuadro * 3600);
-    cuadrosT.set(T, c * m.N); cuadrosD.set(D, c * m.N); tiempos[c] = c * dtCuadro; gasT[c] = gas(c * dtCuadro, p);
+    if (c > 0) avanzar(m, p, T, D, Tn, (t0 + (c - 1) * dtCuadro) * 3600, (t0 + c * dtCuadro) * 3600);
+    cuadrosT.set(T, c * m.N); cuadrosD.set(D, c * m.N); tiempos[c] = t0 + c * dtCuadro; gasT[c] = gas(t0 + c * dtCuadro, p);
     let a = Infinity, b = -Infinity;
     for (let k = 0; k < m.N; k++) { a = Math.min(a, T[k]); b = Math.max(b, T[k]); }
     dTmax = Math.max(dTmax, b - a);
@@ -144,10 +150,10 @@ export function simular(p, { Nr = 18, Nz = 18, dtCuadro = 0.25 } = {}) {
   for (let k = 1; k < m.N; k++) { if (D[k] < D[kFrio]) kFrio = k; if (D[k] > D[kCal]) kCal = k; }
   const serie = (k, arr) => Float32Array.from({ length: nCuadros }, (_, f) => arr[f * m.N + k]);
   const frioT = serie(kFrio, cuadrosT);
-  const iFinSat = Math.min(nCuadros - 1, Math.round((p.tRampa + p.tSat) / dtCuadro));
+  const iFinSat = Math.min(nCuadros - 1, Math.max(0, Math.round((p.tRampa + p.tSat - t0) / dtCuadro)));
   const iIgual = frioT.findIndex((v) => v >= p.Tsat - 10);
   return {
-    Nr, Nz, N: m.N, nCuadros, dtCuadro, tiempos, gasT, cuadrosT, cuadrosD,
+    Nr, Nz, N: m.N, nCuadros, dtCuadro, t0, tiempos, gasT, cuadrosT, cuadrosD,
     geo: { Ri: m.Ri, Ro: m.Ro, H: m.H },
     frio: { k: kFrio, i: kFrio % Nr, j: (kFrio / Nr) | 0, T: frioT, D: serie(kFrio, cuadrosD) },
     caliente: { k: kCal, i: kCal % Nr, j: (kCal / Nr) | 0, T: serie(kCal, cuadrosT), D: serie(kCal, cuadrosD) },

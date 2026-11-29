@@ -438,3 +438,25 @@ Una entrada por tarea: fecha y hora, tarea del backlog, qué cambió, decisiones
   del viewport, sin margen; (c) el aviso «Gemelo degradado» sobre la escena a 1280 se lee poco sobre el rollo naranja.
 - **No verificado:** a ojo, el móvil 390×844 de Horno y «Bajando campanas» (el QA lo comprobó solo por DOM; yo la vi en captura antes del
   QA); la navegación a ojo (solo pruebas automáticas); móvil con Gateway; planta real y PI Web API.
+
+## 2026-11-28 — Pulido: proyección sin salto y ventilador con física (rama `pulido`)
+
+### Tarea 1 — La proyección del 3D en vivo arranca del estado del gemelo
+- **Qué cambió:** `simular(p, { inicial: { t, T, D } })` en `src/engine.js` arranca en `t` (h de proceso) con T y dosis por celda y
+  sigue con la receta; sus cuadros empiezan en `t0` (nuevo campo del resultado). `src/campovivo.js`: `remuestrear` (bilineal entre
+  centros de celda con borde constante = textura LINEAR + CLAMP de la escena), `estadoInicialDe` (último cuadro del gemelo → rejilla
+  18 × 18 del motor, T a 0.01 °C y dosis a 5 cifras) y `paramsProyeccion` (h de las caras × `factor_h` del último cuadro).
+  `src/worker.js`: `calcular(..., { iniciales })`, con el estado en la clave de la caché (`JSON.stringify(p) + '|inicial|' + estado`;
+  sin estado la clave es la de siempre). `src/app.jsx`: tercer `useMotor` (`motorProy`, su propio worker) que se relanza con cada
+  `campo` nuevo; devuelve `de` (base|ciclo) para no mezclar la proyección de otra base. `src/scene3d.js` / `src/horno.jsx`: después
+  del último cuadro del gemelo se dibuja la proyección (`fuente: 'proyeccion'` en `lectura(t)`, que ahora acepta el instante).
+- **Decisiones:** la proyección supone que el ventilador sigue como en «ahora» (factor del último cuadro) y que el gas vuelve a la
+  receta planeada desde ese instante (la T del gas sí puede saltar; el campo de la carga no). Se mide el salto en los 64 centros del
+  gemelo (sus datos). Sin campo del gemelo todo sigue como antes (demo, repetición, gateway sin gemelo).
+- **Cota de la tolerancia (`test/proyeccion.mjs`):** la superficie dibujada es la bilineal entre centros; el primer cuadro proyectado
+  la toma en los centros 18 × 18 y la reinterpola. En una dirección, entre dos nodos 18 (h = 8/18 celdas del gemelo) cae a lo más un
+  quiebre, y el error en ese quiebre es ≤ h/4 · |δ²T| = |δ²T|/9. En 2D (producto tensorial): salto(i, j) ≤ (|δ²_r T(i, j)| + max de
+  |δ²_z T| en las columnas i−1..i+1) / 9 + 0.005 °C de redondeo. Con el ventilador detenido desde 2.5 h y «ahora» a 5.5 h: salto
+  máximo 8.5 °C (en la esquina exterior, cota 9.9 °C); sin la corrección (modelo desde t = 0) 125–126 °C, y más de la mitad de las
+  celdas excede su cota. El mismo criterio se aplica a la dosis.
+- **Verificado:** `npm run build`, `npm test` (con la prueba nueva) y `npm run test:e2e` pasan.

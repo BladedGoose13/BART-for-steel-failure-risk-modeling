@@ -204,8 +204,16 @@ desconocida, de más de 256 bytes, binario o de otro tipo se ignora. Cambios seg
   sella en tiempo real aunque corra a ×60, así que el tiempo **de proceso** sale de `t_proceso` del gemelo (en `estimacion` y
   `campo`): el reproductor lo sigue y el panel muestra «t proceso» (desde el calentamiento) en vez de «t ciclo» (desde la carga,
   que el gateway no conoce). La columna «t ciclo» de la tabla sigue vacía con el gateway.
-- **Límite conocido:** la proyección (después de «ahora») es el modelo con la receta desde t = 0, no continúa desde el estado
-  del gemelo; si el gemelo se separó del plan (p. ej. ventilador detenido) hay un salto de color en «ahora».
+- **Proyección sin salto (después de «ahora»):** la app toma el **último cuadro** del campo de cada rollo (el instante «ahora»),
+  lo interpola a la rejilla del motor del navegador (8 × 8 → 18 × 18, bilineal entre centros de celda con borde constante: lo
+  mismo que la textura LINEAR + CLAMP de la escena; `estadoInicialDe` en `src/campovivo.js`) y corre en el **Web Worker**
+  `simular(p, { inicial: { t, T, D } })`: desde ese T por celda y esa dosis acumulada sigue con la **receta planeada** y con el h
+  del ventilador del último cuadro (`factor_h`: se supone que el ventilador sigue como está). La caché del worker usa
+  `JSON.stringify` de los parámetros **más** el estado inicial. Los cuadros de la proyección empiezan en `t0 = t_proceso` del
+  último cuadro. Se recalcula con cada `campo` nuevo (~50 ms por carga de 4 rollos). El salto en «ahora» queda acotado por el
+  error de interpolación (cota por celda = |δ²_r T| + max|δ²_z T| vecinas, entre 9; `test/proyeccion.mjs`): con el ventilador
+  detenido ~8 °C en las esquinas contra ~125 °C con el modelo desde t = 0. Sin campo del gemelo (demo, repetición, gateway sin
+  gemelo o degradado sin campo) la proyección sigue siendo el modelo con la receta desde t = 0, como antes.
 
 ## Seguridad y red (planta)
 

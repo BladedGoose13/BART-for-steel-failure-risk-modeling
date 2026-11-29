@@ -968,20 +968,23 @@ svg.mini.critico path { stroke: #ff8a66; }
       s += h;
     }
   }
-  function simular(p, { Nr = 18, Nz = 18, dtCuadro = 0.25 } = {}) {
+  function simular(p, { Nr = 18, Nz = 18, dtCuadro = 0.25, inicial = null } = {}) {
     const m = preparar(p, Nr, Nz);
     const total = p.tRampa + p.tSat + T_ENFRIAMIENTO;
-    const T = new Float64Array(m.N).fill(T0), D = new Float64Array(m.N), Tn = new Float64Array(m.N);
-    const nCuadros = Math.floor(total / dtCuadro + 1e-9) + 1;
+    const t0 = inicial ? Math.min(Math.max(0, inicial.t), total) : 0;
+    if (inicial && (inicial.T?.length !== m.N || inicial.D?.length !== m.N)) throw new Error(`simular: el estado inicial debe traer ${m.N} valores de T y de D`);
+    const T = inicial ? Float64Array.from(inicial.T, (v) => Math.min(800, Math.max(0, v))) : new Float64Array(m.N).fill(T0);
+    const D = inicial ? Float64Array.from(inicial.D, (v) => Math.max(0, v)) : new Float64Array(m.N), Tn = new Float64Array(m.N);
+    const nCuadros = Math.floor((total - t0) / dtCuadro + 1e-9) + 1;
     const cuadrosT = new Float32Array(nCuadros * m.N), cuadrosD = new Float32Array(nCuadros * m.N);
     const tiempos = new Float32Array(nCuadros), gasT = new Float32Array(nCuadros);
     let dTmax = 0;
     for (let c = 0; c < nCuadros; c++) {
-      if (c > 0) avanzar(m, p, T, D, Tn, (c - 1) * dtCuadro * 3600, c * dtCuadro * 3600);
+      if (c > 0) avanzar(m, p, T, D, Tn, (t0 + (c - 1) * dtCuadro) * 3600, (t0 + c * dtCuadro) * 3600);
       cuadrosT.set(T, c * m.N);
       cuadrosD.set(D, c * m.N);
-      tiempos[c] = c * dtCuadro;
-      gasT[c] = gas(c * dtCuadro, p);
+      tiempos[c] = t0 + c * dtCuadro;
+      gasT[c] = gas(t0 + c * dtCuadro, p);
       let a = Infinity, b = -Infinity;
       for (let k = 0; k < m.N; k++) {
         a = Math.min(a, T[k]);
@@ -996,7 +999,7 @@ svg.mini.critico path { stroke: #ff8a66; }
     }
     const serie = (k, arr) => Float32Array.from({ length: nCuadros }, (_, f) => arr[f * m.N + k]);
     const frioT = serie(kFrio, cuadrosT);
-    const iFinSat = Math.min(nCuadros - 1, Math.round((p.tRampa + p.tSat) / dtCuadro));
+    const iFinSat = Math.min(nCuadros - 1, Math.max(0, Math.round((p.tRampa + p.tSat - t0) / dtCuadro)));
     const iIgual = frioT.findIndex((v) => v >= p.Tsat - 10);
     return {
       Nr,
@@ -1004,6 +1007,7 @@ svg.mini.critico path { stroke: #ff8a66; }
       N: m.N,
       nCuadros,
       dtCuadro,
+      t0,
       tiempos,
       gasT,
       cuadrosT,
@@ -1050,11 +1054,13 @@ svg.mini.critico path { stroke: #ff8a66; }
     if (mapa.size > 24) mapa.delete(mapa.keys().next().value);
     return v;
   }
-  function calcular(rollos, avisar, { soloSims = false } = {}) {
+  function calcular(rollos, avisar, { soloSims = false, iniciales = null } = {}) {
     const total = (soloSims ? 1 : 2) * rollos.length;
     let hecho = 0;
-    const sims = rollos.map((p) => {
-      const s = recordar(cacheSim, JSON.stringify(p), () => simular(p));
+    const sims = rollos.map((p, k) => {
+      const inicial = iniciales ? iniciales[k] || null : null;
+      const clave = inicial ? JSON.stringify(p) + "|inicial|" + JSON.stringify(inicial) : JSON.stringify(p);
+      const s = recordar(cacheSim, clave, () => simular(p, { inicial }));
       avisar({ tipo: "progreso", hecho: ++hecho, total });
       return s;
     });
@@ -1068,7 +1074,7 @@ svg.mini.critico path { stroke: #ff8a66; }
     avisar({ tipo: "barridos", barridos, candidatos: CANDIDATOS });
   }
   if (typeof self !== "undefined" && typeof window === "undefined") {
-    self.onmessage = (e) => calcular(e.data.rollos, (msg) => self.postMessage({ id: e.data.id, ...msg }), { soloSims: !!e.data.soloSims });
+    self.onmessage = (e) => calcular(e.data.rollos, (msg) => self.postMessage({ id: e.data.id, ...msg }), { soloSims: !!e.data.soloSims, iniciales: e.data.iniciales || null });
   }
 })();
 
@@ -2096,20 +2102,23 @@ Error generating stack: `+a.message+`
       s += h;
     }
   }
-  function simular(p, { Nr = 18, Nz = 18, dtCuadro = 0.25 } = {}) {
+  function simular(p, { Nr = 18, Nz = 18, dtCuadro = 0.25, inicial = null } = {}) {
     const m = preparar(p, Nr, Nz);
     const total = p.tRampa + p.tSat + T_ENFRIAMIENTO;
-    const T = new Float64Array(m.N).fill(T0), D = new Float64Array(m.N), Tn = new Float64Array(m.N);
-    const nCuadros = Math.floor(total / dtCuadro + 1e-9) + 1;
+    const t0 = inicial ? Math.min(Math.max(0, inicial.t), total) : 0;
+    if (inicial && (inicial.T?.length !== m.N || inicial.D?.length !== m.N)) throw new Error(`simular: el estado inicial debe traer ${m.N} valores de T y de D`);
+    const T = inicial ? Float64Array.from(inicial.T, (v) => Math.min(800, Math.max(0, v))) : new Float64Array(m.N).fill(T0);
+    const D = inicial ? Float64Array.from(inicial.D, (v) => Math.max(0, v)) : new Float64Array(m.N), Tn = new Float64Array(m.N);
+    const nCuadros = Math.floor((total - t0) / dtCuadro + 1e-9) + 1;
     const cuadrosT = new Float32Array(nCuadros * m.N), cuadrosD = new Float32Array(nCuadros * m.N);
     const tiempos = new Float32Array(nCuadros), gasT = new Float32Array(nCuadros);
     let dTmax = 0;
     for (let c = 0; c < nCuadros; c++) {
-      if (c > 0) avanzar(m, p, T, D, Tn, (c - 1) * dtCuadro * 3600, c * dtCuadro * 3600);
+      if (c > 0) avanzar(m, p, T, D, Tn, (t0 + (c - 1) * dtCuadro) * 3600, (t0 + c * dtCuadro) * 3600);
       cuadrosT.set(T, c * m.N);
       cuadrosD.set(D, c * m.N);
-      tiempos[c] = c * dtCuadro;
-      gasT[c] = gas(c * dtCuadro, p);
+      tiempos[c] = t0 + c * dtCuadro;
+      gasT[c] = gas(t0 + c * dtCuadro, p);
       let a = Infinity, b = -Infinity;
       for (let k = 0; k < m.N; k++) {
         a = Math.min(a, T[k]);
@@ -2124,7 +2133,7 @@ Error generating stack: `+a.message+`
     }
     const serie = (k, arr) => Float32Array.from({ length: nCuadros }, (_, f) => arr[f * m.N + k]);
     const frioT = serie(kFrio, cuadrosT);
-    const iFinSat = Math.min(nCuadros - 1, Math.round((p.tRampa + p.tSat) / dtCuadro));
+    const iFinSat = Math.min(nCuadros - 1, Math.max(0, Math.round((p.tRampa + p.tSat - t0) / dtCuadro)));
     const iIgual = frioT.findIndex((v) => v >= p.Tsat - 10);
     return {
       Nr,
@@ -2132,6 +2141,7 @@ Error generating stack: `+a.message+`
       N: m.N,
       nCuadros,
       dtCuadro,
+      t0,
       tiempos,
       gasT,
       cuadrosT,
@@ -2216,11 +2226,13 @@ Error generating stack: `+a.message+`
     if (mapa.size > 24) mapa.delete(mapa.keys().next().value);
     return v;
   }
-  function calcular(rollos, avisar2, { soloSims = false } = {}) {
+  function calcular(rollos, avisar2, { soloSims = false, iniciales = null } = {}) {
     const total = (soloSims ? 1 : 2) * rollos.length;
     let hecho = 0;
-    const sims = rollos.map((p) => {
-      const s = recordar(cacheSim, JSON.stringify(p), () => simular(p));
+    const sims = rollos.map((p, k) => {
+      const inicial = iniciales ? iniciales[k] || null : null;
+      const clave = inicial ? JSON.stringify(p) + "|inicial|" + JSON.stringify(inicial) : JSON.stringify(p);
+      const s = recordar(cacheSim, clave, () => simular(p, { inicial }));
       avisar2({ tipo: "progreso", hecho: ++hecho, total });
       return s;
     });
@@ -2234,7 +2246,7 @@ Error generating stack: `+a.message+`
     avisar2({ tipo: "barridos", barridos, candidatos: CANDIDATOS });
   }
   if (typeof self !== "undefined" && typeof window === "undefined") {
-    self.onmessage = (e) => calcular(e.data.rollos, (msg) => self.postMessage({ id: e.data.id, ...msg }), { soloSims: !!e.data.soloSims });
+    self.onmessage = (e) => calcular(e.data.rollos, (msg) => self.postMessage({ id: e.data.id, ...msg }), { soloSims: !!e.data.soloSims, iniciales: e.data.iniciales || null });
   }
 
   // src/furnace.js
@@ -2456,6 +2468,29 @@ Error generating stack: `+a.message+`
     const bil = (f) => (c(f, i0, j0) * (1 - u) + c(f, i1, j0) * u) * (1 - v) + (c(f, i0, j1) * (1 - u) + c(f, i1, j1) * u) * v;
     return bil(a) * (1 - w) + bil(b) * w;
   }
+  function remuestrear(src, Nr0, Nz0, Nr, Nz, destino = new Float64Array(Nr * Nz)) {
+    const ejes = (n0, n2) => Array.from({ length: n2 }, (_, i) => {
+      const x = Math.max(0, Math.min(n0 - 1, (i + 0.5) / n2 * n0 - 0.5)), a = Math.min(n0 - 2, Math.floor(x));
+      return [a, x - a];
+    });
+    const er = ejes(Nr0, Nr), ez = ejes(Nz0, Nz);
+    for (let j = 0; j < Nz; j++) {
+      const [b, v] = ez[j];
+      for (let i = 0; i < Nr; i++) {
+        const [a, u] = er[i], c = (ii, jj) => src[jj * Nr0 + ii];
+        destino[j * Nr + i] = (c(a, b) * (1 - u) + c(a + 1, b) * u) * (1 - v) + (c(a, b + 1) * (1 - u) + c(a + 1, b + 1) * u) * v;
+      }
+    }
+    return destino;
+  }
+  function estadoInicialDe(rv, Nr = 18, Nz = 18) {
+    if (!rv || !rv.n) return null;
+    const f = rv.n - 1, N0 = rv.N;
+    const T = remuestrear(rv.T.subarray(f * N0, (f + 1) * N0), rv.Nr, rv.Nz, Nr, Nz);
+    const D = remuestrear(rv.D.subarray(f * N0, (f + 1) * N0), rv.Nr, rv.Nz, Nr, Nz);
+    return { t: Math.round(rv.tFin * 1e4) / 1e4, T: Array.from(T, (x) => Math.round(x * 100) / 100), D: Array.from(D, (x) => x > 0 ? Number(x.toPrecision(5)) : 0) };
+  }
+  var paramsProyeccion = (params, factorH = 1) => factorH < 1 ? params.map((p) => ({ ...p, hCaras: p.hCaras.map((h) => Math.round(h * factorH * 1e3) / 1e3) })) : params;
   var CAUSAS = {
     arranque_caliente: "historia previa reconstruida con la curva planeada",
     sin_T: "sin T de gas medida buena: se mantiene la última",
@@ -2476,7 +2511,7 @@ Error generating stack: `+a.message+`
     if (campo2.degradada) {
       return { nivel: "aviso", fuente: "gemelo", texto: "Gemelo degradado", detalle: (CAUSAS[campo2.causa] || campo2.motivo || "estimación degradada") + extra };
     }
-    return { nivel: "ok", fuente: "gemelo", texto: "Campo 3D: gemelo con la T medida", detalle: "después de «ahora», proyección atenuada con la receta" + extra };
+    return { nivel: "ok", fuente: "gemelo", texto: "Campo 3D: gemelo con la T medida", detalle: "después de «ahora», proyección atenuada: el motor sigue con la receta desde el estado del gemelo" + extra };
   }
 
   // src/scene3d.js
@@ -2906,8 +2941,9 @@ void main() {
     };
     const estado = {
       rollos: [],
-      // [{ id, Ri, Ro, H, y0, espiras, sim, vivo }] de abajo hacia arriba
+      // [{ id, Ri, Ro, H, y0, espiras, sim, vivo, proy }] de abajo hacia arriba
       // vivo: campo del gemelo (src/campovivo.js, vivoPorRollo); donde cubre el instante se dibuja en vez de sim
+      // proy: proyección del motor desde el último cuadro del gemelo (simular con `inicial`); después de «ahora»
       alturaMax: 5.8,
       h: 160,
       critico: -1,
@@ -3111,7 +3147,7 @@ void main() {
     })();
     const part = Array.from({ length: N_P }, () => ({ u: semilla(), s: semilla(), j1: semilla() * 2 - 1, j2: semilla() * 2 - 1, th: semilla() * TAU }));
     function muestrear(sim, t, modo, destino, g = (x) => normalizar(modo, x)) {
-      const f = Math.min(sim.nCuadros - 1, Math.max(0, t / sim.dtCuadro)), a = Math.floor(f), b = Math.min(sim.nCuadros - 1, a + 1), w = f - a;
+      const f = Math.min(sim.nCuadros - 1, Math.max(0, (t - (sim.t0 || 0)) / sim.dtCuadro)), a = Math.floor(f), b = Math.min(sim.nCuadros - 1, a + 1), w = f - a;
       const src = modo === "T" ? sim.cuadrosT : sim.cuadrosD;
       for (let k = 0; k < sim.N; k++) destino[k] = g(src[a * sim.N + k] * (1 - w) + src[b * sim.N + k] * w);
       return destino;
@@ -3122,10 +3158,11 @@ void main() {
       estado.rollos.forEach((r) => {
         let v = porId.get(r.id);
         if (!v) {
-          v = { id: r.id, Ri: r.Ri, Ro: r.Ro, H: r.H, y0: r.y0 + 3.2, tex: texCampo(), sim: null, prev: null, tCambio: 0, campo: null, campoPrev: null, resalte: 0, vivo: null, fuente: null };
+          v = { id: r.id, Ri: r.Ri, Ro: r.Ro, H: r.H, y0: r.y0 + 3.2, tex: texCampo(), sim: null, prev: null, tCambio: 0, campo: null, campoPrev: null, resalte: 0, vivo: null, proy: null, fuente: null };
           porId.set(r.id, v);
         }
         v.vivo = r.vivo || null;
+        v.proy = v.vivo && r.proy || null;
         const k = 1 - Math.exp(-dt / 0.13), ky = 1 - Math.exp(-dt / 0.16);
         v.Ri += (r.Ri - v.Ri) * k;
         v.Ro += (r.Ro - v.Ro) * k;
@@ -3156,6 +3193,7 @@ void main() {
         alturaHecha = estado.alturaMax;
       }
     }
+    const proyeccionEn = (v, t) => v.proy && v.vivo && t > v.vivo.tFin && t >= v.proy.t0 - 1e-6 ? v.proy : null;
     function subirCampo(v, t) {
       const s = v.sim, modo = estado.modo, rv = v.vivo;
       gl.bindTexture(gl.TEXTURE_2D, v.tex);
@@ -3165,6 +3203,14 @@ void main() {
         muestrearVivo(rv, t, modo, v.campoVivo, (x) => normalizar(modo, x));
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, rv.Nr, rv.Nz, 0, gl.RED, gl.FLOAT, v.campoVivo);
         return [rv.Nr, rv.Nz];
+      }
+      const pr2 = proyeccionEn(v, t);
+      if (pr2) {
+        v.fuente = "proyeccion";
+        if (!v.campoProy || v.campoProy.length !== pr2.N) v.campoProy = new Float32Array(pr2.N);
+        muestrear(pr2, t, modo, v.campoProy);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, pr2.Nr, pr2.Nz, 0, gl.RED, gl.FLOAT, v.campoProy);
+        return [pr2.Nr, pr2.Nz];
       }
       v.fuente = s ? "modelo" : null;
       if (!s) {
@@ -3540,12 +3586,20 @@ void main() {
       for (const v of a) x += v;
       return a.length ? x / a.length : null;
     };
-    function lectura() {
-      const t = estado.tiempo();
+    function lectura(t = estado.tiempo()) {
       return vista.map((v) => {
         const modelo = v.sim ? media(muestrear(v.sim, t, "T", new Float32Array(v.sim.N), (x) => x)) : null;
         const gemelo = v.vivo && cubre(v.vivo, t) ? media(muestrearVivo(v.vivo, t, "T", new Float32Array(v.vivo.N))) : null;
-        return { id: v.id, t, fuente: gemelo !== null ? "gemelo" : v.sim ? "modelo" : null, mediaT: gemelo ?? modelo, mediaModelo: modelo, tFinGemelo: v.vivo ? v.vivo.tFin : null };
+        const pr2 = gemelo === null ? proyeccionEn(v, t) : null, proy = pr2 ? media(muestrear(pr2, t, "T", new Float32Array(pr2.N), (x) => x)) : null;
+        return {
+          id: v.id,
+          t,
+          fuente: gemelo !== null ? "gemelo" : proy !== null ? "proyeccion" : v.sim ? "modelo" : null,
+          mediaT: gemelo ?? proy ?? modelo,
+          mediaModelo: modelo,
+          tFinGemelo: v.vivo ? v.vivo.tFin : null,
+          t0Proyeccion: v.proy ? v.proy.t0 : null
+        };
       });
     }
     return {
@@ -3831,7 +3885,7 @@ void main() {
     const a = avisoCampo({ campo: campo2, fuente, fase, ahora });
     return /* @__PURE__ */ React.createElement("p", { className: `aviso-campo ${a.nivel}`, "data-fuente-campo": a.fuente, "data-nivel": a.nivel, title: a.detalle, role: "status" }, /* @__PURE__ */ React.createElement("i", { className: `punto ${a.nivel === "ok" ? "ok" : a.nivel === "aviso" ? "aviso" : "tenue"}` }), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("b", null, a.texto), /* @__PURE__ */ React.createElement("small", null, a.detalle)));
   }
-  function Visor({ escenaRef, rollos, sims, horno, receta, vista, setVista, seleccion, setSeleccion, critico, proceso, tAnim, reproduciendo, alternar, buscar, vel, setVel, ocupado, vivo = null, campoVivo = null }) {
+  function Visor({ escenaRef, rollos, sims, horno, receta, vista, setVista, seleccion, setSeleccion, critico, proceso, tAnim, reproduciendo, alternar, buscar, vel, setVel, ocupado, vivo = null, campoVivo = null, proyVivo = null }) {
     const lienzo = useRef2(null), capa = useRef2(null), vivoR = useRef2(vivo), eligeR = useRef2(setSeleccion);
     vivoR.current = vivo;
     eligeR.current = setSeleccion;
@@ -3860,7 +3914,7 @@ void main() {
     const e = escenaRef.current;
     if (e) {
       const { ys } = pila(rollos);
-      e.estado.rollos = rollos.map((r, k) => ({ id: r.id, ...geometria(r), y0: ys[k], sim: sims[r.id] || null, vivo: campoVivo && campoVivo[r.id] || null }));
+      e.estado.rollos = rollos.map((r, k) => ({ id: r.id, ...geometria(r), y0: ys[k], sim: sims[r.id] || null, vivo: campoVivo && campoVivo[r.id] || null, proy: proyVivo && proyVivo[r.id] || null }));
       e.estado.alturaMax = H.alturaMax;
       e.estado.h = H.h;
       e.estado.critico = rollos.findIndex((r) => r.id === critico);
@@ -3888,7 +3942,7 @@ void main() {
       return () => cancelAnimationFrame(raf);
     }, [proceso, reproduciendo]);
     const valorEn = (sim, rn, zn) => {
-      const f = Math.min(sim.nCuadros - 1, tAnim.current / sim.dtCuadro), a = Math.floor(f), b = Math.min(sim.nCuadros - 1, a + 1), w = f - a;
+      const f = Math.min(sim.nCuadros - 1, Math.max(0, (tAnim.current - (sim.t0 || 0)) / sim.dtCuadro)), a = Math.floor(f), b = Math.min(sim.nCuadros - 1, a + 1), w = f - a;
       const x = Math.max(0, Math.min(sim.Nr - 1, rn * (sim.Nr - 1))), y = Math.max(0, Math.min(sim.Nz - 1, zn * (sim.Nz - 1)));
       const i0 = Math.floor(x), j0 = Math.floor(y), i1 = Math.min(sim.Nr - 1, i0 + 1), j1 = Math.min(sim.Nz - 1, j0 + 1), u = x - i0, v = y - j0;
       const src = vista.modo === "T" ? sim.cuadrosT : sim.cuadrosD;
@@ -3900,11 +3954,12 @@ void main() {
     if (pase) {
       if (pase.tipo === "rollo") {
         const k = rollos.findIndex((r2) => r2.id === pase.id), r = rollos[k], s = r && sims[r.id], rv = r && campoVivo && campoVivo[r.id];
-        const gem = !!rv && cubre(rv, tAnim.current), x = gem ? valorVivo(rv, tAnim.current, pase.rn, pase.zn, vista.modo) : s ? valorEn(s, pase.rn, pase.zn) : null;
+        const t2 = tAnim.current, gem = !!rv && cubre(rv, t2), pr = !gem && rv && proyVivo && proyVivo[r.id], usaPr = !!pr && t2 > rv.tFin && t2 >= pr.t0 - 1e-6;
+        const x = gem ? valorVivo(rv, t2, pase.rn, pase.zn, vista.modo) : usaPr ? valorEn(pr, pase.rn, pase.zn) : s ? valorEn(s, pase.rn, pase.zn) : null;
         if (r) tip = {
           titulo: `Posición ${k + 1} · ${nombreRollo(r)}`,
           valor: x === null ? null : vista.modo === "T" ? `${n(x)} °C` : `${n(x, 2)} h-eq`,
-          nota: vivo ? `${gem ? "Gemelo con la T medida" : "Modelo con la receta"} · clic para enfocar` : "Clic para editar"
+          nota: vivo ? `${gem ? "Gemelo con la T medida" : usaPr ? "Proyección desde el gemelo" : "Modelo con la receta"} · clic para enfocar` : "Clic para editar"
         };
       } else {
         const [titulo, nota] = DESC_PARTE[pase.tipo === "campana" ? pase.cual : pase.tipo];
@@ -3924,7 +3979,7 @@ void main() {
       ["corte", "Corte", Icono.corte],
       ["giro", "Girar solo", Icono.girar]
     ];
-    return /* @__PURE__ */ React.createElement("section", { className: "visor", "aria-label": "Horno de campana en 3D" }, /* @__PURE__ */ React.createElement("canvas", { ref: lienzo, className: "lienzo", role: "img", "aria-label": `Horno ${H.nombre} con ${rollos.length} rollos. Arrastra para girar.` }), /* @__PURE__ */ React.createElement("div", { className: "vineta" }), /* @__PURE__ */ React.createElement("div", { ref: capa, className: "capa-3d" }), /* @__PURE__ */ React.createElement("div", { className: `haz ${ocupado ? "si" : ""}` }), sinGL && /* @__PURE__ */ React.createElement("div", { className: "sin-gl" }, "Este navegador no tiene WebGL2. Prueba con Chrome, Edge, Firefox o Safari recientes."), /* @__PURE__ */ React.createElement("div", { className: "v-sup" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "tabs", role: "tablist", "aria-label": "Campo que se muestra" }, /* @__PURE__ */ React.createElement("button", { role: "tab", "aria-selected": vista.modo === "T", onClick: () => setVista((v) => ({ ...v, modo: "T" })) }, "Temperatura"), /* @__PURE__ */ React.createElement("button", { role: "tab", "aria-selected": vista.modo === "D", onClick: () => setVista((v) => ({ ...v, modo: "D" })) }, "Dosis")), /* @__PURE__ */ React.createElement("div", { className: "escala" }, /* @__PURE__ */ React.createElement("div", { className: "grad", style: { background: `linear-gradient(90deg, ${paradas.join(",")})` } }), /* @__PURE__ */ React.createElement("div", { className: "marcas" }, marcas.map(([v, txt, c]) => /* @__PURE__ */ React.createElement("span", { key: txt, className: c, style: { left: `${100 * posicion2(vista.modo, vista.modo === "T" ? v : Math.log10(v))}%` } }, txt)))), vivo && vivo.campo && /* @__PURE__ */ React.createElement(AvisoCampo, { ...vivo.campo })), /* @__PURE__ */ React.createElement("div", { className: "herramientas", role: "toolbar", "aria-label": "Vista" }, herramientas.map(([k, txt, Ic]) => /* @__PURE__ */ React.createElement("button", { key: k, className: "icono", "aria-pressed": !!vista[k], title: txt, "aria-label": txt, onClick: () => setVista((v) => ({ ...v, [k]: !v[k] })) }, /* @__PURE__ */ React.createElement(Ic, null))), /* @__PURE__ */ React.createElement("button", { className: "icono", title: "Reiniciar vista", "aria-label": "Reiniciar vista", onClick: () => escenaRef.current && escenaRef.current.reiniciarVista() }, /* @__PURE__ */ React.createElement(Icono.centrar, null)))), vista.gas && t > 0 && t < proceso.tEnd && /* @__PURE__ */ React.createElement("div", { className: "leyenda-gas" }, gases.map(([c, txt]) => /* @__PURE__ */ React.createElement("span", { key: txt }, /* @__PURE__ */ React.createElement("i", { className: c }), txt))), !rollos.length && /* @__PURE__ */ React.createElement("div", { className: "aviso-vacio" }, vivo ? "Esta base no tiene carga registrada" : "Arrastra rollos del patio a la carga"), tip && /* @__PURE__ */ React.createElement("div", { className: "tip-3d", style: { transform: `translate(${Math.min(pase.x + 14, (lienzo.current ? lienzo.current.clientWidth : 9999) - 250)}px, ${pase.y + 14}px)` } }, /* @__PURE__ */ React.createElement("b", null, tip.titulo), tip.valor && /* @__PURE__ */ React.createElement("span", { className: "v" }, tip.valor), /* @__PURE__ */ React.createElement("span", null, tip.nota)), e && !e.estado.cerrado && reproduciendo && /* @__PURE__ */ React.createElement("div", { className: "estado-campanas" }, /* @__PURE__ */ React.createElement(Spinner, null), "Bajando campanas"), /* @__PURE__ */ React.createElement("div", { className: "reproductor" }, /* @__PURE__ */ React.createElement("button", { className: "icono", onClick: alternar, "aria-label": reproduciendo ? "Pausar" : "Reproducir el recocido" }, reproduciendo ? /* @__PURE__ */ React.createElement(Icono.pausa, null) : /* @__PURE__ */ React.createElement(Icono.play, null)), /* @__PURE__ */ React.createElement("button", { className: "icono", onClick: () => buscar(0), "aria-label": "Volver al inicio" }, /* @__PURE__ */ React.createElement(Icono.inicio, null)), /* @__PURE__ */ React.createElement("div", { className: "lectura-t" }, /* @__PURE__ */ React.createElement("b", { ref: lecturaT }, "0.0"), /* @__PURE__ */ React.createElement("small", null, "h"), /* @__PURE__ */ React.createElement("span", { ref: lecturaF })), /* @__PURE__ */ React.createElement("div", { className: "pista" }, /* @__PURE__ */ React.createElement("div", { className: "fases" }, FASES(proceso).map(([f, a, b]) => /* @__PURE__ */ React.createElement("i", { key: f, className: f === "Saturación" ? "sat" : f === "Enfriamiento" ? "enf" : "", style: { width: `${(b - a) / proceso.tEnd * 100}%` }, title: f }))), vivo && /* @__PURE__ */ React.createElement("div", { className: "proyeccion", style: { left: `${Math.min(100, vivo.tAhora / proceso.tEnd * 100)}%` }, title: "Proyección del modelo con la receta de la base" }), /* @__PURE__ */ React.createElement("div", { className: "avance", ref: avance }), vivo && /* @__PURE__ */ React.createElement("div", { className: "marca-ahora", style: { left: `${Math.min(100, vivo.tAhora / proceso.tEnd * 100)}%` } }, /* @__PURE__ */ React.createElement("span", null, "ahora"), /* @__PURE__ */ React.createElement("i", null)), /* @__PURE__ */ React.createElement("input", { ref: rango, type: "range", min: 0, max: proceso.tEnd, step: 0.05, defaultValue: 0, onChange: (ev) => buscar(+ev.target.value), "aria-label": "Tiempo del ciclo" })), vivo && /* @__PURE__ */ React.createElement("button", { className: "icono ahora", "aria-pressed": vivo.seguir, onClick: vivo.irAhora, "aria-label": "Seguir el instante actual de la planta", title: "Ir al instante actual y seguir lo medido" }, "Ahora"), /* @__PURE__ */ React.createElement("button", { className: "icono vel", onClick: () => setVel(vel === 1 ? 2 : vel === 2 ? 4 : 1), "aria-label": "Velocidad de reproducción" }, vel, "×")));
+    return /* @__PURE__ */ React.createElement("section", { className: "visor", "aria-label": "Horno de campana en 3D" }, /* @__PURE__ */ React.createElement("canvas", { ref: lienzo, className: "lienzo", role: "img", "aria-label": `Horno ${H.nombre} con ${rollos.length} rollos. Arrastra para girar.` }), /* @__PURE__ */ React.createElement("div", { className: "vineta" }), /* @__PURE__ */ React.createElement("div", { ref: capa, className: "capa-3d" }), /* @__PURE__ */ React.createElement("div", { className: `haz ${ocupado ? "si" : ""}` }), sinGL && /* @__PURE__ */ React.createElement("div", { className: "sin-gl" }, "Este navegador no tiene WebGL2. Prueba con Chrome, Edge, Firefox o Safari recientes."), /* @__PURE__ */ React.createElement("div", { className: "v-sup" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "tabs", role: "tablist", "aria-label": "Campo que se muestra" }, /* @__PURE__ */ React.createElement("button", { role: "tab", "aria-selected": vista.modo === "T", onClick: () => setVista((v) => ({ ...v, modo: "T" })) }, "Temperatura"), /* @__PURE__ */ React.createElement("button", { role: "tab", "aria-selected": vista.modo === "D", onClick: () => setVista((v) => ({ ...v, modo: "D" })) }, "Dosis")), /* @__PURE__ */ React.createElement("div", { className: "escala" }, /* @__PURE__ */ React.createElement("div", { className: "grad", style: { background: `linear-gradient(90deg, ${paradas.join(",")})` } }), /* @__PURE__ */ React.createElement("div", { className: "marcas" }, marcas.map(([v, txt, c]) => /* @__PURE__ */ React.createElement("span", { key: txt, className: c, style: { left: `${100 * posicion2(vista.modo, vista.modo === "T" ? v : Math.log10(v))}%` } }, txt)))), vivo && vivo.campo && /* @__PURE__ */ React.createElement(AvisoCampo, { ...vivo.campo })), /* @__PURE__ */ React.createElement("div", { className: "herramientas", role: "toolbar", "aria-label": "Vista" }, herramientas.map(([k, txt, Ic]) => /* @__PURE__ */ React.createElement("button", { key: k, className: "icono", "aria-pressed": !!vista[k], title: txt, "aria-label": txt, onClick: () => setVista((v) => ({ ...v, [k]: !v[k] })) }, /* @__PURE__ */ React.createElement(Ic, null))), /* @__PURE__ */ React.createElement("button", { className: "icono", title: "Reiniciar vista", "aria-label": "Reiniciar vista", onClick: () => escenaRef.current && escenaRef.current.reiniciarVista() }, /* @__PURE__ */ React.createElement(Icono.centrar, null)))), vista.gas && t > 0 && t < proceso.tEnd && /* @__PURE__ */ React.createElement("div", { className: "leyenda-gas" }, gases.map(([c, txt]) => /* @__PURE__ */ React.createElement("span", { key: txt }, /* @__PURE__ */ React.createElement("i", { className: c }), txt))), !rollos.length && /* @__PURE__ */ React.createElement("div", { className: "aviso-vacio" }, vivo ? "Esta base no tiene carga registrada" : "Arrastra rollos del patio a la carga"), tip && /* @__PURE__ */ React.createElement("div", { className: "tip-3d", style: { transform: `translate(${Math.min(pase.x + 14, (lienzo.current ? lienzo.current.clientWidth : 9999) - 250)}px, ${pase.y + 14}px)` } }, /* @__PURE__ */ React.createElement("b", null, tip.titulo), tip.valor && /* @__PURE__ */ React.createElement("span", { className: "v" }, tip.valor), /* @__PURE__ */ React.createElement("span", null, tip.nota)), e && !e.estado.cerrado && reproduciendo && /* @__PURE__ */ React.createElement("div", { className: "estado-campanas" }, /* @__PURE__ */ React.createElement(Spinner, null), "Bajando campanas"), /* @__PURE__ */ React.createElement("div", { className: "reproductor" }, /* @__PURE__ */ React.createElement("button", { className: "icono", onClick: alternar, "aria-label": reproduciendo ? "Pausar" : "Reproducir el recocido" }, reproduciendo ? /* @__PURE__ */ React.createElement(Icono.pausa, null) : /* @__PURE__ */ React.createElement(Icono.play, null)), /* @__PURE__ */ React.createElement("button", { className: "icono", onClick: () => buscar(0), "aria-label": "Volver al inicio" }, /* @__PURE__ */ React.createElement(Icono.inicio, null)), /* @__PURE__ */ React.createElement("div", { className: "lectura-t" }, /* @__PURE__ */ React.createElement("b", { ref: lecturaT }, "0.0"), /* @__PURE__ */ React.createElement("small", null, "h"), /* @__PURE__ */ React.createElement("span", { ref: lecturaF })), /* @__PURE__ */ React.createElement("div", { className: "pista" }, /* @__PURE__ */ React.createElement("div", { className: "fases" }, FASES(proceso).map(([f, a, b]) => /* @__PURE__ */ React.createElement("i", { key: f, className: f === "Saturación" ? "sat" : f === "Enfriamiento" ? "enf" : "", style: { width: `${(b - a) / proceso.tEnd * 100}%` }, title: f }))), vivo && /* @__PURE__ */ React.createElement("div", { className: "proyeccion", style: { left: `${Math.min(100, vivo.tAhora / proceso.tEnd * 100)}%` }, title: proyVivo ? "Proyección: el motor sigue con la receta desde el estado del gemelo en «ahora»" : "Proyección del modelo con la receta de la base" }), /* @__PURE__ */ React.createElement("div", { className: "avance", ref: avance }), vivo && /* @__PURE__ */ React.createElement("div", { className: "marca-ahora", style: { left: `${Math.min(100, vivo.tAhora / proceso.tEnd * 100)}%` } }, /* @__PURE__ */ React.createElement("span", null, "ahora"), /* @__PURE__ */ React.createElement("i", null)), /* @__PURE__ */ React.createElement("input", { ref: rango, type: "range", min: 0, max: proceso.tEnd, step: 0.05, defaultValue: 0, onChange: (ev) => buscar(+ev.target.value), "aria-label": "Tiempo del ciclo" })), vivo && /* @__PURE__ */ React.createElement("button", { className: "icono ahora", "aria-pressed": vivo.seguir, onClick: vivo.irAhora, "aria-label": "Seguir el instante actual de la planta", title: "Ir al instante actual y seguir lo medido" }, "Ahora"), /* @__PURE__ */ React.createElement("button", { className: "icono vel", onClick: () => setVel(vel === 1 ? 2 : vel === 2 ? 4 : 1), "aria-label": "Velocidad de reproducción" }, vel, "×")));
   }
 
   // src/charts.jsx
@@ -6509,9 +6564,10 @@ void main() {
   var nuevoId = () => `r${++contador}`;
   var RECETA_NULA = { Tsat: 680, tSat: 14 };
   var CARGA_INICIAL = ["cs08", "if07", "cs10", "cs15"].map((m) => ({ ...PATIO.find((p) => p.modelo === m), id: nuevoId() }));
-  function useMotor(rollos, horno, receta, { soloSims = false } = {}) {
-    const params = paraMotor(rollos, horno, receta, Q), clave = JSON.stringify(params);
-    const [sims, setSims] = useState7({}), [completo, setCompleto] = useState7(null), [ocupado, setOcupado] = useState7(true), [progreso, setProgreso] = useState7(0);
+  function useMotor(rollos, horno, receta, { soloSims = false, inicio = null } = {}) {
+    const params = inicio ? paramsProyeccion(paraMotor(rollos, horno, receta, Q), inicio.factorH) : paraMotor(rollos, horno, receta, Q);
+    const clave = JSON.stringify(params) + (inicio ? `|${inicio.clave}` : "");
+    const [sims, setSims] = useState7({}), [completo, setCompleto] = useState7(null), [ocupado, setOcupado] = useState7(true), [progreso, setProgreso] = useState7(0), [de, setDe] = useState7(null);
     const w = useRef6(null), id = useRef6(0), pedido = useRef6(null), primera = useRef6(true);
     const recibir = (m) => {
       if (m.id !== id.current) return;
@@ -6520,6 +6576,7 @@ void main() {
       if (m.tipo === "sims") {
         p.sims = m.sims;
         setSims(Object.fromEntries(p.ids.map((i, k) => [i, m.sims[k]])));
+        setDe(p.grupo);
         if (soloSims) setOcupado(false);
       }
       if (m.tipo === "barridos") {
@@ -6539,15 +6596,17 @@ void main() {
     useEffect5(() => {
       const lanzar = () => {
         const miId = ++id.current;
-        pedido.current = { id: miId, ids: rollos.map((r) => r.id), rollos: rollos.map((r) => ({ ...r })), horno, receta: { ...receta }, params };
+        pedido.current = { id: miId, ids: rollos.map((r) => r.id), rollos: rollos.map((r) => ({ ...r })), horno, receta: { ...receta }, params, grupo: inicio ? inicio.grupo : null };
         if (!rollos.length) {
           setCompleto(null);
           setOcupado(false);
+          setDe(null);
           return;
         }
         setOcupado(true);
-        if (w.current) w.current.postMessage({ id: miId, rollos: params, soloSims });
-        else setTimeout(() => calcular(params, (m) => recibir({ id: miId, ...m }), { soloSims }), 20);
+        const iniciales = inicio ? inicio.lista : null;
+        if (w.current) w.current.postMessage({ id: miId, rollos: params, soloSims, iniciales });
+        else setTimeout(() => calcular(params, (m) => recibir({ id: miId, ...m }), { soloSims, iniciales }), 20);
       };
       if (primera.current) {
         primera.current = false;
@@ -6557,7 +6616,7 @@ void main() {
       const t = setTimeout(lanzar, 120);
       return () => clearTimeout(t);
     }, [clave]);
-    return { sims, completo, ocupado, progreso };
+    return { sims, completo, ocupado, progreso, de };
   }
   function App() {
     const [horno, setHorno] = useState7("h2");
@@ -6610,6 +6669,16 @@ void main() {
       verBase(baseVista);
     }, [baseVista]);
     const campoVivo = useMemo2(() => enVivo ? vivoPorRollo(bv.campo, bv.rollos) : null, [enVivo && bv.campo, enVivo && bv.rollos.map((r) => `${r.id}:${r.posicion}`).join()]);
+    const inicioProy = useMemo2(() => {
+      if (!campoVivo || !bv.campo) return null;
+      const lista = bv.rollos.map((r) => estadoInicialDe(campoVivo[r.id]));
+      const ref = lista.find(Boolean);
+      if (!ref) return null;
+      const factorH = Number.isFinite(bv.campo.factor_h) ? bv.campo.factor_h : 1, grupo = `${vivo.base}|${bv.campo.ciclo ?? ""}`;
+      return { lista, factorH, grupo, clave: `${grupo}|${ref.t}|${factorH}|${lista.map((x) => x ? 1 : 0).join("")}` };
+    }, [campoVivo]);
+    const motorProy = useMotor(inicioProy ? bv.rollos : [], bv ? bv.horno : "h2", bv && bv.receta ? bv.receta : RECETA_NULA, { soloSims: true, inicio: inicioProy });
+    const proyVivo = inicioProy && motorProy.de === inicioProy.grupo ? motorProy.sims : null;
     const res = useMemo2(() => {
       if (!completo || !rollos.length) return null;
       const rs = completo.ids.map((id, k) => {
@@ -6906,6 +6975,7 @@ void main() {
         setVel,
         ocupado: enVivo ? motorVivo.ocupado : ocupado,
         campoVivo,
+        proyVivo: enVivo ? proyVivo : null,
         vivo: enVivo ? { tAhora: bv.tProc, seguir, irAhora, campo: { campo: bv.campo, fuente: fuenteActual()?.nombre || "demo", fase: bv.f.fase } } : null
       }
     ))), nav.vista === "dashboard" && /* @__PURE__ */ React.createElement("main", { className: "vista-tablero" }, /* @__PURE__ */ React.createElement(Tablero, { res, receta, costos, setCostos, aplicar, exportar, tVista, ocupado, pestana: nav.pestana, ir })), nav.vista === "en-vivo" && /* @__PURE__ */ React.createElement("main", { className: "vista-planta" }, /* @__PURE__ */ React.createElement(PlantaEnVivo, { abrirEnSimulador, abrirVivo, foco: focoVivo, consumirFoco: () => setFocoVivo(null), avisar: avisar2, movil, pestana: nav.pestana, ir })), nav.vista === "conexion" && /* @__PURE__ */ React.createElement("main", { className: "vista-datos" }, /* @__PURE__ */ React.createElement("div", { className: "pestanas-barra" }, /* @__PURE__ */ React.createElement("h2", { className: "vista-titulo" }, "Datos y conexión")), /* @__PURE__ */ React.createElement(DatosConexion, { costos, setCostos, importarRollos, avisar: avisar2 })), /* @__PURE__ */ React.createElement("div", { className: aviso ? "toast" : "sr-only", role: "status", "aria-live": "polite", "aria-atomic": "true" }, aviso)));

@@ -123,6 +123,42 @@ export function valorVivo(rv, t, rn, zn, modo) {
   return bil(a) * (1 - w) + bil(b) * w;
 }
 
+// Remuestrea una rejilla r–z centrada en celdas (Nr0 × Nz0, celda k = j·Nr0 + i) a otra (Nr × Nz) sobre el MISMO rollo
+// (coordenadas normalizadas del ojo al exterior y de abajo hacia arriba): bilineal entre centros de celda y constante fuera
+// del primer/último centro. Es exactamente lo que hace la GPU con la textura del campo (LINEAR + CLAMP_TO_EDGE), así que el
+// 3D dibuja la misma superficie con una u otra rejilla salvo el error de interpolación (ver test/campo.mjs).
+export function remuestrear(src, Nr0, Nz0, Nr, Nz, destino = new Float64Array(Nr * Nz)) {
+  const ejes = (n0, n) => Array.from({ length: n }, (_, i) => {
+    const x = Math.max(0, Math.min(n0 - 1, ((i + 0.5) / n) * n0 - 0.5)), a = Math.min(n0 - 2, Math.floor(x));
+    return [a, x - a];
+  });
+  const er = ejes(Nr0, Nr), ez = ejes(Nz0, Nz);
+  for (let j = 0; j < Nz; j++) {
+    const [b, v] = ez[j];
+    for (let i = 0; i < Nr; i++) {
+      const [a, u] = er[i], c = (ii, jj) => src[jj * Nr0 + ii];
+      destino[j * Nr + i] = (c(a, b) * (1 - u) + c(a + 1, b) * u) * (1 - v) + (c(a, b + 1) * (1 - u) + c(a + 1, b + 1) * u) * v;
+    }
+  }
+  return destino;
+}
+
+// Estado inicial de la proyección del 3D en vivo: el ÚLTIMO cuadro del gemelo (instante «ahora», t = tFin) interpolado a la
+// rejilla del motor del navegador (Nr × Nz, la de simular()). T en °C con 2 decimales y dosis con 5 cifras significativas
+// (para la clave de la caché del worker). El motor sigue desde ahí con la receta planeada (simular(p, { inicial })).
+export function estadoInicialDe(rv, Nr = 18, Nz = 18) {
+  if (!rv || !rv.n) return null;
+  const f = rv.n - 1, N0 = rv.N;
+  const T = remuestrear(rv.T.subarray(f * N0, (f + 1) * N0), rv.Nr, rv.Nz, Nr, Nz);
+  const D = remuestrear(rv.D.subarray(f * N0, (f + 1) * N0), rv.Nr, rv.Nz, Nr, Nz);
+  return { t: Math.round(rv.tFin * 1e4) / 1e4, T: Array.from(T, (x) => Math.round(x * 100) / 100), D: Array.from(D, (x) => (x > 0 ? Number(x.toPrecision(5)) : 0)) };
+}
+
+// Parámetros del motor para la proyección: el h de las caras con el factor del ventilador del último cuadro del gemelo
+// (la proyección supone que el ventilador sigue como está en «ahora»). Con factor 1 devuelve los mismos parámetros.
+export const paramsProyeccion = (params, factorH = 1) => (factorH < 1
+  ? params.map((p) => ({ ...p, hCaras: p.hCaras.map((h) => Math.round(h * factorH * 1000) / 1000) })) : params);
+
 // Textos cortos de las causas de degradación que manda el gateway (`causa`); si no se conoce, se usa `motivo`
 export const CAUSAS = {
   arranque_caliente: 'historia previa reconstruida con la curva planeada',
@@ -148,5 +184,5 @@ export function avisoCampo({ campo = null, fuente = 'demo', fase = null, ahora =
   if (campo.degradada) {
     return { nivel: 'aviso', fuente: 'gemelo', texto: 'Gemelo degradado', detalle: (CAUSAS[campo.causa] || campo.motivo || 'estimación degradada') + extra };
   }
-  return { nivel: 'ok', fuente: 'gemelo', texto: 'Campo 3D: gemelo con la T medida', detalle: 'después de «ahora», proyección atenuada con la receta' + extra };
+  return { nivel: 'ok', fuente: 'gemelo', texto: 'Campo 3D: gemelo con la T medida', detalle: 'después de «ahora», proyección atenuada: el motor sigue con la receta desde el estado del gemelo' + extra };
 }
