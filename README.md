@@ -75,7 +75,7 @@ EOF
 ### Despues de pegar eso en la terminal es esto`
 
 ```bash
-~/termo/demo.sh
+bash ~/termo/demo.sh
 ```
 
 deberia salir en ```http://localhost:8765/dist/index.html``` u otro puerto de localhost.
