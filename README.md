@@ -34,7 +34,8 @@ por ejemplo `#/recocido/dashboard/termico`, así que se puede compartir un enlac
 
 ## Correr
 
-```bcat > ~/termo/demo.sh <<'EOF'
+```
+cat > ~/termo/demo.sh <<'EOF'
 #!/usr/bin/env bash
 # Levanta la app y la planta virtual en localhost desde una copia aparte (~/termo/demo, rama main),
 # para no chocar con los agentes que trabajan en ~/termo/recocido-campana.
