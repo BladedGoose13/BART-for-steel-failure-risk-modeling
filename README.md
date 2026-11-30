@@ -51,6 +51,8 @@ Bash:
 ```bash
 sudo apt install -y git tmux nodejs npm
 ```
+# Ahora para el notebook:
+
 Pip:
 ```
 py -m pip install -r requirements.txt
