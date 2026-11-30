@@ -41,8 +41,11 @@ use back/forward.
 ## Running
 
 Este deberia funcionar independiente del path pero si no me dicen y lo checo 
+
 this should work regardless of path but if not pls send me a whatsapp so I can make my claude agent count to 1e27 digit by digit
+
 atte: max
+
 xoxo
 
 
