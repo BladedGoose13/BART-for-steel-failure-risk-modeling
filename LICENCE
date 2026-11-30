@@ -1,76 +1,89 @@
-LICENCIA DE SOFTWARE PROPIETARIO
-Todos los derechos reservados
+LICENCIA DE USO ACADÉMICO NO COMERCIAL
 
-Copyright (c) 2026 Paulina Posada Vega y Maximilien Tragarz Quintana
+Copyright (c) 2026 Maximilien Tragarz Quintana y Paulina Posada Vega
 
 1. Titularidad
 
 El software contenido en este repositorio, incluidos su código fuente y objeto, documentación,
-modelos, notebooks, diseños, interfaces, archivos de configuración y cualquier obra derivada de
-ellos (en adelante, "el Software"), es una obra de titularidad conjunta de Paulina Posada Vega y
-Maximilien Tragarz Quintana (en adelante, "los Titulares"), en partes iguales, cincuenta por
-ciento (50 %) cada uno, conforme a la Ley Federal del Derecho de Autor de los Estados Unidos
-Mexicanos.
+modelos, notebooks, diseños, interfaces y archivos de configuración (en adelante, "el Software"),
+es una obra de titularidad conjunta de Maximilien Tragarz Quintana y Paulina Posada Vega (en
+adelante, "los Titulares"), en partes iguales, cincuenta por ciento (50 %) cada uno, conforme a la
+Ley Federal del Derecho de Autor de los Estados Unidos Mexicanos.
 
-2. Reserva de derechos
+2. Definiciones
 
-Salvo lo previsto expresamente en la cláusula 3, esta licencia no concede ningún derecho sobre el
-Software. Sin la autorización previa y por escrito de ambos Titulares, queda prohibido:
+"Uso académico" es el uso con fines de estudio, docencia o investigación sin fines de lucro, por
+estudiantes, profesores o investigadores, dentro de universidades, escuelas o centros de
+investigación públicos o privados sin fines de lucro, incluida la publicación de resultados en
+tesis, artículos, congresos y materiales de clase.
 
-  a) usar el Software con fines comerciales o dentro de cualquier organización;
-  b) copiar, reproducir, modificar, adaptar, traducir o crear obras derivadas del Software;
-  c) distribuir, publicar, vender, arrendar, sublicenciar o transferir el Software, total o
-     parcialmente;
-  d) ofrecer el Software, o servicios basados en él, a terceros, incluso como servicio en línea;
-  e) eliminar o alterar los avisos de derechos de autor y de esta licencia.
+"Uso comercial" es cualquier uso por parte de una empresa u otra entidad con fines de lucro, o
+en su beneficio, aunque sea interno o de prueba; el uso en consultoría o en servicios pagados; la
+integración del Software en productos o servicios que se vendan u ofrezcan a terceros; y la
+investigación cuyos resultados o derechos se entreguen a una empresa. El uso comercial no es uso
+académico, aunque lo realice una institución educativa.
 
-3. Consulta del código
+3. Permiso de uso académico
 
-El Software se publica con fines de consulta y evaluación académica. Se permite ver el código en
-la plataforma donde esté alojado y, cuando esa plataforma lo exija en sus términos de servicio,
-hacer una copia (fork) dentro de ella, sin que esto otorgue ningún otro derecho de la cláusula 2.
+Se concede a cualquier persona, sin costo, permiso para usar, copiar, modificar y compartir el
+Software, y para crear obras derivadas de él, exclusivamente para uso académico, siempre que:
 
-4. Licencias, cesiones y venta
+  a) se conserve este aviso de derechos de autor y esta licencia en todas las copias y obras
+     derivadas;
+  b) las obras derivadas se compartan bajo esta misma licencia;
+  c) las publicaciones, tesis o presentaciones que usen el Software lo citen como:
+     Tragarz Quintana, M. y Posada Vega, P. (2026). BART-for-steel-failure-risk-modeling.
+     https://github.com/BladedGoose13/BART-for-steel-failure-risk-modeling
 
-Cualquier licencia, cesión, venta o transmisión del Software, o de derechos sobre él, requiere el
-consentimiento por escrito de ambos Titulares. Salvo acuerdo escrito distinto entre los
-Titulares, los ingresos que se obtengan se reparten en partes iguales, cincuenta por ciento (50 %)
-para cada uno. Ninguno de los Titulares puede conceder licencias exclusivas ni ceder derechos sobre
-el Software sin el consentimiento por escrito del otro.
+4. Uso comercial
 
-5. Componentes de terceros
+Esta licencia no concede ningún derecho de uso comercial. Cualquier uso comercial del Software,
+incluidos su venta, licenciamiento, sublicenciamiento o la prestación de servicios basados en él,
+requiere una licencia comercial firmada por ambos Titulares.
+
+Los Titulares sólo pueden otorgar licencias comerciales, licencias exclusivas, cesiones o ventas
+del Software con el consentimiento por escrito de ambos. Salvo acuerdo escrito distinto entre
+ellos, los ingresos que se obtengan se reparten en partes iguales, cincuenta por ciento (50 %)
+para cada uno.
+
+5. Terminación
+
+El permiso de la cláusula 3 termina automáticamente para quien incumpla esta licencia. Quien
+incumpla debe dejar de usar el Software y destruir las copias que tenga.
+
+6. Componentes de terceros
 
 El Software usa bibliotecas y herramientas de terceros que se rigen por sus propias licencias,
 indicadas en sus paquetes y archivos de dependencias. Esta licencia no modifica esas licencias ni
 reclama derechos sobre esos componentes.
 
-6. Marcas y datos de terceros
+7. Marcas y datos de terceros
 
 Los nombres, logotipos y marcas de terceros que aparezcan en el Software pertenecen a sus
 respectivos dueños y no se licencian por este documento. El Software no incluye datos
 confidenciales de terceros; cualquier dato de ese tipo se rige por los acuerdos con su dueño.
 
-7. Sin garantía
+8. Sin garantía
 
 El Software se entrega "tal cual", sin garantía de ningún tipo, expresa o implícita, incluidas
 las garantías de comerciabilidad, idoneidad para un fin particular y no infracción. Las
 recomendaciones, modelos y resultados del Software tienen carácter académico y requieren
 validación antes de aplicarse en un proceso industrial.
 
-8. Limitación de responsabilidad
+9. Limitación de responsabilidad
 
 En ningún caso los Titulares serán responsables de daños directos, indirectos, incidentales,
 especiales o consecuenciales, incluida la pérdida de producción, de material o de ganancias,
 derivados del uso o de la imposibilidad de usar el Software, aun cuando se les haya advertido de
 esa posibilidad.
 
-9. Ley aplicable y jurisdicción
+10. Ley aplicable y jurisdicción
 
 Esta licencia se rige por las leyes de los Estados Unidos Mexicanos. Para su interpretación y
 cumplimiento, las partes se someten a los tribunales competentes de Monterrey, Nuevo León,
 renunciando a cualquier otro fuero que pudiera corresponderles.
 
-10. Contacto
+11. Contacto
 
-Para solicitar una licencia o autorización, contactar a ambos Titulares:
-Paulina Posada Vega y Maximilien Tragarz Quintana.
+Para solicitar una licencia comercial, contactar a ambos Titulares:
+Maximilien Tragarz Quintana y Paulina Posada Vega.
