@@ -41,7 +41,7 @@ atte: max
 
 ### Requerimientos:
 
-Node.js:
+Node.js (despues reinicia kernel o alt f4 sale igual xd):
 
 PowerShell:
 ```powershell
