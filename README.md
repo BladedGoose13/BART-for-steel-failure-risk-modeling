@@ -9,7 +9,7 @@ Academic prototype with support and data provided by Ternium on the Statistical 
 annealing of a load of up to 4 coils and estimates the thermal dose at each coil's cold spot, the probability
 that each coil falls out of specification for its destination, and the optimal soaking time `t*` with its
 uncertainty. It includes a **Planta en vivo** (live plant) section that runs on simulated data and connects to
-a real gateway once its URL is configured.
+a real gateway once its URL is configured. Ternium xfa dame jale que no llego a fin de mes
 
 ## Screenshots
 
