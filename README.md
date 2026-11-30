@@ -40,6 +40,17 @@ atte: max
 
 
 ### Requerimientos:
+
+Node.js:
+
+PowerShell:
+```powershell
+winget install OpenJS.NodeJS.LTS
+```
+Bash:
+```bash
+sudo apt install -y git tmux nodejs npm
+```
 Pip:
 ```
 py -m pip install -r requirements.txt
