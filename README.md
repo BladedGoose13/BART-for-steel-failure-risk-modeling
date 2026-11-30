@@ -35,7 +35,9 @@ por ejemplo `#/recocido/dashboard/termico`, así que se puede compartir un enlac
 ## Correr
 
 Este deberia funcionar independiente del path pero si no me dicen y lo checo xoxo
+atte: max
 
+Bash:
 ```
 cat > ~/termo/demo.sh <<'EOF'
 #!/usr/bin/env bash
@@ -72,9 +74,69 @@ echo "Ver la planta o mandarle comandos: tmux attach -t demo   (Ctrl+b n cambia 
 echo "Apagar todo: tmux kill-session -t demo"
 EOF
 ```
+
+
+Powershell:
+```
+New-Item -ItemType Directory -Force "$HOME\termo" | Out-Null
+@'
+# demo.ps1 - Levanta la app y la planta virtual en localhost desde una copia aparte
+# ($HOME\termo\demo, rama main), para no chocar con la copia en la que trabajas.
+# Uso: powershell -ExecutionPolicy Bypass -File $HOME\termo\demo.ps1
+#      powershell -ExecutionPolicy Bypass -File $HOME\termo\demo.ps1 -Falla B07:ventilador_detenido
+param([string]$Falla)
+
+$T = Join-Path $HOME 'termo'
+$D = Join-Path $T 'demo'
+$pidFile = Join-Path $T 'demo.pids'
+function Check { if ($LASTEXITCODE -ne 0) { Write-Host 'Falló el paso anterior; revisa el error de arriba.'; exit 1 } }
+
+# 1. Código: clona la primera vez; después solo trae lo nuevo de main
+if (Test-Path (Join-Path $D '.git')) { git -C $D pull --ff-only; Check } else {
+    git clone https://github.com/BladedGoose13/BART-for-steel-failure-risk-modeling.git $D; Check }
+Set-Location $D
+
+# 2. Dependencias: reinstala solo si falta node_modules o cambió el lockfile
+function Instalar($dir) {
+    $marca = Join-Path $dir 'node_modules\.package-lock.json'
+    $lock  = Join-Path $dir 'package-lock.json'
+    if (-not (Test-Path $marca) -or (Get-Item $lock).LastWriteTime -gt (Get-Item $marca).LastWriteTime) {
+        npm ci --prefix $dir; Check
+    }
+}
+Instalar '.'; Instalar 'gateway'; Instalar 'tools\planta-virtual'
+npm run build; Check
+
+# 3. Cierra la demo anterior y revisa que los puertos estén libres
+if (Test-Path $pidFile) {
+    foreach ($id in Get-Content $pidFile) { taskkill /PID $id /T /F 2>&1 | Out-Null }
+    Remove-Item $pidFile
+    Start-Sleep 6
+}
+foreach ($p in 8765, 8787, 8788, 4840, 1883) {
+    $c = Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue
+    if ($c) {
+        Write-Host "El puerto $p está ocupado. Ciérralo con: Stop-Process -Id $($c[0].OwningProcess) -Force"
+        exit 1
+    }
+}
+
+# 4. App y planta virtual + gateway, cada una en su propia ventana
+$planta = 'npm run planta'
+if ($Falla) { $planta += " -- --falla $Falla" }
+$w1 = Start-Process powershell -PassThru -WorkingDirectory $D -ArgumentList "-NoExit -ExecutionPolicy Bypass -Command `$host.UI.RawUI.WindowTitle='demo app'; npm run serve"
+$w2 = Start-Process powershell -PassThru -WorkingDirectory $D -ArgumentList "-NoExit -ExecutionPolicy Bypass -Command `$host.UI.RawUI.WindowTitle='demo planta'; $planta"
+$w1.Id, $w2.Id | Set-Content $pidFile
+
+Write-Host 'App:     http://localhost:8765/dist/index.html'
+Write-Host 'Gateway: en la app, Datos y conexión -> Gateway -> ws://127.0.0.1:8787'
+Write-Host 'La planta corre en la ventana "demo planta"; ahí le puedes mandar comandos.'
+Write-Host 'Apagar todo: cierra las dos ventanas (o vuelve a correr el script para reiniciar).'
+'@ | Set-Content -Encoding UTF8 "$HOME\termo\demo.ps1"
+```
 ### Despues de pegar eso en la terminal es esto`
 
-```bash
+```
 bash ~/termo/demo.sh
 ```
 
