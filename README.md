@@ -274,10 +274,4 @@ mobile); the `final_*` and `v3_*` ones are from earlier versions.
 
 ## Documentation
 
-- `CLAUDE.md`: instructions for Claude Code (start here).
-- `docs/00_PROMPT_NOCHE.md`: prompt for the autonomous session.
-- `docs/01_producto.md` … `docs/08_datos.md`: specifications.
-- `docs/09_navegacion.md`: three-level navigation, hash, shortcuts, live → 3D mode and how to add a process or
-  a view.
-- `docs/11_ideas.md`: roadmap of ideas with their references.
-- `docs/BITACORA.md`: log of changes and decisions.
+- my brain and pain
