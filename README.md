@@ -1,5 +1,5 @@
-# Bell-type annealing — simulator and risk model
-
+# Annealing Time Optimization and Mechanical Failure Risk Modeling in Industrial Steels Using BART
+![Ternium](https://img.shields.io/badge/socio%20formador-Ternium-F26522) ![Tec](https://img.shields.io/badge/Tec%20de%20Monterrey-F2007B-0039A6) ![sueño](https://img.shields.io/badge/horas%20de%20sueño-404%20not%20found-red) ![café](https://img.shields.io/badge/combustible-café%20☕-6F4E37) ![entropía](https://img.shields.io/badge/entropía%20del%20repo-en%20aumento%20📈-orange) ![punto frío](https://img.shields.io/badge/punto%20frío-sufriendo%20🥶-00BFFF) ![mi máquina](https://img.shields.io/badge/funciona%20en-mi%20máquina-brightgreen) ![sample_vars](https://img.shields.io/badge/PyMC-sample__vars%20☠️-8A2BE2) ![licencia](https://img.shields.io/badge/licencia-académica%20no%20comercial-lightgrey)
 > **Language note:** this README is in English, but the rest of the project is in Spanish (es-MX): the app
 > interface, the source code (identifiers and comments), the notebooks, the configuration files, the commit
 > history and all the documentation in `docs/`. Interface labels are quoted below in Spanish, exactly as they
