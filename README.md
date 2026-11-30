@@ -1,45 +1,51 @@
-# Recocido en campana — simulador y modelo de riesgo
+# Bell-type annealing — simulator and risk model
 
-Prototipo académico del reto Ternium (F2007B, Tec de Monterrey). Simula el recocido en campana de una carga de
-hasta 4 rollos, estima la dosis térmica del punto frío de cada rollo, la probabilidad de que salga de
-especificación según su destino y el tiempo de saturación óptimo `t*` con su incertidumbre. Incluye una sección
-**Planta en vivo** que funciona con datos simulados y se conecta a un gateway real si se configura su URL.
+> **Language note:** this README is in English, but the rest of the project is in Spanish (es-MX): the app
+> interface, the source code (identifiers and comments), the notebooks, the configuration files, the commit
+> history and all the documentation in `docs/`. Interface labels are quoted below in Spanish, exactly as they
+> appear in the app, with an English gloss. A few notes from the team are kept in their original Spanish.
 
-> Estado: **v0.3**. Los tipos de horno, costos, especificaciones por destino, nombres de tags y umbrales de
-> alarma son **ejemplos** (marcados así en la interfaz y el código) y se pueden configurar. El modelo de
-> propiedades es de demostración (JMAK) hasta conectar los BART del notebook.
+Academic prototype with support and data provided by Ternium on the Statistical Mechanics course (F2007B, Tecnológico de Monterrey). It simulates the bell-type
+annealing of a load of up to 4 coils and estimates the thermal dose at each coil's cold spot, the probability
+that each coil falls out of specification for its destination, and the optimal soaking time `t*` with its
+uncertainty. It includes a **Planta en vivo** (live plant) section that runs on simulated data and connects to
+a real gateway once its URL is configured.
 
-## Capturas
+## Screenshots
 
 | Horno 3D (Carga, Receta, Rollo) | Dashboard (Optimización) |
 |---|---|
 | ![Horno 3D](docs/capturas/v4_horno.png) | ![Dashboard](docs/capturas/v4_dashboard.png) |
 
-## Navegación
+## Navigation
 
-Tres niveles: **proceso** (arriba del menú lateral: Recocido; Laminado en frío aparece como «próximamente»),
-**vista** (menú lateral, atajos `1`–`3`) y **pestaña** (arriba del contenido). La URL guarda los tres en el hash,
-por ejemplo `#/recocido/dashboard/termico`, así que se puede compartir un enlace directo y usar atrás/adelante.
+Three levels: **process** (top of the side menu: Recocido; Laminado en frío, cold rolling, appears as
+«próximamente», coming soon), **view** (side menu, shortcuts `1`–`3`) and **tab** (above the content). The URL
+stores all three in the hash, for example `#/recocido/dashboard/termico`, so you can share a direct link and
+use back/forward.
 
-- **Horno 3D** (`horno`): pestañas Carga (pila y patio, arrastrar y soltar), Receta (temperatura, tiempo y tipo de
-  horno) y Rollo (ajustes del rollo elegido). El visor 3D y la animación del ciclo quedan visibles en las tres.
-- **Dashboard** (`dashboard`): Optimización (t*, costo, mapa de riesgo), Rollos, Térmico y Tablas.
-- **En vivo** (`en-vivo`): Bases (tabla y detalle con gemelo digital), Alarmas (activas), Tendencias (una base) y
-  Eventos (registro).
-- **En vivo → Horno 3D:** clic en el id de una base o en un rollo de la tabla abre el horno en modo en vivo (carga,
-  receta y tiempo de la planta, solo lectura). El chip «En vivo · Bxx» regresa a la tabla. Detalle en
+- **Horno 3D** (`horno`, 3D furnace): tabs Carga (load: stack and yard, drag and drop), Receta (recipe:
+  temperature, time and furnace type) and Rollo (settings for the selected coil). The 3D viewer and the cycle
+  animation stay visible in all three.
+- **Dashboard** (`dashboard`): Optimización (t*, cost, risk map), Rollos (coils), Térmico (thermal) and Tablas
+  (tables).
+- **En vivo** (`en-vivo`, live): Bases (table and detail with digital twin), Alarmas (active alarms), Tendencias
+  (trends for one base) and Eventos (event log).
+- **En vivo → Horno 3D:** clicking a base id or a coil in the table opens the furnace in live mode (the plant's
+  load, recipe and time; read-only). The «En vivo · Bxx» chip goes back to the table. Details in
   `docs/09_navegacion.md`.
-- **Conexión** (pie del menú, `conexion`): punto verde/ámbar/rojo con el estado de la fuente; abre Datos y conexión
-  (fuente demo, gateway o CSV histórico, mapeo de tags, costos y especificaciones de ejemplo, importar rollos).
+- **Conexión** (connection; footer of the menu, `conexion`): green/amber/red dot with the status of the data
+  source; opens Datos y conexión (data and connection: demo source, gateway or historical CSV, tag mapping,
+  example costs and specifications, coil import).
 
-## Correr
+## Running
 
 Este deberia funcionar independiente del path pero si no me dicen y lo checo xoxo
 atte: max
 
 
 
-### Requerimientos:
+### Requirements:
 
 Node.js (despues reinicia kernel o alt f4 sale igual xd):
 
@@ -104,7 +110,7 @@ EOF
 ```
 
 
-Powershell:
+PowerShell:
 ```powershell
 New-Item -ItemType Directory -Force "$HOME\termo" | Out-Null
 @'
@@ -167,7 +173,7 @@ Write-Host 'Apagar todo: cierra las dos ventanas (o vuelve a correr el script pa
 ```bash
 bash ~/termo/demo.sh
 ```
-o
+or
 ```powershell
 powershell -ExecutionPolicy Bypass -File $HOME\termo\demo.ps1
 ```
@@ -176,22 +182,22 @@ deberia salir en ```http://localhost:8765/dist/index.html``` u otro puerto de lo
 
 ## Notebook (PCA + BART)
 
-`notebooks/PCA_extendido_v11.ipynb` hace el PCA, entrena el BART por propiedad y exporta
-`src/modelo_tabla.json`, la tabla que usa la app. Corre en tu computadora, no en Colab.
+`notebooks/PCA_extendido_v11.ipynb` runs the PCA, trains one BART per property and exports
+`src/modelo_tabla.json`, the table the app uses. Run it on your own computer, not on Colab.
 
-### 1. Crear el entorno
+### 1. Create the environment
 
-**Opción A: conda (recomendada).** Funciona con Anaconda, Miniconda o Miniforge.
+**Option A: conda (recommended).** Works with Anaconda, Miniconda or Miniforge.
 
 ```bash
 conda env create -f environment.yml
 conda activate bart-recocido
 ```
 
-- Si `environment.yml` cambia, actualiza con `conda env update -f environment.yml --prune`.
-- En PowerShell, si `conda activate` no funciona, corre `conda init powershell` una vez y vuelve a abrir la terminal.
+- If `environment.yml` changes, update with `conda env update -f environment.yml --prune`.
+- In PowerShell, if `conda activate` doesn't work, run `conda init powershell` once and reopen the terminal.
 
-**Opción B: pip.** Necesitas Python 3.12 a 3.14.
+**Option B: pip.** You need Python 3.12 to 3.14.
 
 Windows (PowerShell):
 
@@ -201,7 +207,7 @@ py -3.12 -m venv .venv
 pip install -r requirements.txt
 ```
 
-Linux o macOS:
+Linux or macOS:
 
 ```bash
 python3 -m venv .venv
@@ -209,62 +215,65 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-- Si PowerShell bloquea `Activate.ps1`, corre `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
-- Si al importar PyMC aparece `g++ not detected`, PyMC va a correr mucho más lento. Usa la opción A.
+- If PowerShell blocks `Activate.ps1`, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+- If importing PyMC shows `g++ not detected`, PyMC will run much slower. Use option A.
 
-### 2. Datos (nunca se suben)
+### 2. Data (never committed)
 
-Copia `Recocido -Tec.xlsx` a la carpeta `datos/`. Git la ignora, así que ni el Excel ni nada de lo que
-pongas ahí llega a GitHub.
+Copy `Recocido -Tec.xlsx` into the `datos/` folder. Git ignores that folder, so neither the Excel file nor
+anything else you put there reaches GitHub.
 
-### 3. Abrir el notebook
+### 3. Open the notebook
 
-En VS Code, con las extensiones Python y Jupyter:
+In VS Code, with the Python and Jupyter extensions:
 
-1. Abre la carpeta del repo (File → Open Folder) y luego `notebooks/PCA_extendido_v11.ipynb`.
-2. Select Kernel → Python Environments → `bart-recocido` (o `.venv` si usaste pip).
-3. Una vez por clon, en la terminal: `nbstripout --install` (git quita las salidas del notebook en cada commit).
+1. Open the repo folder (File → Open Folder) and then `notebooks/PCA_extendido_v11.ipynb`.
+2. Select Kernel → Python Environments → `bart-recocido` (or `.venv` if you used pip).
+3. Once per clone, in the terminal: `nbstripout --install` (git strips the notebook outputs on every commit).
 
-Para confirmar el entorno: `import sys; print(sys.executable)` debe apuntar a `bart-recocido` o `.venv`.
+To confirm the environment: `import sys; print(sys.executable)` should point to `bart-recocido` or `.venv`.
 
-## Gateway y en vivo
+## Gateway and live mode
 
-Con la fuente Gateway, el Horno 3D en vivo de una base (clic en su id en En vivo → Bases) dibuja hasta «ahora» el campo
-térmico del gemelo del gateway (calculado con la T medida) y después la proyección atenuada: el motor sigue con la receta
-desde el estado del gemelo en «ahora» (sin salto de color). El ventilador entra con física (h ∝ rpm^0.8 con piso de
-convección natural, valores de ejemplo en `config/ventilador.json`); un aviso en el
-visor dice de dónde sale el campo y si está degradado. Con la demo, el 3D usa el modelo con la receta planeada. Contrato
-(`ver` → `campo`) en `docs/02_arquitectura.md`.
+With the Gateway source, the live 3D furnace of a base (click its id in En vivo → Bases) draws the thermal field
+of the gateway's digital twin up to "now" (computed from the measured temperature), followed by the dimmed
+projection: the engine continues with the recipe from the twin's state at "now" (no color jump). The fan is
+modeled physically (h ∝ rpm^0.8 with a natural-convection floor; example values in `config/ventilador.json`),
+and a notice in the viewer says where the field comes from and whether it is degraded. With the demo source,
+the 3D view uses the model with the planned recipe. Contract (`ver` → `campo`) in `docs/02_arquitectura.md`.
 
-Prueba de punta a punta con la planta virtual (arranca y cierra `npm run planta` sola; necesita los puertos de
-`config/puertos.json` libres, `npm run planta:instalar`, `npm run build` y `npm run serve` en otra terminal):
+End-to-end test with the virtual plant (it starts and stops `npm run planta` by itself; it needs the ports in
+`config/puertos.json` to be free, plus `npm run planta:instalar`, `npm run build` and `npm run serve` in another
+terminal):
 
 ```bash
-npm run test:e2e:planta    # conecta la app al gateway, abre el 3D de una base, inyecta ventilador_detenido y compara su campo y su T medida con otra base
+npm run test:e2e:planta    # connects the app to the gateway, opens the 3D view of one base, injects ventilador_detenido (stopped fan) and compares its field and measured temperature with another base
 ```
 
-Arquitectura, variables de entorno, puertos y cómo apuntar a servidores reales en `docs/10_conexiones.md`.
+Architecture, environment variables, ports and how to point to real servers in `docs/10_conexiones.md`.
 
-## Estructura
+## Structure
 
 ```
-src/            motor (engine), hornos y pila (furnace), worker, modelo de riesgo (model), escena 3D WebGL2
-                (scene3d), vistas (horno, tablero, planta, datos, lateral), gráficas, UI, excel y estilos
-src/datos/      capa de fuentes de datos: interfaz, store, demo, repetición de CSV, gateway, mapeo de tags
-gateway/        gateway on-prem de ejemplo (Node, solo lectura) con su propio package.json y pruebas
-test/           pruebas en Node y Playwright (capturas en test/capturas)
-notebooks/      notebook del equipo: PCA + BART por propiedad y t* de una carga
-config/         ejemplo de mapeo de tags de sensores (ejemplo, configurable)
-docs/           producto, arquitectura, física y modelo, diseño, planta en vivo, backlog, datos, capturas
+src/            engine, furnaces and stack (furnace), worker, risk model (model), WebGL2 3D scene
+                (scene3d), views (horno, tablero, planta, datos, lateral), charts, UI, excel and styles
+src/datos/      data-source layer: interface, store, demo, CSV replay, gateway, tag mapping
+gateway/        example on-prem gateway (Node, read-only) with its own package.json and tests
+test/           Node and Playwright tests (screenshots in test/capturas)
+notebooks/      team notebook: PCA + BART per property and t* for one load
+config/         example sensor tag mapping (example, configurable)
+docs/           product, architecture, physics and model, design, live plant, backlog, data, screenshots
 ```
 
-Capturas de la versión actual en `docs/capturas/v4_*` (Horno 3D, Dashboard, En vivo → 3D y móvil); las `final_*` y `v3_*` son de versiones anteriores.
+Screenshots of the current version are in `docs/capturas/v4_*` (3D furnace, Dashboard, En vivo → 3D and
+mobile); the `final_*` and `v3_*` ones are from earlier versions.
 
-## Documentación
+## Documentation
 
-- `CLAUDE.md`: instrucciones para Claude Code (empieza aquí).
-- `docs/00_PROMPT_NOCHE.md`: prompt para la sesión autónoma.
-- `docs/01_producto.md` … `docs/08_datos.md`: especificaciones.
-- `docs/09_navegacion.md`: navegación en 3 niveles, hash, atajos, modo en vivo → 3D y cómo agregar un proceso o una vista.
-- `docs/11_ideas.md`: roadmap de ideas con sus referencias.
-- `docs/BITACORA.md`: registro de cambios y decisiones.
+- `CLAUDE.md`: instructions for Claude Code (start here).
+- `docs/00_PROMPT_NOCHE.md`: prompt for the autonomous session.
+- `docs/01_producto.md` … `docs/08_datos.md`: specifications.
+- `docs/09_navegacion.md`: three-level navigation, hash, shortcuts, live → 3D mode and how to add a process or
+  a view.
+- `docs/11_ideas.md`: roadmap of ideas with their references.
+- `docs/BITACORA.md`: log of changes and decisions.
