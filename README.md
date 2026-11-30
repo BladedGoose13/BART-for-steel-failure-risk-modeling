@@ -37,8 +37,23 @@ por ejemplo `#/recocido/dashboard/termico`, así que se puede compartir un enlac
 Este deberia funcionar independiente del path pero si no me dicen y lo checo xoxo
 atte: max
 
-Bash:
+
+
+### Requerimientos:
+Pip:
 ```
+py -m pip install -r requirements.txt
+```
+Conda:
+```
+conda env create -f environment.yml
+conda activate bart-recocido
+```
+
+### Deploy
+Bash:
+```bash
+mkdir -p ~/termo
 cat > ~/termo/demo.sh <<'EOF'
 #!/usr/bin/env bash
 # Levanta la app y la planta virtual en localhost desde una copia aparte (~/termo/demo, rama main),
@@ -51,7 +66,7 @@ D="$HOME/termo/demo"
 
 # 1. Código: clona la primera vez; después solo trae lo nuevo de main
 if [ -d "$D/.git" ]; then git -C "$D" pull --ff-only
-else git clone git@github.com:BladedGoose13/BART-for-steel-failure-risk-modeling.git "$D"; fi
+else git clone https://github.com/BladedGoose13/BART-for-steel-failure-risk-modeling.git "$D"; fi
 cd "$D"
 
 # 2. Dependencias: reinstala solo si falta node_modules o cambió el lockfile
@@ -77,7 +92,7 @@ EOF
 
 
 Powershell:
-```
+```powershell
 New-Item -ItemType Directory -Force "$HOME\termo" | Out-Null
 @'
 # demo.ps1 - Levanta la app y la planta virtual en localhost desde una copia aparte
@@ -136,8 +151,12 @@ Write-Host 'Apagar todo: cierra las dos ventanas (o vuelve a correr el script pa
 ```
 ### Despues de pegar eso en la terminal es esto`
 
-```
+```bash
 bash ~/termo/demo.sh
+```
+o
+```powershell
+powershell -ExecutionPolicy Bypass -File $HOME\termo\demo.ps1
 ```
 
 deberia salir en ```http://localhost:8765/dist/index.html``` u otro puerto de localhost.
