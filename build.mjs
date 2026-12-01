@@ -1,7 +1,7 @@
 // Arma un solo dist/index.html: estilos, React incluido, el motor (como código del Web Worker) y la app.
 // Uso: npm run build
 import * as esbuild from 'esbuild';
-import { readFileSync, writeFileSync, mkdirSync } from 'fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'fs';
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
 
@@ -19,6 +19,11 @@ const vendor = await empaquetar({
 // El logo (assets/ternium-logo.png) entra como data URI: dist/index.html sigue siendo un solo archivo
 const app = await empaquetar({ entryPoints: ['src/app.jsx'], jsx: 'transform', jsxFactory: 'React.createElement', jsxFragment: 'React.Fragment', loader: { '.jsx': 'jsx', '.png': 'dataurl' } });
 const css = readFileSync('src/styles.css', 'utf8');
+// Tabla del BART real de Max (datos/modelo_tabla.json, local, nunca al repo). Si existe y no se pide TABLA_EJEMPLO=1, va
+// incrustada y la app la usa; ese dist/ NO se sube (trae el modelo entrenado con datos de Ternium).
+const RUTA_TABLA = 'datos/modelo_tabla.json';
+const tablaReal = process.env.TABLA_EJEMPLO !== '1' && existsSync(RUTA_TABLA) ? readFileSync(RUTA_TABLA, 'utf8') : null;
+if (tablaReal) JSON.parse(tablaReal);   // que sea JSON válido
 const icono = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 26 26"><rect width="26" height="26" rx="6" fill="#0b0d0e"/><path d="M7 21V11a6 6 0 0 1 12 0v10" fill="none" stroke="#ff9900" stroke-width="2"/></svg>`);
 
 const arranqueCss = `
@@ -92,6 +97,7 @@ ${arranqueCss}
 })();
 </script>
 <div id="raiz"></div>
+${tablaReal ? `<!-- Tabla del BART real (local): este archivo no se publica -->\n<script id="tabla-modelo" type="application/json">${tablaReal.replace(/<\//g, '<\\/')}</script>` : ''}
 <!-- Motor térmico: se carga en un Web Worker -->
 <script id="motor" type="text/plain">
 ${seguro(motor)}
@@ -114,3 +120,4 @@ ${seguro(app)}
 mkdirSync('dist', { recursive: true });
 writeFileSync('dist/index.html', html);
 console.log(`dist/index.html: ${(html.length / 1024).toFixed(0)} KB (motor ${(motor.length / 1024).toFixed(0)} KB, React ${(vendor.length / 1024).toFixed(0)} KB, app ${(app.length / 1024).toFixed(0)} KB)`);
+if (tablaReal) console.log(`  con la tabla del BART REAL (${RUTA_TABLA}, ${(tablaReal.length / 1024).toFixed(0)} KB): este dist/ NO se sube. Para el de ejemplo: TABLA_EJEMPLO=1 npm run build`);

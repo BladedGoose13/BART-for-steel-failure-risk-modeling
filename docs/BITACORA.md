@@ -607,3 +607,45 @@ Rama local `noche/2026-12-01`, **sin push**. Progreso en `docs/ESTADO_NOCHE.md`.
   spec; la fila sale roja si P(fuera) ≥ 1 % y naranja si es el crítico. Misma tabla accesible («Ver como tabla»).
 - Verificado: build, `npm test`, los 3 e2e (cero errores de consola), capturas de Horno y Rollos a 1440×900, 1280×720 y
   390×844. No verificado: el aviso «!» con un rollo realmente fuera de rango (los del patio ya pasan).
+
+## N5 — Vista Modelo (pedidos de Paulina)
+
+- Vista nueva **Modelo** (`src/modelo.jsx`), entre Dashboard y En vivo (atajo `3`; En vivo pasa al `4`), pestañas **Mapas de
+  calor · Acomodo · Curva · BART**, hash `#/recocido/modelo/<pestaña>`. Selector arriba: carga de referencia (notebook) o
+  carga del simulador; con la del simulador, Acomodo/Curva/BART dicen «solo disponible para la carga de referencia» (falta el
+  optimizador en JS, N12). Crédito visible: «Modelo térmico y optimización: Paulina · Yang et al. 2025».
+- **Todo sale de su código:** los campos se recalculan en el worker con la traducción JS (`src/fisica/vistamodelo.js`: la
+  práctica actual con `curvaGas`, el acomodo óptimo con la curva de la receta con potencia real **exacta** que exporta su
+  notebook, como la celda 50); las curvas, la receta, órdenes, D_REF y ahorros vienen de su notebook ejecutado tal cual.
+- **Mapas de calor:** la pila a escala real (r y z con la misma escala), placas y base en negro con filo gris (en fondo
+  oscuro el negro puro no se ve), ▼ punto frío (nodo con menos dosis al final, separado del borde como en `figura_pila`),
+  barra de color con unidades. Animación con reproducir/pausa, ×1/×4/×16 h por segundo, deslizador y marcas en los 6
+  `INSTANTES` de la celda 20; cuadros cada 0.25 h calculados en el worker y en caché. Modos **propia / común / déficit /
+  corte diametral**. Debajo (al lado, para que quepa sin scroll), las historias de punto frío y caliente con el gas y el
+  cursor de la animación.
+  - **Decisión:** «propia» sigue el código de Paulina (una escala por instante para toda la pila), no «cada rollo con su
+    escala» como decía `docs/14`. «Déficit» también sigue su código: **T_gas − T** con `RdBu_r` simétrico en múltiplos de
+    50 (`docs/14` decía «dosis contra D_REF»; anotado para Paulina).
+  - Colores por rollo en las historias: inferno 0.4–0.95 (su 0.15–0.85 es para fondo blanco; el tramo bajo no se ve en oscuro).
+- **Acomodo:** antes (1#·2#·3#·4#, práctica actual) y después (2#·1#·3#·4#, receta con potencia real), **misma escala**
+  (40–698 °C; el máximo coincide con su 698 °C de la celda 51; el mínimo baja a 40 porque la animación incluye t = 0) y
+  mismo instante; la nueva se congela con «terminó · 30.1 h». Números: peor rollo 0.382 → 0.431 h-eq, margen ×1.12 (óptimo
+  contra el orden convencional, como su celda 45) y ciclo 34.25 → 30.05 h. Su lista «Qué mirar».
+- **Curva:** práctica actual vs receta con potencia real, cota teórica punteada y tenue, receta como `Receta.__repr__`;
+  punto frío de cada rollo con cada curva (selector de rollo). Ahorro **en minutos**: 69 min por control y 252 min si se
+  confirma 715 °C, con la advertencia visible (183 min, 73 %, dependen de ese supuesto).
+- **BART (≤ 2 gráficas, mecánicas primero):** cedencia y elongación por rollo antes vs después con los límites (≤ 40 ksi,
+  ≥ 30 %) reusando `IntervalosProp`, y P(fuera de spec) media y P90 con la decisión de laboratorio. Con la tabla de
+  ejemplo todo va marcado «ejemplo». Uso el rango del 80 % de la app, no el 90 % que pedía `docs/14` (consistencia).
+  - **Hallazgo (con el modelo de ejemplo):** con el acomodo óptimo, 1# (2.73 mm) baja de 0.754 a 0.431 h-eq y pasa a
+    «Riesgo alto» por cedencia. El criterio de Paulina (que la dosis mínima no baje de D_REF) no asegura el del BART, que
+    pide distinta dosis según espesor y reducción. Con el BART real hay que revisarlo: es el caso de «dos criterios y cuál
+    manda» de `docs/13` §3.
+- `test/e2e_modelo.mjs` (en `npm run test:e2e`): la animación avanza, los 4 modos cambian el mapa, déficit simétrico,
+  Acomodo con una sola escala y «terminó», 69/252/183 min y 73 %, receta escrita, ≤ 2 gráficas en BART, sin scroll a
+  1440×900 y 1280×720, carga del simulador, móvil sin scroll horizontal y cero errores de consola. `e2e_navegacion` ahora
+  revisa 4 vistas y las 4 pestañas de Modelo sin scroll.
+- **No verificado / diferencias contra sus figuras:** la comparación con `test/referencia/figuras/*.png` fue a ojo con
+  capturas (mismo patrón: núcleo frío en el 2#, gradiente radial, el gas por delante en el calentamiento); el shading es
+  bilineal (aproxima su `gouraud`); su figura muestra 6 paneles por instante y aquí hay uno animado con marcas en esos
+  instantes.

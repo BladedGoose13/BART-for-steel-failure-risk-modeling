@@ -193,7 +193,13 @@ def exportar_app(ns, ref):
                        curva=curva_app(ns["t_rec"], ns["Tg_rec"])),
         "receta_potencia": {"apagado_h": o["t_off_lim"], "ciclo_h": float(ns["t_lim"][-1]),
                             "horas_al_tope": o["horas_al_tope"], "curva": curva_app(ns["t_lim"], ns["Tg_lim"]),
+                            # la curva completa (cada 0.05 h, sin redondear): con ella la app recalcula los campos del
+                            # acomodo óptimo con la traducción JS, igual que la celda 50
+                            "curva_exacta": curva_json(ns["t_lim"], ns["Tg_lim"]),
                             "dosis": o["dosis_lim"]},
+        "instantes": [float(x) for x in ns["INSTANTES"]], "instantes_opt": [float(x) for x in ns["INSTANTES_OPT"]],
+        "escala_comun": [float(ns["VMIN"]), float(ns["VMAX"])],
+        "dosis_opt": [r["dosis"] for r in ref["opt"]["res_opt"]],
         "D_REF": o["D_REF"],
         "orden_conv": o["orden_conv"], "peor_conv": o["peor_conv"],
         "orden_opt": o["orden_opt"], "peor_opt": o["peor_opt"],

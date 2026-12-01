@@ -22,6 +22,7 @@ export const PROPIEDADES = [
 ];
 
 export const HISTORIAL = { dMin: 0.3, dMax: 6 };   // dosis del punto frío (h-eq) vistas en los datos: BART no extrapola
+const HISTORIAL_EJEMPLO = { ...HISTORIAL };          // con la tabla real se reemplaza por tabla.dominio
 const SD_ALEATORIO = [2.6, 2.4, 1.9];              // ruido de proceso por propiedad
 const SD_EPISTEMICO = [1.0, 1.0, 0.8];             // incertidumbre del modelo dentro del historial
 const SD_CINETICA = 0.15;                          // incertidumbre (log) de la dosis requerida
@@ -119,6 +120,10 @@ export function configurarModelo({ tipo = 'demo', tabla = null } = {}) {
   if (tipo === 'tabla' && !(tabla && tabla.ejes && tabla.familias && tabla.sigma)) throw new Error('Tabla del modelo inválida');
   if (tipo !== 'demo' && tipo !== 'tabla') throw new Error(`Modelo desconocido: ${tipo}`);
   implementacion = { tipo, tabla };
+  // El dominio válido de la dosis (lo que vio el BART) sale de la tabla cuando lo trae: { dMin, dMax } en h-eq
+  const dom = tipo === 'tabla' && tabla.dominio;
+  if (dom && Number.isFinite(dom.dMin) && Number.isFinite(dom.dMax)) Object.assign(HISTORIAL, { dMin: dom.dMin, dMax: dom.dMax });
+  else Object.assign(HISTORIAL, HISTORIAL_EJEMPLO);
 }
 // Carga la tabla desde una URL (JSON) y activa la implementación 'tabla'
 export async function cargarTablaModelo(url) {

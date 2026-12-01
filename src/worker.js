@@ -5,6 +5,7 @@
 // (src/engine.js) solo para el modo En vivo, cuyo gemelo (demo, gateway, planta virtual) todavía es v0.3 (N9).
 import { simular as simularV03, barrerSaturacion as barrerV03 } from './engine.js';
 import { simular as simularPaulina, barrerSaturacion as barrerPaulina } from './fisica/simulacion.js';
+import { calcularReferencia, calcularSimulador } from './fisica/vistamodelo.js';
 
 export const CANDIDATOS = Array.from({ length: 77 }, (_, i) => 2 + 0.5 * i);   // 2…40 h cada media hora
 
@@ -41,6 +42,13 @@ export function calcular(rollos, avisar, { soloSims = false, iniciales = null } 
   avisar({ tipo: 'barridos', barridos, candidatos: CANDIDATOS });
 }
 
+// Vista Modelo: la carga de referencia (antes/después) o la del simulador, con cuadros para animar los mapas de calor
+export function calcularVistaModelo({ fuente, ref, params }) {
+  return fuente === 'referencia' ? calcularReferencia(ref) : calcularSimulador(params);
+}
+
 if (typeof self !== 'undefined' && typeof window === 'undefined') {
-  self.onmessage = (e) => calcular(e.data.rollos, (msg) => self.postMessage({ id: e.data.id, ...msg }), { soloSims: !!e.data.soloSims, iniciales: e.data.iniciales || null });
+  self.onmessage = (e) => e.data.tipo === 'modelo'
+    ? self.postMessage({ id: e.data.id, tipo: 'modelo', res: calcularVistaModelo(e.data) })
+    : calcular(e.data.rollos, (msg) => self.postMessage({ id: e.data.id, ...msg }), { soloSims: !!e.data.soloSims, iniciales: e.data.iniciales || null });
 }

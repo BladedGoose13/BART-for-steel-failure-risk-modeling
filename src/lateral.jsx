@@ -6,7 +6,7 @@ import { useFuente, nivelFuente, textoFuente } from './planta.jsx';
 import { PROCESOS, VISTAS, CONEXION, vistaDe, pestanasDe } from './navegacion.js';
 import logoTernium from '../assets/ternium-logo.png';   // logo oficial con fondo transparente (ver tools/logo_transparente.py)
 
-const ICONOS = { horno: Icono.horno, dashboard: Icono.tablero, 'en-vivo': Icono.planta };
+const ICONOS = { horno: Icono.horno, dashboard: Icono.tablero, modelo: Icono.corte, 'en-vivo': Icono.planta };
 
 export function Lateral({ colapsada, alternar, nav, ir }) {
   const fuente = useFuente(), nivel = nivelFuente(fuente), estado = textoFuente(fuente);

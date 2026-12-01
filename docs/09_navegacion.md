@@ -9,7 +9,7 @@ Estado: implementada (rama `navegacion`). Código: `src/navegacion.js` (lógica 
 | Nivel | Dónde aparece | Código | Valores actuales |
 |---|---|---|---|
 | **Proceso** | Selector arriba del menú lateral (grupo de radio) | `PROCESOS` | `recocido` (activo); `laminado` («Laminado en frío», «próximamente», deshabilitado) |
-| **Vista** | Menú lateral, debajo del selector; atajos `1`–`3` | `VISTAS` | `horno` (Horno 3D), `dashboard` (Dashboard), `en-vivo` (En vivo) |
+| **Vista** | Menú lateral, debajo del selector; atajos `1`–`4` | `VISTAS` | `horno` (Horno 3D), `dashboard` (Dashboard), `modelo` (Modelo), `en-vivo` (En vivo) |
 | **Vista sin pestañas** | Pie del menú: punto de estado de la fuente | `CONEXION` | `conexion` (Datos y conexión) |
 | **Pestaña** | Fila arriba del contenido de cada vista (`Pestanas`) | `VISTAS[].pestanas` | ver tabla siguiente |
 
@@ -19,6 +19,7 @@ Pestañas por vista:
 |---|---|
 | Horno 3D (`horno`) | Carga (`carga`), Receta (`receta`, incluye el tipo de horno), Rollo (`rollo`) |
 | Dashboard (`dashboard`) | Optimización (`optimizacion`), Rollos (`rollos`), Térmico (`termico`), Tablas (`tablas`) |
+| Modelo (`modelo`) | Mapas de calor (`mapas`), Acomodo (`acomodo`), Curva (`curva`), BART (`bart`) · ver `docs/14_pestana_modelo.md` |
 | En vivo (`en-vivo`) | Bases (`bases`), Alarmas (`alarmas`), Tendencias (`tendencias`), Eventos (`eventos`) |
 | Conexión (`conexion`) | ninguna |
 
@@ -67,7 +68,7 @@ Atajos de teclado (`src/app.jsx`, escucha global; los números de vista ignoran 
 
 | Tecla | Acción |
 |---|---|
-| `1`, `2`, `3` | Vista Horno 3D, Dashboard, En vivo (índice en `VISTAS`). Conexión no tiene atajo. |
+| `1`, `2`, `3`, `4` | Vista Horno 3D, Dashboard, Modelo, En vivo (índice en `VISTAS`). Conexión no tiene atajo. |
 | `[` | Colapsa o expande el menú lateral (se recuerda en `localStorage`). |
 | Espacio | Reproduce o pausa el ciclo (no actúa si el foco está en un botón). |
 | `←` / `→` | Mueven el cursor del ciclo 0.5 h. |
@@ -150,8 +151,8 @@ nuevo necesita su propio contenido, hoy el menú no lo distingue: las vistas sig
 
 **Paso 4. Si hay vistas nuevas:**
 
-1. Agregar la vista a `VISTAS` con sus `pestanas`. El orden define el atajo (`1`–`3`); el atajo solo acepta `1`, `2` y `3`
-   (`/^[1-3]$/` en `src/app.jsx`). Ampliarlo si se agregan más.
+1. Agregar la vista a `VISTAS` con sus `pestanas`. El orden define el atajo (`1`–`4`); el atajo acepta del `1` al número de vistas
+   (`src/app.jsx`).
 2. Agregar su ícono en `ICONOS` (`src/lateral.jsx`), con el mismo `id` de la vista. Si falta, `<Ic />` queda `undefined` y
    el menú no renderiza. Los íconos están en `Icono` (`src/ui.jsx`).
 3. Si el proceso necesita vistas propias: `vistaDe`, `pestanasDe`, `normalizar`, `leerHash` y el arreglo de atajos

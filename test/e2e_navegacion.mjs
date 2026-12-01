@@ -40,7 +40,7 @@ escuchar(pg);
 await abrir(pg);
 revisar((await hash(pg)) === '#/recocido/horno/carga', `sin hash → #/recocido/horno/carga (${await hash(pg)})`);
 revisar((await vista(pg)) === 'horno' && (await pestana(pg)) === 'carga', 'arranca en Horno 3D · Carga');
-revisar((await pg.$$('.lat-nav .lat-item')).length === 3, 'el menú tiene 3 vistas');
+revisar((await pg.$$('.lat-nav .lat-item')).length === 4, 'el menú tiene 4 vistas');
 const pestanasHorno = await pg.$$eval('.pestanas [role=tab]', (l) => l.map((e) => e.dataset.pestana).join());
 revisar(pestanasHorno === 'carga,receta,rollo', `pestañas de Horno 3D: ${pestanasHorno}`);
 
@@ -90,8 +90,11 @@ revisar((await hash(pg)) === '#/recocido/dashboard/termico', 'volver a Dashboard
 // Teclado: 1–3 cambian de vista; flechas recorren las pestañas
 await pg.keyboard.press('1'); await pg.waitForTimeout(300);
 revisar((await vista(pg)) === 'horno', 'la tecla 1 abre Horno 3D');
+await pg.keyboard.press('4'); await pg.waitForTimeout(300);
+revisar((await vista(pg)) === 'en-vivo', 'la tecla 4 abre En vivo');
 await pg.keyboard.press('3'); await pg.waitForTimeout(300);
-revisar((await vista(pg)) === 'en-vivo', 'la tecla 3 abre En vivo');
+revisar((await vista(pg)) === 'modelo', 'la tecla 3 abre Modelo');
+await pg.keyboard.press('4'); await pg.waitForTimeout(300);
 await pg.focus('.pestanas [aria-selected=true]'); await pg.keyboard.press('ArrowRight'); await pg.waitForTimeout(300);
 revisar((await hash(pg)) === '#/recocido/en-vivo/alarmas' && (await pg.evaluate(() => document.activeElement.dataset.pestana)) === 'alarmas', '→ en las pestañas pasa a la siguiente y la enfoca');
 
@@ -137,7 +140,7 @@ await directo.close();
 
 // ---------- Sin scroll en escritorio: todas las vistas y pestañas ----------
 const rutas = ['horno/carga', 'horno/receta', 'horno/rollo', 'dashboard/optimizacion', 'dashboard/rollos', 'dashboard/termico', 'dashboard/tablas',
-  'en-vivo/bases', 'en-vivo/alarmas', 'en-vivo/tendencias', 'en-vivo/eventos', 'conexion'];
+  'modelo/mapas', 'modelo/acomodo', 'modelo/curva', 'modelo/bart', 'en-vivo/bases', 'en-vivo/alarmas', 'en-vivo/tendencias', 'en-vivo/eventos', 'conexion'];
 for (const [w, h] of [[1440, 900], [1280, 720]]) {
   await pg.setViewportSize({ width: w, height: h }); await pg.waitForTimeout(300);
   const malos = [];
@@ -155,7 +158,7 @@ const mv = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleF
 escuchar(mv, 'móvil: ');
 await abrir(mv, '#/recocido/horno/carga');
 const barra = await mv.$eval('.lat-nav', (e) => { const r = e.getBoundingClientRect(); return { pos: getComputedStyle(e).position, bottom: Math.round(r.bottom), n: e.querySelectorAll('.lat-item').length }; });
-revisar(barra.pos === 'fixed' && barra.bottom === 844 && barra.n === 3, `móvil: barra inferior fija con 3 vistas (${JSON.stringify(barra)})`);
+revisar(barra.pos === 'fixed' && barra.bottom === 844 && barra.n === 4, `móvil: barra inferior fija con 4 vistas (${JSON.stringify(barra)})`);
 const fila = await mv.$eval('.pestanas', (e) => ({ x: getComputedStyle(e).overflowX, y: getComputedStyle(e).overflowY }));
 revisar(fila.x === 'auto' && fila.y === 'hidden', `móvil: la fila de pestañas desliza a lo ancho (${fila.x}/${fila.y})`);
 revisar((await mv.evaluate(() => document.documentElement.scrollWidth)) <= 390, 'móvil: sin scroll horizontal de página en Horno 3D');

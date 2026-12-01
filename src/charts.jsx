@@ -379,7 +379,7 @@ export function CintaT({ alto, draws, dom, rango, opt, receta, fmtT = (v) => `${
 // arriba). Barra = rango del 80 % de los modelos plausibles, punto = media (con su valor), raya = límite del destino,
 // fondo rojo tenue = zona fuera de especificación. Una fila sale roja si su probabilidad de salir de spec es ≥ 1 %.
 // filas: [{ etiqueta, critico, props: [{ nombre, unidad, lo, hi, media, p10, p90, pFuera }] }]
-export function IntervalosProp({ alto, filas, columnas, descripcion }) {
+export function IntervalosProp({ alto, filas, columnas, descripcion, textoCritico = 'rollo crítico' }) {
   const [ref, W] = useAncho();
   const [hover, setHover] = useState(null);
   const nP = filas[0].props.length, cols = columnas || (W < 620 ? 1 : nP), filasP = Math.ceil(nP / cols);
@@ -412,7 +412,7 @@ export function IntervalosProp({ alto, filas, columnas, descripcion }) {
         <span><svg width="22" height="10"><line x1="2" y1="5" x2="20" y2="5" stroke="var(--texto-3)" strokeWidth="6" strokeLinecap="round" opacity="0.55" /><circle cx="11" cy="5" r="3.5" fill="var(--texto)" /></svg>media y rango del 80 %</span>
         <span><svg width="10" height="12"><line x1="5" y1="0" x2="5" y2="12" stroke="var(--texto-2)" strokeDasharray="3 2" /></svg>límite del destino</span>
         <span><i className="muestra-roja" />fuera de spec</span>
-        <span><svg width="22" height="10"><line x1="2" y1="5" x2="20" y2="5" stroke="var(--caliente)" strokeWidth="6" strokeLinecap="round" /></svg>rollo crítico</span>
+        <span><svg width="22" height="10"><line x1="2" y1="5" x2="20" y2="5" stroke="var(--caliente)" strokeWidth="6" strokeLinecap="round" /></svg>{textoCritico}</span>
       </div>
       <svg width={W} height={alto} role="img" aria-label={descripcion} onPointerMove={mover} onPointerLeave={() => setHover(null)}>
         {paneles.map((P) => {

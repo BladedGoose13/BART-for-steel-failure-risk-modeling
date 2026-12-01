@@ -6,10 +6,11 @@ export const PROCESOS = [
   { id: 'laminado', nombre: 'Laminado en frío', proximamente: true },
 ];
 
-// Vistas del menú (en orden: atajos 1–3) y la vista de la conexión (se abre desde el pie del menú, sin pestañas)
+// Vistas del menú (en orden: atajos 1–4) y la vista de la conexión (se abre desde el pie del menú, sin pestañas)
 export const VISTAS = [
   { id: 'horno', nombre: 'Horno 3D', pestanas: [{ id: 'carga', nombre: 'Carga' }, { id: 'receta', nombre: 'Receta' }, { id: 'rollo', nombre: 'Rollo' }] },
   { id: 'dashboard', nombre: 'Dashboard', pestanas: [{ id: 'optimizacion', nombre: 'Optimización' }, { id: 'rollos', nombre: 'Rollos' }, { id: 'termico', nombre: 'Térmico' }, { id: 'tablas', nombre: 'Tablas' }] },
+  { id: 'modelo', nombre: 'Modelo', pestanas: [{ id: 'mapas', nombre: 'Mapas de calor' }, { id: 'acomodo', nombre: 'Acomodo' }, { id: 'curva', nombre: 'Curva' }, { id: 'bart', nombre: 'BART' }] },
   { id: 'en-vivo', nombre: 'En vivo', pestanas: [{ id: 'bases', nombre: 'Bases' }, { id: 'alarmas', nombre: 'Alarmas' }, { id: 'tendencias', nombre: 'Tendencias' }, { id: 'eventos', nombre: 'Eventos' }] },
 ];
 export const CONEXION = { id: 'conexion', nombre: 'Conexión', pestanas: [] };
