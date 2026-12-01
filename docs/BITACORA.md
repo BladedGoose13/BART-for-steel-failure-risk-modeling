@@ -545,3 +545,28 @@ Rama local `noche/2026-12-01`, **sin push**. Progreso en `docs/ESTADO_NOCHE.md`.
   (`tools/extraer_fisica.py`, `tools/referencia_fisica.py`) leen el .ipynb directamente.
 - **Decisión:** `dist/index.html` no se incluye en los commits intermedios (lo regenera cada build y, cuando haya tabla real en
   local, no debe subirse). Se hace commit de `dist/` una sola vez al final, construido con la tabla de **ejemplo**.
+- **Plazo:** Max pidió (a media noche) que todo quede en **≤ 5 h** y que la gráfica de la pestaña Rollos sea más sencilla de
+  leer. Prioridad: N2–N6 y la gráfica; de N7–N12 lo que quepa, lo demás queda anotado como pendiente.
+
+## N2 — Física verbatim (`fisica/`)
+
+- `tools/extraer_fisica.py` → `fisica/modelo_termico.py`, `optimizacion.py`, `figuras.py`, `__init__.py` y `MANIFIESTO.json`
+  (sha256 del notebook, de las 21 celdas de origen y de cada archivo; sobre texto LF para que el CRLF de git en Windows no
+  los cambie). `--verificar` regenera en memoria y compara. Decisión: además de las líneas de cada sentencia se conservan
+  los comentarios sueltos de la celda (Paulina documenta en ellos); el comentario pegado a una corrida de ejemplo se va con
+  ella. `POTENCIA_W`, `T_SAT_MAX`, `DELTA_MAX`, `TAU_ENF` valen lo mismo que en la celda 4; sin nombres libres.
+- `test/fisica_congelada.mjs` (en `npm test`): celdas de origen sin cambio, archivos sin edición a mano, cada bloque copia
+  literal de su celda y la versión del notebook registrada en `CAMBIOS_FISICA.md` (entrada E1).
+- `tools/referencia_fisica.py` corre el notebook **sin modificarlo** (Agg, `plt.show` vacío, directorio temporal) y compara
+  lo que imprime cada celda con la salida guardada: **las 26 celdas de código imprimen exactamente lo mismo** (toda la tabla
+  de `docs/12` §4 se reproduce: 0.754/0.382/0.711/0.566, 1.97×, 158 °C, D_REF 0.382, 21.23/29.21 h, receta 90→339→36→714,
+  30.05 h, órdenes, 252 min, 69/183 min, 138–698 °C). 112 s en total. Salidas: `test/referencia/notebook.json`, las 8
+  figuras del notebook en `test/referencia/figuras/`, `test/referencia/pilas.json` (6 pilas de ejemplo + sensibilidad
+  20×14) y `src/datos_modelo/optimizacion_referencia.json` para la app.
+- **Entorno:** `.venv-fisica` (local, ignorado por git) con los paquetes del Python del sistema + `tabulate` y `jinja2`
+  (las piden `to_markdown`/`to_latex` de la celda 44). Nada de pip global.
+- **Decisión:** el JSON de optimización de la app sale de la misma corrida del notebook (mismo código, `semilla=1`) en vez
+  de un `tools/exportar_optimizacion.py` que repetiría la optimización (≈ 100 s) con el mismo resultado.
+- **Para Paulina (no se cambió nada):** en la celda 22 `T_CAL_H, T_SAT_H = 22.0, 8.0` pisa el `T_CAL_H = 18.25` de la celda
+  20; por eso la tabla de la celda 27 parte la dosis en 18.2 h y 30.2 h (la «saturación» incluye 4 h de enfriamiento) y no
+  coincide con el reparto del reporte de la celda 32 (0.374 / 0.373 para 1#). Probablemente quería 18.25.

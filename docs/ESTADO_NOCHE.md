@@ -5,7 +5,7 @@ noche/2026-12-01`, lee CLAUDE.md y este archivo, y sigue con la primera tarjeta 
 haz commit al terminar CADA tarjeta (y a la mitad de las largas, con «en curso: …»).
 
 - [x] N1 Preparación (rama, commit de docs, pruebas base)
-- [ ] N2 `fisica/` extraída + manifiesto + referencia del notebook
+- [x] N2 `fisica/` extraída + manifiesto + referencia del notebook
 - [ ] N3 Traducción JS con paridad en `npm test`
 - [ ] N4 La app corre con la física de Paulina + inferno
 - [ ] N5 Vista Modelo (pedidos de Paulina)

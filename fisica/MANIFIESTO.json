@@ -1,0 +1,173 @@
+{
+  "aviso": "Generado por tools/extraer_fisica.py. No editar fisica/ a mano.",
+  "notebook": {
+    "ruta": "notebooks/modelo_termico_y_optimizacion_FINAL.ipynb",
+    "sha256": "73578d9e2676f78f835b7c85c58c38a13bece3053e2aa723b677e07b73c258e5",
+    "celdas": 54
+  },
+  "celdas_origen": {
+    "2": "4efa7fe16cb5a74ba6eac708d2fb7cb5fe2ff48fcdfa71f45eb059ed7d71ea1f",
+    "4": "ebeac9a47e57eeeaa0b9b1ffdfc8f2de0cb8b8bab29f4c88b543ba8fd7b56320",
+    "6": "735ee25580309f6d9faacde561dae5bcbc09133758d2a61aecc96ea33ee85f93",
+    "8": "e547b7cd193c20e03e5f74e7c9f6af99552094ec7c70375d9d1c082ed38eab4b",
+    "10": "940a670cea3a7eacf429361c808328418a392f7b34c32b26f5aa68e99c897cfc",
+    "12": "60bdf0f0ba6bf2a3f6367fff956bc995752f173b7818eafc367cb7128a86cb84",
+    "14": "2665ddcbf6e3006a1ec4173b6fba144262698171ef96224a559cb40eb78edcb5",
+    "16": "4eaf60378c347e7cbda64bb339837c428b3f55ac42da3a781c903e38c5777134",
+    "18": "0f84e958fbd1bd4c9ee05961db7d267a410231ac4dde3a63d5c50dfa5491e801",
+    "20": "a9d6d545958a834fee961baf048f55a1dd70de59257f69a9ca6c36446ec9ca7c",
+    "22": "c6ccb2ddbc8de3929eabedce9f975ab39e2ea319a6092e2496dd291bd457fb99",
+    "23": "66688137c079e6c12ac7ea6482f7fc14596621ebc156c4d097a1708ca2b6ce02",
+    "25": "15649ae5e2833f82cfd2f8c88c7bf09e43cf75826adab48a018fc20328ddfd64",
+    "27": "b6be343ab1ad0d26b1575c4bc0d8320161848ab524460e2643c05ade377b995e",
+    "32": "2df9c7433d550c51adb117febf059d18864212d1ba37dbbc2848ca455edfe76e",
+    "35": "a531efaee9a5e7eeb905e91b041380a19541adcba37212881081ceecf6cda02d",
+    "37": "d6ae849355cb631cf96b1777434eac2e0f5e38093ffd6aa47ba6abc091da27ab",
+    "39": "59a8921cac8b5ab4fdc2a81e5addccc0fddaf55087ed3a37816c20349c8293e8",
+    "41": "3c766efe034c56f9dac472fad72587bd2b346559b268099f61bd816a14f4ad9a",
+    "44": "9b2252e8f968d4b307da988a24c162f627ee13b6dbb04f69e5d497752fa61cef",
+    "53": "33aae8513ca39debf21f2b25658b2772ea28cc7be268599bca4951ce60d9cd43"
+  },
+  "plan": {
+    "modelo_termico.py": [
+      [
+        2,
+        "sin_print"
+      ],
+      [
+        4,
+        "sin_print"
+      ],
+      [
+        8,
+        "todo"
+      ],
+      [
+        10,
+        [
+          "lambda_r"
+        ]
+      ],
+      [
+        12,
+        [
+          "reparto_caudal",
+          "h_canal",
+          "h_de_la_pila"
+        ]
+      ],
+      [
+        14,
+        [
+          "curva_gas",
+          "t_calentamiento"
+        ]
+      ],
+      [
+        16,
+        [
+          "Rollo",
+          "altura_pila",
+          "cabe_la_pila",
+          "ancho_medio_maximo"
+        ]
+      ],
+      [
+        18,
+        [
+          "simular_rollo"
+        ]
+      ],
+      [
+        20,
+        [
+          "simular_pila"
+        ]
+      ]
+    ],
+    "optimizacion.py": [
+      [
+        35,
+        "todo"
+      ],
+      [
+        37,
+        "todo"
+      ],
+      [
+        39,
+        "todo"
+      ],
+      [
+        44,
+        "todo"
+      ],
+      [
+        53,
+        [
+          "<import>",
+          "LIMITES",
+          "ENTRADAS",
+          "tabla_bart",
+          "tabla_receta",
+          "barrido_dosis"
+        ]
+      ]
+    ],
+    "figuras.py": [
+      [
+        6,
+        "todo"
+      ],
+      [
+        22,
+        [
+          "NEGRO",
+          "rollos_extremos",
+          "figura_pila"
+        ]
+      ],
+      [
+        23,
+        [
+          "figura_historias"
+        ]
+      ],
+      [
+        25,
+        [
+          "figura_corte_diametral"
+        ]
+      ],
+      [
+        27,
+        [
+          "instante_mas_cercano"
+        ]
+      ],
+      [
+        32,
+        [
+          "HITOS_C",
+          "DOSIS_OBJ",
+          "_cruce",
+          "fases_de_la_curva",
+          "reporte"
+        ]
+      ],
+      [
+        41,
+        [
+          "figura_recetas"
+        ]
+      ]
+    ]
+  },
+  "archivos": {
+    "__init__.py": "afa0f8e401dea64c0a6c8bbbdf2fb9d8d895bc822116caf9b72a30bdfeb7ff7d",
+    "figuras.py": "4ab7ce45cf6c5554116c7b6916ad77b1efad3cf51596e354bb50ae2d575a5e18",
+    "modelo_termico.py": "01303007ddc2db127e4dbae7d2f28e8b95142f9cbb35085b46020d27fe5d3f3f",
+    "optimizacion.py": "a31c94eec797a1152b2df4bf94d5d74cc4d180a95f80a39508cb0e6f1cbc5404"
+  },
+  "sha256": "sobre el texto con fin de línea LF, UTF-8"
+}
