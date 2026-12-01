@@ -1,41 +1,55 @@
-// Tipos de horno de campana y la física de la pila de rollos.
+// Tipos de horno de campana y la geometría de la pila de rollos.
 // Los rollos van de pie (ojo vertical) sobre la placa difusora, separados por placas convectoras.
 // El ventilador de la base sopla la atmósfera protectora hacia afuera por la placa difusora; el gas sube
 // entre la pila y la campana interior, entra por las placas convectoras y por arriba, y baja por los ojos
 // de los rollos de vuelta al ventilador. Por las placas de abajo pasa más gas que por las de arriba.
+//
+// El SIMULADOR usa la física de Paulina (src/fisica/): de cada horno toma hRefLat (h de referencia lateral), potencia
+// útil y τ de enfriamiento. El modo En vivo (demo, gateway y planta virtual) todavía usa el motor v0.3 (src/engine.js) con
+// h, tRampa y tauEnf; se migra en N9 (docs/13_simulacion_y_vivo.md §3).
+import { E_BASE, E_PLACA, H_UTIL, D_CAMPANA, D_EXT_MAX, D_INT, H_REF_LAT, POTENCIA_W, TAU_ENF, RHO } from './fisica/constantes.js';
 
-// Valores típicos e ilustrativos por tipo de horno (no son los de una planta en particular)
 export const HORNOS = {
+  paulina: {
+    nombre: 'H₂ · horno del notebook', descripcion: 'Datos de Ternium vía el notebook de Paulina: h_ref 90 W/m²K (abierto, 49–150), 369 kW útiles, τ enfr. 8.5 h · planta por confirmar',
+    gas: 'H2', hRefLat: H_REF_LAT, potencia: POTENCIA_W, tauEnfFisica: TAU_ENF, alturaMax: H_UTIL, fuente: 'Ternium vía notebook de Paulina',
+    h: 90, tRampa: 18, tauEnf: TAU_ENF,      // solo para el motor v0.3 (En vivo)
+  },
   h2: {
-    nombre: 'H₂ · alta convección', descripcion: '100 % H₂, ventilador de alta convección y enfriamiento rápido',
-    gas: 'H2', h: 160, tRampa: 7, tauEnf: 4, alturaMax: 5.8,
+    nombre: 'H₂ · alta convección', descripcion: 'Ejemplo: 100 % H₂ con ventilador de alta convección (h_ref 150, el extremo alto de Paulina)',
+    gas: 'H2', h: 160, tRampa: 7, tauEnf: 4, alturaMax: 5.8, hRefLat: 150, fuente: 'ejemplo',
   },
   hnxAlta: {
-    nombre: 'HNx · alta convección', descripcion: 'N₂ con 5 % H₂ y ventilador de alta convección',
-    gas: 'HNx', h: 120, tRampa: 9, tauEnf: 6, alturaMax: 5.4,
+    nombre: 'HNx · alta convección', descripcion: 'Ejemplo: N₂ con 5 % H₂ y ventilador de alta convección',
+    gas: 'HNx', h: 120, tRampa: 9, tauEnf: 6, alturaMax: 5.4, hRefLat: 120, fuente: 'ejemplo',
+    notaFisica: 'La física de Paulina modela H₂: este horno HNx (ejemplo) se simula con las propiedades del H₂ y h_ref 120.',
   },
   hnx: {
-    nombre: 'HNx · convencional', descripcion: 'N₂ con 5 % H₂, ventilador convencional',
-    gas: 'HNx', h: 70, tRampa: 11, tauEnf: 8, alturaMax: 5.0,
+    nombre: 'HNx · convencional', descripcion: 'Ejemplo: N₂ con 5 % H₂, ventilador convencional (h_ref 49, el extremo bajo de Paulina)',
+    gas: 'HNx', h: 70, tRampa: 11, tauEnf: 8, alturaMax: 5.0, hRefLat: 49, fuente: 'ejemplo',
+    notaFisica: 'La física de Paulina modela H₂: este horno HNx (ejemplo) se simula con las propiedades del H₂ y h_ref 49.',
   },
 };
+export const HORNO_INICIAL = 'paulina';
 
-export const DIAM_CAMPANA = 2.5;            // m, diámetro interior de la campana interior
-export const OD_MAX = DIAM_CAMPANA - 0.2;   // m, deja paso al gas entre la pila y la campana
-export const PLACA_BASE = 0.12, PLACA = 0.08, MAX_ROLLOS = 4;
+export const DIAM_CAMPANA = D_CAMPANA;      // m, campana del horno del notebook [TERNIUM]
+export const OD_MAX = D_EXT_MAX;            // m, diámetro exterior máximo de un rollo [TERNIUM]
+export const PLACA_BASE = E_BASE, PLACA = E_PLACA, MAX_ROLLOS = 4;   // [DERIVADO] por Paulina: base 49 mm, placas 83 mm
 
-// Rollos típicos para armar la carga. Cada uno lleva su destino (spec del cliente).
+// Rollos de ejemplo para armar la carga (no son rollos de Ternium). Cada uno lleva su destino (spec del cliente).
+// Dentro de los rangos de Rollo.validar() de Paulina: espesor 0.30–3.49 mm, ancho 720–1320 mm, peso 7.6–23.0 t,
+// Ø exterior ≤ 1.829 m, reducción 40–81 %.
 export const PATIO = [
   { modelo: 'cs08', familia: 'CS', espesor: 0.8, ancho: 1270, peso: 22, reduccion: 65, diamInt: 508, sector: 'general' },
   { modelo: 'if07', familia: 'IF', espesor: 0.7, ancho: 1070, peso: 18, reduccion: 75, diamInt: 508, sector: 'automotriz' },
   { modelo: 'cs10', familia: 'CS', espesor: 1.0, ancho: 1220, peso: 20, reduccion: 62, diamInt: 508, sector: 'general' },
-  { modelo: 'cs15', familia: 'CS', espesor: 1.5, ancho: 1070, peso: 24, reduccion: 55, diamInt: 610, sector: 'general' },
-  { modelo: 'gr20', familia: 'GR50', espesor: 2.0, ancho: 1000, peso: 26, reduccion: 50, diamInt: 610, sector: 'construccion' },
+  { modelo: 'cs15', familia: 'CS', espesor: 1.5, ancho: 1070, peso: 18, reduccion: 55, diamInt: 508, sector: 'general' },
+  { modelo: 'gr20', familia: 'GR50', espesor: 2.0, ancho: 1000, peso: 18, reduccion: 50, diamInt: 508, sector: 'construccion' },
   { modelo: 'ms12', familia: 'MS', espesor: 1.2, ancho: 1150, peso: 20, reduccion: 60, diamInt: 508, sector: 'construccion' },
 ];
 export const nombreRollo = (r) => `${r.familia} ${r.espesor.toFixed(2)} × ${r.ancho}`;
 
-// Altura de cada rollo en la pila (y de su cara de abajo) y altura total de la carga
+// Altura de cada rollo en la pila (y de su cara de abajo) y altura total de la carga (altura_pila de Paulina)
 export function pila(rollos) {
   let y = PLACA_BASE;
   const ys = rollos.map((r, k) => { if (k > 0) y += PLACA; const y0 = y; y += r.ancho / 1000; return y0; });
@@ -43,23 +57,25 @@ export function pila(rollos) {
 }
 
 // Flujo relativo por la placa q (0 = difusora, n−1 = la de más arriba). Arriba del último rollo queda la cúpula.
+// Solo para el motor v0.3 (En vivo) y para dibujar el gas en 3D; el simulador usa reparto_caudal de Paulina.
 export const flujoPlaca = (q, n) => 1.3 - 0.5 * q / Math.max(1, n - 1);
 export const FLUJO_CUPULA = 0.8;
 
-// h de cada cara del rollo k de n: [ojo, exterior, abajo, arriba]
+// h de cada cara del rollo k de n (motor v0.3): [ojo, exterior, abajo, arriba]
 export function carasDe(k, n, h) {
   return [0.55 * h, h, flujoPlaca(k, n) * h, (k === n - 1 ? FLUJO_CUPULA : flujoPlaca(k + 1, n)) * h];
 }
 
-// Peso máximo para que el rollo quepa en la campana con ese ancho y diámetro interior
+// Peso máximo para que el rollo no pase de Ø exterior 1.829 m ni de 23.0 t (Rollo.validar de Paulina).
+// Con la geometría de Paulina el Ø exterior no depende del espesor: r2² = r1² + peso / (ρ·π·ancho).
 export function pesoMax(ancho, diamInt) {
-  const Ro = OD_MAX / 2, Ri = diamInt / 2000;
-  return Math.floor(7850 * Math.PI * (ancho / 1000) * (Ro * Ro - Ri * Ri) / 1000 * 2) / 2;
+  const Ro = OD_MAX / 2, Ri = (diamInt || D_INT * 1000) / 2000;
+  return Math.min(23.0, Math.floor(RHO * Math.PI * (ancho / 1000) * (Ro * Ro - Ri * Ri) / 1000 * 10) / 10);
 }
 
-// Parámetros térmicos de cada rollo para el motor
+// Parámetros térmicos de cada rollo para el motor v0.3 (En vivo, gateway, planta virtual)
 export function paraMotor(rollos, horno, receta, Q) {
-  const H = HORNOS[horno];
+  const H = HORNOS[horno] || HORNOS.h2;
   return rollos.map((r, k) => ({
     Tsat: receta.Tsat, tSat: receta.tSat, tRampa: H.tRampa, tauEnf: H.tauEnf, gas: H.gas, Q,
     espesor: r.espesor, ancho: r.ancho, peso: r.peso, diamInt: r.diamInt,

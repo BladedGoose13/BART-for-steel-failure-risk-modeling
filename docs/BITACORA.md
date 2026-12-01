@@ -579,3 +579,31 @@ Rama local `noche/2026-12-01`, **sin push**. Progreso en `docs/ESTADO_NOCHE.md`.
   matriz 4×4 0.0013 %, barrido contra simulación completa 0.0039 %; mismo punto frío, ciclo, `t_cal` y curva del gas.
   Detalle en `CAMBIOS_FISICA.md` entrada 001.
 - Campos en el orden de numpy (`i·Nz + j`) dentro de `src/fisica/`; `simulacion.js` los pasa al `j·Nr + i` de la escena.
+
+## N4 — La app usa la física de Paulina + inferno (y la gráfica de Rollos)
+
+- **Simulador** (worker, barrido para t*, 3D y dashboard) con `src/fisica/`: `paraFisica` pasa cada rollo de la app a `Rollo`
+  (mm→m, t→kg, `espesor_entrada = espesor/(1 − red)`, `d_int` = Ø interior), h por posición con `hDeLaPila(n, hRefLat)`, gas
+  con `curvaGas` y `t_cal = round(t_calentamiento(masa, T_sat)·4)/4` (celda 20). Malla 24×16 para el 3D y 16×12 para el
+  barrido de 77 tiempos (la del optimizador y de `dosis_historial`). Carga inicial: 0.28 s de simulaciones + 0.8 s de barrido.
+- **En vivo sigue con v0.3** (demo, gateway, planta virtual y la proyección desde el gemelo) hasta N9: si el 3D en vivo
+  proyectara con Paulina desde un gemelo v0.3 habría un salto en «ahora». El worker elige por `p.fisica`.
+- **Hornos:** nuevo `paulina` («H₂ · horno del notebook», h_ref 90, 369 kW, τ 8.5 h, altura útil 5.25 m, fuente «Ternium vía
+  notebook de Paulina») y es el inicial. Los otros tres quedan como «ejemplo» con `hRefLat` 150 / 120 / 49 (la banda de Paulina
+  es 49–150). **Limitación:** la física de Paulina es de H₂; los HNx de ejemplo se simulan con propiedades del H₂ (dicho en
+  `notaFisica`).
+- **Geometría de Paulina** en `furnace.js`: base 49 mm y placas 83 mm (antes 120 y 80), Ø máx. 1.829 m, peso máx. 23.0 t.
+  **Patio:** `cs15` 24→18 t, `gr20` 26→18 t, Ø interior 508 (los anteriores no pasaban `Rollo.validar()`); son ejemplos.
+  Deslizadores con los rangos de Ternium. Si un rollo queda fuera (importado, de una base), se **avisa** (marca «!» en la pila y
+  texto en la ficha) y se simula igual; nunca se recorta en silencio.
+- **Receta inicial** 670 °C · 8 h (cerca de la práctica actual de Paulina, 671.7 °C · 8 h; el deslizador va de 5 en 5 °C).
+- **Inferno:** `src/colormap.js` con las LUT de 256 colores de matplotlib (`inferno` y `RdBu_r`), en todo mapa de temperatura.
+  La escala de T pasa a **lineal** (la gamma 2.2 anterior deformaba un mapa que ya es perceptualmente uniforme). El extremo
+  frío de inferno es casi negro: en el 3D los rollos fríos se leen por los bordes y placas; el extremo claro `#fcffa4` es dato.
+- **Pruebas con números viejos:** `test/carga.mjs` ahora corre el simulador con Paulina en los 4 hornos (t* 10.5 h en el del
+  notebook) y falla si algún rollo del patio no pasa `Rollo.validar()`.
+- **Gráfica de Rollos (pedido de Max):** el *ridgeline* de densidades se cambió por `IntervalosProp`: un panel por propiedad,
+  una fila por rollo; barra = rango del 80 %, punto = media con su valor, raya = límite del destino, fondo rojo = fuera de
+  spec; la fila sale roja si P(fuera) ≥ 1 % y naranja si es el crítico. Misma tabla accesible («Ver como tabla»).
+- Verificado: build, `npm test`, los 3 e2e (cero errores de consola), capturas de Horno y Rollos a 1440×900, 1280×720 y
+  390×844. No verificado: el aviso «!» con un rollo realmente fuera de rango (los del patio ya pasan).

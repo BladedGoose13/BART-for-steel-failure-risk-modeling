@@ -663,7 +663,10 @@ export function crearEscena(lienzo, capa, { alPasar = () => {}, alElegir = () =>
     });
     const c = vista[estado.critico];
     if (c && c.sim && estado.capas.corte) {
-      const s = c.sim, r = c.Ri + ((s.frio.i + 0.5) / s.Nr) * (c.Ro - c.Ri), y = c.y0 + ((s.frio.j + 0.5) / s.Nz) * c.H;
+      // malla nodal de Paulina (nodos en los bordes) o de celdas centradas (v0.3)
+      const s = c.sim;
+      const fr = s.nodal ? s.frio.i / (s.Nr - 1) : (s.frio.i + 0.5) / s.Nr, fz = s.nodal ? s.frio.j / (s.Nz - 1) : (s.frio.j + 0.5) / s.Nz;
+      const r = c.Ri + fr * (c.Ro - c.Ri), y = c.y0 + fz * c.H;
       const caras = [[PHI_C + CUNA, -1], [PHI_C - CUNA, 1]].map(([a, sg]) => {
         const p = [r * Math.cos(a), y, r * Math.sin(a)], n = [-Math.sin(a) * sg, 0, Math.cos(a) * sg];
         return { p, vis: dot(n, norm(sub(ojo, p))) };

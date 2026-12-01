@@ -2,7 +2,9 @@
 import { COSTOS, cargarTablaModelo, evaluar, optimizarCarga, rolloCritico, decision } from './model.js';
 import { gas, T_ENFRIAMIENTO } from './engine.js';
 import { calcular, CANDIDATOS } from './worker.js';
-import { HORNOS, PATIO, MAX_ROLLOS, pila, paraMotor, nombreRollo } from './furnace.js';
+import { HORNOS, HORNO_INICIAL, PATIO, MAX_ROLLOS, pila, paraMotor, nombreRollo } from './furnace.js';
+import { paraFisica, gasDe, tCalDeCarga } from './fisica/simulacion.js';
+import { T_ENF_H, POTENCIA_W } from './fisica/constantes.js';
 import { PanelHorno, PanelReceta, Pila, PanelRollo, Visor } from './horno.jsx';
 import { Tablero, lineasTermo } from './tablero.jsx';
 import { Lateral, Pestanas, panelDe } from './lateral.jsx';
@@ -32,8 +34,10 @@ const CARGA_INICIAL = ['cs08', 'if07', 'cs10', 'cs15'].map((m) => ({ ...PATIO.fi
 // inicio: { lista: [estado inicial | null por rollo], factorH, clave, grupo } para proyectar desde el estado del gemelo
 // (src/campovivo.js, estadoInicialDe); el h de las caras se escala con el factor del ventilador del último cuadro.
 // `de` dice de qué grupo (base|ciclo) son las simulaciones que devuelve.
-function useMotor(rollos, horno, receta, { soloSims = false, inicio = null } = {}) {
-  const params = inicio ? paramsProyeccion(paraMotor(rollos, horno, receta, Q), inicio.factorH) : paraMotor(rollos, horno, receta, Q);
+// fisica: 'paulina' (simulador, src/fisica/) o 'v03' (En vivo: el gemelo de la demo/gateway todavía es v0.3, N9).
+function useMotor(rollos, horno, receta, { soloSims = false, inicio = null, fisica = 'v03' } = {}) {
+  const params = inicio ? paramsProyeccion(paraMotor(rollos, horno, receta, Q), inicio.factorH)
+    : fisica === 'paulina' ? paraFisica(rollos, HORNOS[horno] || HORNOS[HORNO_INICIAL], receta) : paraMotor(rollos, horno, receta, Q);
   const clave = JSON.stringify(params) + (inicio ? `|${inicio.clave}` : '');
   const [sims, setSims] = useState({}), [completo, setCompleto] = useState(null), [ocupado, setOcupado] = useState(true), [progreso, setProgreso] = useState(0), [de, setDe] = useState(null);
   const w = useRef(null), id = useRef(0), pedido = useRef(null), primera = useRef(true);
@@ -69,8 +73,8 @@ function useMotor(rollos, horno, receta, { soloSims = false, inicio = null } = {
 }
 
 function App() {
-  const [horno, setHorno] = useState('h2');
-  const [receta, setReceta] = useState({ Tsat: 680, tSat: 14 });
+  const [horno, setHorno] = useState(HORNO_INICIAL);
+  const [receta, setReceta] = useState({ Tsat: 670, tSat: 8 });   // cerca de la práctica actual de Paulina (671.7 °C · 8 h)
   const [rollos, setRollos] = useState(CARGA_INICIAL);
   const [seleccion, setSeleccion] = useState(null);
   const [costos, setCostos] = useState(() => ({ ...cargarConfig().costos }));
@@ -83,7 +87,7 @@ function App() {
   const escenaRef = useRef(null);
   const avisar = (txt) => { setAviso(txt); clearTimeout(avisar.t); avisar.t = setTimeout(() => setAviso(null), 2600); };
   useEffect(() => { Object.assign(COSTOS, costos); guardarConfig(configActual()); }, [costos]);   // costos y especificaciones persisten en localStorage
-  const { sims, completo, ocupado, progreso } = useMotor(rollos, horno, receta);
+  const { sims, completo, ocupado, progreso } = useMotor(rollos, horno, receta, { fisica: 'paulina' });
   const H = HORNOS[horno];
 
   // Modo en vivo del Horno 3D: la carga, la receta y el tiempo de una base salen del store en vivo; el simulador
@@ -135,7 +139,13 @@ function App() {
     const p = { Tsat: rc.Tsat, tSat: rc.tSat, tRampa: Hk.tRampa, tauEnf: Hk.tauEnf };
     return { tR: Hk.tRampa, tS: rc.tSat, tEnd: Hk.tRampa + rc.tSat + T_ENFRIAMIENTO, Tsat: rc.Tsat, gasT: (t) => gas(t, p), abierto: () => (!repR.current && tAnim.current <= 0.001) || tAnim.current >= p.tRampa + p.tSat + T_ENFRIAMIENTO - 0.01 };
   };
-  const proceso = useMemo(() => crearProceso(H, receta), [horno, receta.Tsat, receta.tSat]);
+  // Simulador: la curva del gas de Paulina (curva_gas), con t_cal por balance de energía de la carga y 8 h de enfriamiento
+  const masaCarga = rollos.reduce((s, r) => s + r.peso, 0);
+  const proceso = useMemo(() => {
+    const p = { Tsat: receta.Tsat, tSat: receta.tSat, tRampa: tCalDeCarga(rollos, receta.Tsat, H.potencia ?? POTENCIA_W), tauEnf: H.tauEnfFisica, tEnf: T_ENF_H };
+    const tEnd = p.tRampa + p.tSat + T_ENF_H;
+    return { tR: p.tRampa, tS: p.tSat, tEnd, Tsat: p.Tsat, gasT: (t) => gasDe(t, p), abierto: () => (!repR.current && tAnim.current <= 0.001) || tAnim.current >= tEnd - 0.01 };
+  }, [horno, receta.Tsat, receta.tSat, masaCarga]);
   const recetaVivo = bv && bv.receta ? bv.receta : RECETA_NULA;
   const procesoVivo = useMemo(() => (bv ? crearProceso(HORNOS[bv.horno], recetaVivo) : null), [bv && bv.horno, recetaVivo.Tsat, recetaVivo.tSat]);
   const procActivo = enVivo && procesoVivo ? procesoVivo : proceso;

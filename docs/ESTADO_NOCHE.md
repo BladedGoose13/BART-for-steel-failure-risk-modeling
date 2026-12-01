@@ -7,7 +7,7 @@ haz commit al terminar CADA tarjeta (y a la mitad de las largas, con «en curso:
 - [x] N1 Preparación (rama, commit de docs, pruebas base)
 - [x] N2 `fisica/` extraída + manifiesto + referencia del notebook
 - [x] N3 Traducción JS con paridad en `npm test`
-- [ ] N4 La app corre con la física de Paulina + inferno
+- [x] N4 La app corre con la física de Paulina + inferno (+ gráfica de Rollos más simple, pedido de Max)
 - [ ] N5 Vista Modelo (pedidos de Paulina)
 - [ ] N6 BART real local (dosis_historial → modelo_tabla)
 - [ ] N7 Simulación individual / En vivo

@@ -112,6 +112,8 @@ function predecirTabla(tabla, p, dosis) {
 
 let implementacion = { tipo: 'demo', tabla: null };
 export const modeloActual = () => implementacion.tipo;
+// ¿Las propiedades vienen del BART real de Max (tabla con ejemplo: false)?
+export const esBartReal = () => implementacion.tipo === 'tabla' && implementacion.tabla && implementacion.tabla.ejemplo === false;
 // configurarModelo({ tipo: 'demo' }) | configurarModelo({ tipo: 'tabla', tabla: <objeto JSON> })
 export function configurarModelo({ tipo = 'demo', tabla = null } = {}) {
   if (tipo === 'tabla' && !(tabla && tabla.ejes && tabla.familias && tabla.sigma)) throw new Error('Tabla del modelo inválida');

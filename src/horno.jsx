@@ -1,9 +1,9 @@
 // Vista principal: el horno en 3D, la carga (arrastrar y soltar) y la animación del recocido.
 import { HORNOS, PATIO, MAX_ROLLOS, OD_MAX, pila, pesoMax, nombreRollo } from './furnace.js';
 import { FAMILIAS, SECTORES } from './model.js';
-import { geometria, gas } from './engine.js';
+import { geometria, erroresRollo } from './fisica/simulacion.js';
 import { crearEscena } from './scene3d.js';
-import { PARADAS_T, PARADAS_D, posicion } from './colormap.js';
+import { PARADAS_T, PARADAS_D, posicion, paradasCSS } from './colormap.js';
 import { cubre, valorVivo, avisoCampo } from './campovivo.js';
 import { n, hrs, Deslizador, Switch, Icono, Spinner } from './ui.jsx';
 
@@ -142,6 +142,7 @@ export function Pila({ rollos, setRollos, horno, seleccion, setSeleccion, critic
               onPointerDown={(e) => !esFantasma && empezar(e, 'pila', { id: r.id })} role="button" tabIndex={0} data-id={r.id} aria-pressed={seleccion === r.id} aria-keyshortcuts="ArrowUp ArrowDown Alt+ArrowUp Alt+ArrowDown Delete" aria-label={`Posición ${k + 1} de ${rollos.length}: ${nombreRollo(r)}. Flechas para moverte, Alt y flechas para subir o bajar, Supr para quitar`}
               onKeyDown={(e) => teclaBarra(e, r, k)}>
               <b>{k + 1}</b><span className="nom">{nombreRollo(r)}</span>
+              {!esFantasma && erroresRollo(r).length > 0 && <i className="fuera-rango" title={`Fuera de los rangos de Ternium (Rollo.validar): ${erroresRollo(r).join('; ')}`} aria-label="Fuera de rango">!</i>}
               {nivel && !esFantasma && <i className={`punto ${nivel}`} title={NIVEL[nivel]} />}
             </div>
           );
@@ -166,16 +167,18 @@ export function Pila({ rollos, setRollos, horno, seleccion, setSeleccion, critic
 
 // ---------- Rollo seleccionado (el nombre y la posición van en la cabecera del panel) ----------
 export function PanelRollo({ r, k, set, quitar, alturaLibre }) {
-  const max = pesoMax(r.ancho, r.diamInt), anchoMax = Math.min(1850, Math.floor((alturaLibre * 1000 + r.ancho) / 10) * 10);
+  const max = pesoMax(r.ancho, r.diamInt), anchoMax = Math.min(1320, Math.floor((alturaLibre * 1000 + r.ancho) / 10) * 10);
+  const errores = erroresRollo(r);
   return (
     <div className="ajustes-rollo" aria-label={`Rollo de la posición ${k + 1}`}>
+      {errores.length > 0 && <p className="aviso-rango" role="status"><b>Fuera de los rangos de Ternium</b> (se simula igual): {errores.join('; ')}</p>}
       <Switch etiqueta="Destino" chico valor={r.sector} onChange={(v) => set({ sector: v })} opciones={Object.keys(SECTORES).map((s) => [s, SECTOR_CORTO[s]])} />
       <div className="en-linea"><Switch etiqueta="Familia" chico valor={r.familia} onChange={(v) => set({ familia: v })} opciones={Object.keys(FAMILIAS).map((f) => [f, f])} /></div>
       <div className="rejilla-2">
-        <Deslizador etiqueta="Espesor" valor={r.espesor} min={0.3} max={2.5} paso={0.05} dec={2} unidad="mm" onChange={(v) => set({ espesor: v })} />
-        <Deslizador etiqueta="Ancho" valor={r.ancho} min={800} max={Math.max(800, anchoMax)} paso={10} unidad="mm" onChange={(v) => set({ ancho: v, peso: Math.min(r.peso, pesoMax(v, r.diamInt)) })} />
-        <Deslizador etiqueta="Peso" valor={Math.min(r.peso, max)} min={6} max={Math.max(6.5, max)} paso={0.5} dec={1} unidad="t" onChange={(v) => set({ peso: v })} />
-        <Deslizador etiqueta="Reducción" valor={r.reduccion} min={40} max={85} paso={1} unidad="%" onChange={(v) => set({ reduccion: v })} />
+        <Deslizador etiqueta="Espesor" valor={r.espesor} min={0.3} max={3.45} paso={0.05} dec={2} unidad="mm" onChange={(v) => set({ espesor: v, peso: Math.min(r.peso, pesoMax(r.ancho, r.diamInt, v)) })} />
+        <Deslizador etiqueta="Ancho" valor={r.ancho} min={720} max={Math.max(720, anchoMax)} paso={10} unidad="mm" onChange={(v) => set({ ancho: v, peso: Math.min(r.peso, pesoMax(v, r.diamInt, r.espesor)) })} />
+        <Deslizador etiqueta="Peso" valor={Math.min(r.peso, max)} min={7.7} max={Math.max(8, max)} paso={0.1} dec={1} unidad="t" onChange={(v) => set({ peso: v })} />
+        <Deslizador etiqueta="Reducción" valor={r.reduccion} min={40} max={81} paso={1} unidad="%" onChange={(v) => set({ reduccion: v })} />
       </div>
       <div className="en-linea"><Switch etiqueta="Ø interior (mm)" chico valor={r.diamInt} onChange={(v) => set({ diamInt: v, peso: Math.min(r.peso, pesoMax(r.ancho, v)) })} opciones={[[508, '508'], [610, '610'], [762, '762']]} /></div>
       <button className="boton fantasma-btn" onClick={quitar}>Quitar de la carga</button>
@@ -277,8 +280,8 @@ export function Visor({ escenaRef, rollos, sims, horno, receta, vista, setVista,
     }
   }
 
-  const paradas = vista.modo === 'T' ? PARADAS_T : PARADAS_D;
-  const marcas = vista.modo === 'T' ? [[20, '20'], [400, '400'], [600, '600', 'opc'], [720, '720 °C']] : [[0.01, '0.01'], [0.1, '0.1'], [1, '1'], [10, '10 h-eq']];
+  const paradas = vista.modo === 'T' ? paradasCSS(PARADAS_T, 16) : PARADAS_D;
+  const marcas = vista.modo === 'T' ? [[20, '20'], [250, '250'], [480, '480', 'opc'], [720, '720 °C']] : [[0.01, '0.01'], [0.1, '0.1'], [1, '1'], [10, '10 h-eq']];
   const t = tAnim.current, finSat = proceso.tR + proceso.tS;
   const gases = [['gas', 'Atmósfera protectora', vista.gas]];
   if (vista.campanas && t > 0 && t < proceso.tR + 0.01) gases.push(['comb', 'Combustión', vista.gas]);
