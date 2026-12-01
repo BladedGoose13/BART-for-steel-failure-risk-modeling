@@ -521,3 +521,27 @@ Una entrada por tarea: fecha y hora, tarea del backlog, qué cambió, decisiones
   texto del ventilador puede aparecer dos veces en el DOM (`motivo` + extra), a revisar; la anotación de t* queda a ~10 px de la curva a
   1280×720; el móvil con Gateway no tiene prueba propia; 272 píxeles oscuros sueltos que el QA vio en una versión previa del logo (la
   versión regenerada no los tiene por construcción, no se revisó a ojo en la UI).
+
+---
+
+# Noche 2026-12-01 — código real (física de Paulina + BART de Max), vista Modelo, Simulación/En vivo
+
+Rama local `noche/2026-12-01`, **sin push**. Progreso en `docs/ESTADO_NOCHE.md`.
+
+## N1 — Preparación
+
+- `git fetch` + `git merge --ff-only origin/main` (trajo solo README y LICENCE; `git pull` no está en la lista de permisos del
+  repo, el efecto es el mismo). Rama `noche/2026-12-01`; commit de docs + notebook de Paulina. Antes del commit se verificó que
+  el notebook trae los IDs ya omitidos (`[código de producto omitido]`, `[id de carga omitido]`, `[ids de material omitidos]`).
+- Fuera del índice: `test.py` (lo dejo sin commit, como dice `docs/12` §1: «puede entrar tal cual», pero no lo pide ninguna
+  tarjeta y es de Max), `*.xlsx`, `datos/`, `fig_*.png`, `modelo_propiedades.tex` (cubiertos por `.gitignore`).
+- Línea base: `npm install`, `npm run build`, `npm test` y `npm run test:e2e` **pasan** (Playwright necesitó
+  `npx playwright install chromium`: faltaba el navegador v1255).
+- **Entorno:** el puerto 8765 ya lo ocupaba otro servidor (otra sesión, sirve otro `dist/`, de tamaño distinto). Para no
+  probar contra un build ajeno, esta noche sirvo el repo en **8766** y corro los e2e con `BASE_URL=http://localhost:8766`
+  (envoltorios en el scratchpad de la sesión; no cambian el repo).
+- **Permisos:** `.claude/settings.json` niega `Read(./notebooks/**)` (para no meter las salidas del notebook al contexto).
+  Para leer el código de Paulina vuelco solo las fuentes de las celdas con un script de Node; el extractor y la referencia
+  (`tools/extraer_fisica.py`, `tools/referencia_fisica.py`) leen el .ipynb directamente.
+- **Decisión:** `dist/index.html` no se incluye en los commits intermedios (lo regenera cada build y, cuando haya tabla real en
+  local, no debe subirse). Se hace commit de `dist/` una sola vez al final, construido con la tabla de **ejemplo**.

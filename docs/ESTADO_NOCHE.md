@@ -4,7 +4,7 @@ Si una sesión se corta (créditos, contexto, error), la siguiente sesión **ret
 noche/2026-12-01`, lee CLAUDE.md y este archivo, y sigue con la primera tarjeta sin marcar. Actualiza este archivo y
 haz commit al terminar CADA tarjeta (y a la mitad de las largas, con «en curso: …»).
 
-- [ ] N1 Preparación (rama, commit de docs, pruebas base)
+- [x] N1 Preparación (rama, commit de docs, pruebas base)
 - [ ] N2 `fisica/` extraída + manifiesto + referencia del notebook
 - [ ] N3 Traducción JS con paridad en `npm test`
 - [ ] N4 La app corre con la física de Paulina + inferno
@@ -18,4 +18,5 @@ haz commit al terminar CADA tarjeta (y a la mitad de las largas, con «en curso:
 - [ ] N12 P2: optimizador en JS, vecinos en 3D, mapa de sitios
 
 En curso: —
-Última nota: —
+Última nota: N1 listo. Ojo: el puerto 8765 lo ocupaba otro servidor; los e2e se corren con `BASE_URL=http://localhost:8766`
+(servir el repo con `PORT=8766 npm run serve`). `dist/index.html` no se incluye en commits intermedios.
