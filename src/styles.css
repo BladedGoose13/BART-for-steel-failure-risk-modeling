@@ -869,3 +869,7 @@ svg.mini.critico path { stroke: #ff8a66; }
 .riesgo-dosis-ley { margin-top: 4px; }
 .grafica.riesgo-dosis { margin-top: 2px; }
 .grafica.riesgo-dosis .tooltip { min-width: 220px; }
+
+/* Switch bloqueado (familia y destino fijos: acero general) */
+.switch.bloqueado { opacity: .75; }
+.switch.bloqueado button { cursor: not-allowed; }

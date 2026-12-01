@@ -154,13 +154,13 @@ export function Pila({ rollos, setRollos, horno, seleccion, setSeleccion, critic
           {PATIO.map((m) => (
             <button key={m.modelo} className="ficha" onPointerDown={(e) => empezar(e, 'patio', { modelo: m.modelo })}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); terminar({ origen: 'patio', modelo: m.modelo, activo: false }); } }}
-              title={`${FAMILIAS[m.familia].nombre} · ${m.peso} t · destino ${SECTOR_CORTO[m.sector]}`}>
-              <span className="fam">{m.familia}</span>{m.espesor.toFixed(2)}×{m.ancho}
+              title={`Acero general · ${m.peso} t`}>
+              {m.espesor.toFixed(2)}×{m.ancho}
             </button>
           ))}
         </div>
       </div>
-      {activo && <div className="arrastre" style={{ transform: `translate(${arr.x + 12}px, ${arr.y + 10}px)` }}><span className="fam">{fantasma.familia}</span>{fantasma.espesor.toFixed(2)}×{fantasma.ancho}</div>}
+      {activo && <div className="arrastre" style={{ transform: `translate(${arr.x + 12}px, ${arr.y + 10}px)` }}>{fantasma.espesor.toFixed(2)}×{fantasma.ancho}</div>}
     </div>
   );
 }
@@ -172,8 +172,10 @@ export function PanelRollo({ r, k, set, quitar, alturaLibre }) {
   return (
     <div className="ajustes-rollo" aria-label={`Rollo de la posición ${k + 1}`}>
       {errores.length > 0 && <p className="aviso-rango" role="status"><b>Fuera de los rangos de Ternium</b> (se simula igual): {errores.join('; ')}</p>}
-      <Switch etiqueta="Destino" chico valor={r.sector} onChange={(v) => set({ sector: v })} opciones={Object.keys(SECTORES).map((s) => [s, SECTOR_CORTO[s]])} />
-      <div className="en-linea"><Switch etiqueta="Familia" chico valor={r.familia} onChange={(v) => set({ familia: v })} opciones={Object.keys(FAMILIAS).map((f) => [f, f])} /></div>
+      <div className="en-linea">
+        <Switch etiqueta="Familia" chico bloqueado valor="general" onChange={() => {}} opciones={[['general', 'Acero general']]} />
+        <Switch etiqueta="Destino" chico bloqueado valor="general" onChange={() => {}} opciones={[['general', 'ASTM A1008 (provisional)']]} />
+      </div>
       <div className="rejilla-2">
         <Deslizador etiqueta="Espesor" valor={r.espesor} min={0.3} max={3.45} paso={0.05} dec={2} unidad="mm" onChange={(v) => set({ espesor: v })} />
         <Deslizador etiqueta="Ancho" valor={r.ancho} min={720} max={Math.max(720, anchoMax)} paso={10} unidad="mm" onChange={(v) => set({ ancho: v, peso: Math.min(Math.max(r.peso, pesoMin(v, r.diamInt)), pesoMax(v, r.diamInt)) })} />
@@ -204,6 +206,23 @@ function AvisoCampo({ campo, fuente, fase }) {
       <i className={`punto ${a.nivel === 'ok' ? 'ok' : a.nivel === 'aviso' ? 'aviso' : 'tenue'}`} /><span><b>{a.texto}</b><small>{a.detalle}</small></span>
     </p>
   );
+}
+
+// Extremos de la escala de temperatura del 3D: mínimo y máximo de toda la carga en el instante que se dibuja (la escena
+// los escribe en estado.escalaT en cada cuadro). Se leen a ~4 Hz y se escriben al DOM, sin re-render de React.
+function MarcasInstante({ escenaRef }) {
+  const lo = useRef(null), hi = useRef(null);
+  useEffect(() => {
+    const leer = () => {
+      const s = escenaRef.current && escenaRef.current.estado.escalaT, d = s && s.max - s.min < 10 ? 1 : 0;
+      if (lo.current) lo.current.textContent = s ? n(s.min, d) : '—';
+      if (hi.current) hi.current.textContent = `${s ? n(s.max, d) : '—'} °C`;
+    };
+    leer();
+    const id = setInterval(leer, 250);
+    return () => clearInterval(id);
+  }, [escenaRef]);
+  return <div className="marcas" title="Escala del instante: mínimo y máximo de toda la carga"><span ref={lo} style={{ left: 0 }}>—</span><span ref={hi} style={{ left: '100%' }}>— °C</span></div>;
 }
 
 export function Visor({ escenaRef, rollos, sims, horno, receta, vista, setVista, seleccion, setSeleccion, critico, proceso, tAnim, reproduciendo, alternar, buscar, vel, setVel, ocupado, vivo = null, campoVivo = null, proyVivo = null }) {
@@ -280,7 +299,7 @@ export function Visor({ escenaRef, rollos, sims, horno, receta, vista, setVista,
   }
 
   const paradas = vista.modo === 'T' ? paradasCSS(PARADAS_T, 16) : PARADAS_D;
-  const marcas = vista.modo === 'T' ? [[20, '20'], [250, '250'], [480, '480', 'opc'], [720, '720 °C']] : [[0.01, '0.01'], [0.1, '0.1'], [1, '1'], [10, '10 h-eq']];
+  const marcas = [[0.01, '0.01'], [0.1, '0.1'], [1, '1'], [10, '10 h-eq']];   // dosis (escala fija); la temperatura usa MarcasInstante
   const t = tAnim.current, finSat = proceso.tR + proceso.tS;
   const gases = [['gas', 'Atmósfera protectora', vista.gas]];
   if (vista.campanas && t > 0 && t < proceso.tR + 0.01) gases.push(['comb', 'Combustión', vista.gas]);
@@ -305,7 +324,8 @@ export function Visor({ escenaRef, rollos, sims, horno, receta, vista, setVista,
           </div>
           <div className="escala">
             <div className="grad" style={{ background: `linear-gradient(90deg, ${paradas.join(',')})` }} />
-            <div className="marcas">{marcas.map(([v, txt, c]) => <span key={txt} className={c} style={{ left: `${100 * posicion(vista.modo, vista.modo === 'T' ? v : Math.log10(v))}%` }}>{txt}</span>)}</div>
+            {vista.modo === 'T' ? <MarcasInstante escenaRef={escenaRef} />
+              : <div className="marcas">{marcas.map(([v, txt, c]) => <span key={txt} className={c} style={{ left: `${100 * posicion(vista.modo, Math.log10(v))}%` }}>{txt}</span>)}</div>}
           </div>
           {vivo && vivo.campo && <AvisoCampo {...vivo.campo} />}
         </div>

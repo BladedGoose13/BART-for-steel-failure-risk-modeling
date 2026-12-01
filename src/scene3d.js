@@ -364,6 +364,7 @@ export function crearEscena(lienzo, capa, { alPasar = () => {}, alElegir = () =>
     autoGiro: false,
     foco: null,                // id del rollo que la cámara enfoca (modo en vivo); null = encuadre de toda la carga
     proyeccion: null,          // () => true cuando el tiempo mostrado es proyección (se dibuja atenuado)
+    escalaT: null,             // (lo escribe la escena) { min, max } °C de toda la carga en el instante dibujado; null en dosis
   };
 
   // Campanas (se rehacen cuando cambia la altura del horno)
@@ -535,38 +536,57 @@ export function crearEscena(lienzo, capa, { alPasar = () => {}, alElegir = () =>
   // Proyección desde el gemelo si cubre t (después del último cuadro del gemelo y desde su instante inicial)
   const proyeccionEn = (v, t) => (v.proy && v.vivo && t > v.vivo.tFin && t >= v.proy.t0 - 1e-6 ? v.proy : null);
 
-  function subirCampo(v, t) {
+  // Campo crudo (°C o h-eq) de un rollo en el instante t, en su rejilla: { datos, nr, nz } (datos = null si no hay campo).
+  // Escala de temperatura por INSTANTE (como las figuras de Paulina): la escena junta los campos de toda la carga, toma
+  // su mínimo y máximo y mapea inferno sobre [mín, máx]; la dosis conserva su escala fija (log10).
+  const crudo = (x) => x;
+  function campoCrudo(v, t) {
     const s = v.sim, modo = estado.modo, rv = v.vivo;
-    gl.bindTexture(gl.TEXTURE_2D, v.tex);
     // Parte transcurrida del ciclo en vivo: el campo del gemelo (calculado con la T medida), en su rejilla reducida
     if (rv && cubre(rv, t)) {
       v.fuente = 'gemelo';
       if (!v.campoVivo || v.campoVivo.length !== rv.N) v.campoVivo = new Float32Array(rv.N);
-      muestrearVivo(rv, t, modo, v.campoVivo, (x) => normalizar(modo, x));
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, rv.Nr, rv.Nz, 0, gl.RED, gl.FLOAT, v.campoVivo);
-      return [rv.Nr, rv.Nz];
+      muestrearVivo(rv, t, modo, v.campoVivo, crudo);
+      return { datos: v.campoVivo, nr: rv.Nr, nz: rv.Nz };
     }
     // Después de «ahora»: la proyección que arranca del último cuadro del gemelo (sin salto de color en «ahora»)
     const pr = proyeccionEn(v, t);
     if (pr) {
       v.fuente = 'proyeccion';
       if (!v.campoProy || v.campoProy.length !== pr.N) v.campoProy = new Float32Array(pr.N);
-      muestrear(pr, t, modo, v.campoProy);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, pr.Nr, pr.Nz, 0, gl.RED, gl.FLOAT, v.campoProy);
-      return [pr.Nr, pr.Nz];
+      muestrear(pr, t, modo, v.campoProy, crudo);
+      return { datos: v.campoProy, nr: pr.Nr, nz: pr.Nz };
     }
     v.fuente = s ? 'modelo' : null;
-    if (!s) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, 2, 2, 0, gl.RED, gl.FLOAT, new Float32Array(4)); return [2, 2]; }
+    if (!s) return { datos: null, nr: 2, nz: 2 };
     if (!v.campo || v.campo.length !== s.N) v.campo = new Float32Array(s.N);
-    muestrear(s, t, modo, v.campo);
+    muestrear(s, t, modo, v.campo, crudo);
     const w = v.prev && v.prev.N === s.N ? Math.min(1, (performance.now() - v.tCambio) / 360) : 1;
     if (w < 1) {
       if (!v.campoPrev || v.campoPrev.length !== s.N) v.campoPrev = new Float32Array(s.N);
-      muestrear(v.prev, t, modo, v.campoPrev);
+      muestrear(v.prev, t, modo, v.campoPrev, crudo);
       for (let k = 0; k < s.N; k++) v.campo[k] = v.campoPrev[k] + (v.campo[k] - v.campoPrev[k]) * suave(w);
     }
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, s.Nr, s.Nz, 0, gl.RED, gl.FLOAT, v.campo);
-    return [s.Nr, s.Nz];
+    return { datos: v.campo, nr: s.Nr, nz: s.Nz };
+  }
+  // Mínimo y máximo de temperatura de toda la carga en el instante (°C); si el rango es < 1 °C se abre a ±0.5 °C
+  function escalaInstante(campos) {
+    let lo = Infinity, hi = -Infinity;
+    for (const c of campos) if (c.datos) for (let k = 0; k < c.datos.length; k++) { const x = c.datos[k]; if (x < lo) lo = x; if (x > hi) hi = x; }
+    if (!Number.isFinite(lo) || !Number.isFinite(hi)) return null;
+    if (hi - lo < 1) { const m = (lo + hi) / 2; lo = m - 0.5; hi = m + 0.5; }
+    return { min: lo, max: hi };
+  }
+  const ceros = new Float32Array(4);
+  function subirCampo(v, c, escala) {
+    gl.bindTexture(gl.TEXTURE_2D, v.tex);
+    if (!c.datos) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, 2, 2, 0, gl.RED, gl.FLOAT, ceros); return [2, 2]; }
+    if (!v.subida || v.subida.length !== c.datos.length) v.subida = new Float32Array(c.datos.length);
+    const d = c.datos, o = v.subida;
+    if (estado.modo === 'T' && escala) { const a = escala.min, k = 1 / (escala.max - escala.min); for (let i = 0; i < d.length; i++) o[i] = Math.max(0, Math.min(1, (d[i] - a) * k)); }
+    else for (let i = 0; i < d.length; i++) o[i] = normalizar(estado.modo, d[i]);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, c.nr, c.nz, 0, gl.RED, gl.FLOAT, o);
+    return [c.nr, c.nz];
   }
 
   // ---------- Partículas ----------
@@ -786,9 +806,13 @@ export function crearEscena(lienzo, capa, { alPasar = () => {}, alElegir = () =>
     u = usar(pr.campo); comunes(u);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, mapas[estado.modo]); gl.uniform1i(u.uMapa, 1);
     gl.uniform1i(u.uCampo, 0);
-    for (const v of vista) {
+    const campos = vista.map((v) => campoCrudo(v, t));
+    const escala = estado.modo === 'T' ? escalaInstante(campos) : null;
+    estado.escalaT = escala;   // mín y máx (°C) de la carga en el instante que se dibuja: la leyenda los lee
+    for (let q = 0; q < vista.length; q++) {
+      const v = vista[q];
       gl.activeTexture(gl.TEXTURE0);
-      const [nr, nz] = subirCampo(v, t);
+      const [nr, nz] = subirCampo(v, campos[q], escala);
       gl.useProgram(pr.campo.p);
       gl.uniform2f(u.uTam, nr, nz); gl.uniform1f(u.uEspiras, Math.min(v.espiras || 40, 46)); gl.uniform1f(u.uResalte, v.resalte); gl.uniform1f(u.uAtenuar, atenuar);
       gl.bindVertexArray(malla.vao); dibujarAnillo(u, malla, v.H, v.y0, v.Ri, v.Ro);
