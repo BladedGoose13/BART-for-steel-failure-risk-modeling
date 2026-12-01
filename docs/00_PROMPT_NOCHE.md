@@ -1,36 +1,66 @@
-# Prompt para la sesión de la noche (pégalo en Claude Code)
+# Prompt de la corrida de la noche — 2026-12-01
 
-> Copia todo lo que está dentro del bloque y pégalo como primer mensaje en Claude Code, abierto en la raíz del repo.
+Copia el bloque completo en Claude Code, desde la raíz del repo. Es para **un** agente principal; al final viene qué
+cambia si corren dos.
 
+```text
+Eres el agente de la noche del 2026-12-01 en este repo. No hay nadie para responder preguntas: decide, anota la
+decisión en docs/BITACORA.md y sigue.
+
+LEE, EN ESTE ORDEN, antes de tocar código:
+  CLAUDE.md (completo, incluida la sección «Noche 2026-12-01»), docs/12_codigo_real.md, docs/CAMBIOS_FISICA.md,
+  docs/14_pestana_modelo.md, docs/13_simulacion_y_vivo.md, la sección «Noche 2026-12-01» de docs/06_backlog.md.
+  Después, lo que pida cada tarjeta (docs/02, 03, 04, 08, 09).
+
+SI YA EXISTE LA RAMA noche/2026-12-01 (una sesión anterior se cortó): git checkout noche/2026-12-01, lee
+  docs/ESTADO_NOCHE.md y sigue desde la primera tarjeta sin marcar; salta la PREPARACIÓN.
+
+PREPARACIÓN:
+  git status                                  (el árbol trae los docs nuevos y el notebook de Paulina sin commit)
+  git pull --ff-only origin main              (origin/main solo trae cambios de README y LICENCE)
+  git checkout -b noche/2026-12-01
+  git add docs CLAUDE.md .gitignore notebooks/modelo_termico_y_optimizacion_FINAL.ipynb
+  git commit -m "docs: plan de la noche 2026-12-01 y notebook de física de Paulina (sin IDs)"
+  npm install && npm run build && npm test && npm run test:e2e     (anota en la bitácora si algo ya fallaba)
+  REVISA con git status que NO entren al índice: *.xlsx, datos/, test.py, fig_*.png, modelo_propiedades.tex.
+
+REGLAS DURAS DE ESTA NOCHE:
+  1. La física de Paulina NO se cambia. Se extrae tal cual, se traduce a JS con paridad numérica y se conecta.
+     Un cambio a la física solo si es INDISPENSABLE, y entonces va en docs/CAMBIOS_FISICA.md con antes/después,
+     motivo y validación numérica, antes del commit que lo introduce. El código del BART de Max tampoco se edita.
+  2. Esta noche NO hagas push (el repo es público y el notebook trae constantes del horno de Ternium; Max decide
+     en la mañana qué se publica). Commits locales pequeños, en español, en la rama noche/2026-12-01.
+  3. Nunca entran al repo: el Excel, datos/, dosis_historial.csv, modelo_tabla.json real, ni IDs de Ternium
+     (Material, id de carga, códigos de producto TX). No inventes datos de Ternium: todo supuesto se marca «ejemplo».
+  4. Todo mapa de calor de temperatura usa inferno (pedido de Paulina).
+  5. El resto de las reglas de CLAUDE.md siguen: español de México, sin scroll en escritorio, worker, sin logo
+     recreado, build nunca roto.
+
+ORDEN: tarjetas de la sección «Noche 2026-12-01» del backlog, N1 → N12 (P0, luego P1, luego P2). Si algo te
+bloquea más de ~30 min: anótalo, deja el build compilando y pasa a la siguiente.
+
+DESPUÉS DE CADA TARJETA: marca docs/ESTADO_NOCHE.md y haz commit (así otra sesión puede retomar); npm run build, npm test, npm run test:e2e, cero errores de consola; mira las capturas
+(1440×900, 1280×720, 390×844) con la herramienta de imágenes; anota en la bitácora qué cambió, supuestos y lo que
+no verificaste; commit.
+
+AL FINAL: bitácora completa (qué se hizo, qué falta, decisiones, números de paridad), capturas finales en
+docs/capturas/, README actualizado, docs/CAMBIOS_FISICA.md al día (aunque sea para decir «sin cambios a la
+física»), y un resumen corto al final de la bitácora para Max y Paulina con lo que deben confirmar.
 ```
-Vas a trabajar solo toda la noche en este repo. Nadie va a contestar preguntas: decide lo razonable,
-anótalo en docs/BITACORA.md y sigue.
 
-1. Lee CLAUDE.md completo y después docs/01_producto.md, docs/04_diseno.md, docs/05_planta_en_vivo.md
-   y docs/06_backlog.md. Consulta docs/02, docs/03, docs/07 y docs/08 cuando una tarea lo pida.
-2. Si la carpeta no es un repo de git, haz git init y un commit inicial. Crea la rama noche/AAAA-MM-DD. Corre npm install, npm run build, npm test y npm run test:e2e para
-   conocer el punto de partida (el e2e tiene una falla conocida: arrastrar del patio a la pila).
-3. Haz las tareas de docs/06_backlog.md en orden (P0 primero). Para cada tarea:
-   - plan corto en la bitácora,
-   - implementación en commits pequeños,
-   - npm run build + npm test + npm run test:e2e,
-   - revisa las capturas de test/capturas/ a 1440×900, 1280×720 y 390×844 (léelas como imágenes),
-   - marca la tarea como hecha en el backlog y anota decisiones en la bitácora.
-4. Reglas duras: interfaz en español (es-MX); sin scroll dentro de las vistas en escritorio (menú lateral que
-   despliega todo); paleta Ternium en modo oscuro sin blanco puro; no dibujes el logo de Ternium (usa el
-   espacio para ternium-logo.svg); no inventes datos de Ternium (todo supuesto se marca como ejemplo);
-   lo que no suma resta; el build nunca queda roto.
-5. Si te quedas sin tareas P0/P1, sigue con P2. Si algo te bloquea más de 30 minutos, documenta el bloqueo
-   y pasa a la siguiente.
-6. Al terminar: actualiza README.md, deja capturas finales en docs/capturas/, y escribe al final de
-   docs/BITACORA.md un resumen: qué quedó, qué falta, riesgos y próximos pasos.
-```
+## Si corren dos agentes
 
-## Hitos sugeridos (para revisar en la mañana)
+- **Agente A (principal):** el bloque de arriba, tarjetas N1 → N6 y luego N10 → N12.
+- **Agente B:** el mismo bloque, pero en su propio worktree y rama `noche/2026-12-01-vivo`, solo las tarjetas
+  N7, N8 y N9 (Simulación/En vivo, catálogo de hornos, gemelo). N9 necesita la traducción JS de N3: B arranca con
+  N7 y N8 y no toca `src/fisica/`; cuando A tenga N3 en su rama, B la integra con `git merge noche/2026-12-01`.
+- Ninguno hace push. En la mañana Max une `noche/2026-12-01-vivo` en `noche/2026-12-01`.
 
-1. Navegación con menú lateral y vistas sin scroll (Horno y Dashboard).
-2. Bug de arrastrar del patio corregido, móvil sin traslapes.
-3. Dashboard rediseñado: gráficas más contundentes, tabla termofísica compacta.
-4. Capa de fuentes de datos + sección **Planta en vivo** funcionando con datos simulados.
-5. Gateway de ejemplo (Node) con el contrato de mensajes y adaptadores OPC UA / MQTT Sparkplug B / PI Web API.
-6. Pulido: pantalla de carga, accesibilidad, limpieza de CSS, README.
+## Hitos sugeridos
+
+| Hora aprox. | Hito |
+|---|---|
+| +1 h | N1–N2: rama, docs, `fisica/` extraída con manifiesto y la referencia del notebook reproducida. |
+| +3 h | N3–N4: traducción JS con paridad en `npm test`; la app ya corre con la física de Paulina e inferno. |
+| +5 h | N5: vista Modelo con los pedidos de Paulina. N6: tabla del BART real en local (si hay entorno). |
+| +8 h | N7–N11 en lo que alcance. Cierre: bitácora, capturas, README. |

@@ -7,5 +7,15 @@ test/escena/index.html
 
 datos/
 datos/
-
+.venv/
 .ipynb_checkpoints/
+# datos de Ternium y salidas derivadas (nunca al repo)
+*.xlsx
+*.xls
+/fig_*.png
+/modelo_propiedades.tex
+entrega_bart/
+resultados/
+__pycache__/
+*.pyc
+.venv*/

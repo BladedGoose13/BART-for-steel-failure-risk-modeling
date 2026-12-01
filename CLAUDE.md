@@ -106,3 +106,16 @@ npx playwright install chromium   # si Playwright no encuentra navegador
 ## Git remoto
 - `origin` es GitHub (BladedGoose13/BART-for-steel-failure-risk-modeling). Al terminar cada parte: `git push -u origin <tu-rama>`.
   Nunca a `main`, nunca con `--force`.
+
+## Noche 2026-12-01 — reglas nuevas (prioridad sobre lo anterior)
+
+- Lee además: `docs/00_PROMPT_NOCHE.md`, `docs/ESTADO_NOCHE.md` (retomar desde ahí si una sesión se cortó),
+  `docs/12_codigo_real.md`, `docs/CAMBIOS_FISICA.md`, `docs/14_pestana_modelo.md`, `docs/13_simulacion_y_vivo.md`.
+- **Física congelada:** la referencia es `notebooks/modelo_termico_y_optimizacion_FINAL.ipynb` (Paulina). No se cambia
+  salvo que sea indispensable; todo cambio va antes en `docs/CAMBIOS_FISICA.md`. `fisica/` se genera, no se edita.
+  El BART de Max (`notebooks/BART_recocido.ipynb`, `test.py`) tampoco se edita.
+- La app debe correr con el código real: física de Paulina traducida a JS con paridad, tabla del BART de Max.
+- Mapas de calor de temperatura: **inferno**.
+- **Sin push esta noche** (repo público). Commits locales en `noche/2026-12-01`.
+- Nunca al repo: `*.xlsx`, `datos/`, `dosis_historial.csv`, `modelo_tabla.json` real, IDs de Ternium.
+- Si una sesión se corta, la siguiente sigue sola: rama `noche/2026-12-01` + `docs/ESTADO_NOCHE.md`.
