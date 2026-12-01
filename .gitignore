@@ -5,8 +5,7 @@ test/escena/index.html
 .claude/worktrees/
 .claude/worktrees/
 
-datos/
-datos/
+/datos/
 .venv/
 .ipynb_checkpoints/
 # datos de Ternium y salidas derivadas (nunca al repo)
