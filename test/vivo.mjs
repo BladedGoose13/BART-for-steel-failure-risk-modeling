@@ -1,7 +1,7 @@
 // Pruebas del modo en vivo del Horno 3D (lógica pura, sin navegador): carga de la base → rollos del motor y tiempo transcurrido.
 import assert from 'node:assert/strict';
 import { rollosDeCarga, tProcesoDe, idRolloVivo, posicionDeId, criticoDe } from '../src/vivo.js';
-import { HORNOS, pila } from '../src/furnace.js';
+import { HORNOS, DIAM_INT_MM, pila } from '../src/furnace.js';
 
 const carga = [
   { posicion: 2, rollo: 'M200002', familia: 'IF', espesor: 0.7, ancho: 1070, peso: 18, reduccion: 75, destino: 'automotriz' },
@@ -11,7 +11,7 @@ const carga = [
 const rs = rollosDeCarga(carga, 'h2');
 assert.deepEqual(rs.map((r) => r.posicion), [1, 2, 3], 'de abajo hacia arriba, por posición');
 assert.deepEqual(rs.map((r) => r.id), ['v1', 'v2', 'v3']);
-assert.equal(rs[0].diamInt, 508, 'diámetro interior de ejemplo (508 mm) para rollos del patio');
+assert.ok(rs.every((r) => r.diamInt === DIAM_INT_MM) && DIAM_INT_MM === 1016, 'Ø interior de la app (1016 mm, decisión de Max) para todos los rollos');
 assert.equal(rs[2].sector, 'general', 'un destino desconocido cae a «general»');
 assert.equal(posicionDeId(idRolloVivo(3)), 3);
 assert.equal(posicionDeId('r3'), null);

@@ -4,6 +4,7 @@
 import { K0, T_AMB, TAU_ENF, T_ENF_H, D_INT, POTENCIA_W, H_REF_LAT } from './constantes.js';
 import { Rollo, curvaGas, hDeLaPila, hCanal, simularRollo, malla, pasoRollo, hDeCaras, interpolador, tCalDeLaPila, lambdaR, lamAcero, cpAcero, lamGas } from './modelo.js';
 import { RHO } from './constantes.js';
+import { DIAM_INT_MM } from '../furnace.js';
 
 export const MALLA_APP = { Nr: 24, Nz: 16 };        // la fina de Paulina (la de las figuras)
 export const MALLA_BARRIDO = { Nr: 16, Nz: 12 };    // la del optimizador y de dosis_historial (0.6 % de la fina)
@@ -12,7 +13,7 @@ export const MALLA_BARRIDO = { Nr: 16, Nz: 12 };    // la del optimizador y de d
 export function rolloDeApp(r, id = '') {
   const red = Number.isFinite(r.reduccion) ? r.reduccion : null;
   const entrada = red == null ? null : (r.espesor / (1 - red / 100)) / 1000;
-  return new Rollo(id, r.espesor / 1000, r.ancho / 1000, r.peso * 1000, entrada, { d_int: (r.diamInt || D_INT * 1000) / 1000, validar: false });
+  return new Rollo(id, r.espesor / 1000, r.ancho / 1000, r.peso * 1000, entrada, { d_int: (r.diamInt || DIAM_INT_MM) / 1000, validar: false });
 }
 /** Errores de Rollo.validar() para un rollo de la app (lista vacía si está en los rangos de Ternium). */
 export const erroresRollo = (r) => rolloDeApp(r).errores();

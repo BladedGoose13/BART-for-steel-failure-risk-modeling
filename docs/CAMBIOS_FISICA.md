@@ -70,3 +70,29 @@ Validación numérica (`test/paridad_fisica.mjs`, en `npm test`), tolerancia dos
 Mismo punto frío (nodo) en todos los casos, mismo ciclo (34.25 h), mismo `t_cal` (18.25 h), curva del gas idéntica
 (1 713 puntos, diferencia 0). Reparto de caudal (Tabla 1 de Yang), h por posición (celda 12) y λr (celda 10) reproducen
 las salidas impresas. Quién debe confirmarlo: Paulina (que los nombres y el uso de sus funciones sean los que espera).
+
+## 002 — Ø interior del rollo 1.016 m en la app y en el historial (2026-12-01, agente; decisión de Max)
+Archivo y función: `src/furnace.js` (`DIAM_INT_MM = 1016`, una sola constante para el patio, `pesoMax`/`pesoMin`, el 3D, el
+modo En vivo y el `d_int` que `rolloDeApp` pasa a `Rollo`) y `tools/dosis_historial.py` (`D_INT_HIST = 1.016`, que se pasa
+como `d_int` a `Rollo`). **No se tocó** `D_INT = 0.508` en `fisica/` ni en `src/fisica/constantes.js`: la carga de referencia
+del notebook se queda con su 0.508 m (la vista Modelo lo rotula «Ø interior 0.508 m, como en el notebook»), así su
+reproducción y la paridad no cambian. Ninguna ecuación cambia: es un parámetro de entrada de `Rollo` que ya existía.
+Antes: 0.508 m (D_INT del notebook) en la app y en el historial. Después: 1.016 m en la app y en el historial.
+Por qué: decisión de Max (Ø interior real del rollo en planta).
+Validación numérica — dosis del punto frío de la carga de referencia (práctica 18.25 + 8 + 8 h, h_ref 90, 24×16):
+| Rollo | Ø ext con 0.508 | dosis con 0.508 | Ø ext con 1.016 | dosis con 1.016 |
+|---|---|---|---|---|
+| 1# | 1.724 m | 0.754 h-eq | 1.935 m | 1.471 h-eq |
+| 2# | 1.654 m | 0.382 | 1.874 m | 1.014 |
+| 3# | 1.386 m | 0.711 | 1.641 m | 1.598 |
+| 4# | 1.395 m | 0.566 | 1.649 m | 1.328 |
+Con 0.508 se reproducen las dosis del notebook (0.754 / 0.382 / 0.711 / 0.566). Con 1.016 la pared del rollo es más delgada
+y la dosis del punto frío sube ×1.9–2.7.
+Historial (`datos/dosis_historial.csv`, 3 488 rollos, 16×12): mediana de la dosis 0.59 → 1.32 h-eq (p5 0.665, p95 2.339).
+Ø exterior del historial con 1.016: p1 1.590 · mediana 1.898 · p99 2.002 · máx 2.031 m → **el 76 % de los rollos pasa de
+D_EXT_MAX = 1.829 m** (fuera de `Rollo.validar()`). O el Ø interior real no es 1.016 para todos, o el 1.829 no es un tope
+duro, o el peso/ancho del Excel no es el de la bobina en el horno. Hay que confirmarlo.
+App: Ø exterior entre `OD_MIN` = 1.59 m (p1 del historial, redondeado) y 1.829 m; el peso del simulador va de
+`pesoMin(ancho)` a `pesoMax(ancho)` (720 mm: 7.6–10.2 t; 1 320 mm: 12.2–18.8 t). Rollos del patio de ejemplo ajustados:
+cs08 22→18 t, if07 18→15, cs10 20→17, cs15 18→15, gr20 18→14, ms12 20→16.
+Quién debe confirmarlo: Max (Ø interior y el 76 % fuera de 1.829 m) y Paulina (que su carga de referencia siga en 0.508).

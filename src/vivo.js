@@ -1,6 +1,6 @@
 // Modo en vivo del Horno 3D: la carga, la receta y el tiempo transcurrido de una base salen del store en vivo
 // (src/datos/store.js), nunca del estado del simulador de recetas. La parte pura se prueba en Node (test/vivo.mjs).
-import { HORNOS, PATIO, MAX_ROLLOS, pila } from './furnace.js';
+import { HORNOS, MAX_ROLLOS, DIAM_INT_MM, pila } from './furnace.js';
 import { SECTORES } from './model.js';
 import { store } from './datos/store.js';
 import { ahoraDe, derivarBase } from './datos/tabla.js';
@@ -8,13 +8,12 @@ import { ahoraDe, derivarBase } from './datos/tabla.js';
 export const idRolloVivo = (posicion) => `v${posicion}`;
 export const posicionDeId = (id) => (typeof id === 'string' && /^v\d+$/.test(id) ? +id.slice(1) : null);
 
-// Carga de la base → rollos con el formato del motor. El diámetro interior es un supuesto de ejemplo (el de un rollo
-// del patio con la misma familia, espesor y ancho; si no hay, 508 mm). Si la pila no cabe en el horno se descartan
+// Carga de la base → rollos con el formato del motor. El diámetro interior es el de toda la app (DIAM_INT_MM = 1016 mm,
+// decisión de Max). Si la pila no cabe en el horno se descartan
 // los de arriba (el gateway no manda la altura de la carga).
 export function rollosDeCarga(carga = [], horno = 'h2') {
   const lista = [...carga].sort((a, b) => a.posicion - b.posicion).slice(0, MAX_ROLLOS).map((c) => {
-    const tipo = PATIO.find((p) => p.familia === c.familia && p.espesor === c.espesor && p.ancho === c.ancho) || {};
-    return { id: idRolloVivo(c.posicion), modelo: 'planta', diamInt: tipo.diamInt || 508, familia: c.familia, espesor: c.espesor, ancho: c.ancho, peso: c.peso,
+    return { id: idRolloVivo(c.posicion), modelo: 'planta', diamInt: DIAM_INT_MM, familia: c.familia, espesor: c.espesor, ancho: c.ancho, peso: c.peso,
       reduccion: c.reduccion, sector: SECTORES[c.destino] ? c.destino : 'general', rollo: c.rollo, posicion: c.posicion };
   });
   const lim = (HORNOS[horno] || HORNOS.h2).alturaMax;

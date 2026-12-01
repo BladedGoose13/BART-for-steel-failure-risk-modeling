@@ -19,7 +19,8 @@ Supuestos — POR CONFIRMAR CON PAULINA (también en docs/12_codigo_real.md §7 
      repetidas (n hasta 6: el reparto de caudal de Yang vale para n rollos) y que caben en la altura útil (cabe_la_pila).
      Las demás se excluyen y se cuentan.
   5. Rollo: espesor = `RH- Espesor`, ancho = `RH- Ancho`, peso = `RH- Peso Entrada`, espesor de entrada =
-     `TDM- Espesor Entrada` (mm → m). Ø interior 508 mm (D_INT). Una fila por Material (el Excel repite rollos por las
+     `TDM- Espesor Entrada` (mm → m). Ø interior D_INT_HIST = 1.016 m (decisión de Max, 2026-12-01; antes 0.508 =
+     D_INT del notebook, que NO se cambia: solo se pasa d_int=1.016 a Rollo; ver docs/CAMBIOS_FISICA.md 002). Una fila por Material (el Excel repite rollos por las
      muestras de laboratorio). Los rollos fuera de los rangos de Rollo.validar() se simulan igual y se marcan
      (`fuera_de_rango`): validar() es para cargas nuevas, el historial es lo que pasó en planta.
   6. Malla 16×12 (la del optimizador, a 0.6 % de la fina); se verifican 20 rollos contra 24×16.
@@ -37,6 +38,7 @@ RAIZ = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
 
 H_REF = 90.0
+D_INT_HIST = 1.016   # m, Ø interior del rollo en planta (decisión de Max); el notebook usa D_INT = 0.508
 NR, NZ = 16, 12
 
 
@@ -76,7 +78,7 @@ def armar_cargas(d):
         for _, r in g.iterrows():
             ent = r["TDM- Espesor Entrada"]
             ro = Rollo("x", r["RH- Espesor"] * 1e-3, r["RH- Ancho"] * 1e-3, r["RH- Peso Entrada"],
-                       ent * 1e-3 if ent == ent and ent > 0 else None, validar=False)
+                       ent * 1e-3 if ent == ent and ent > 0 else None, d_int=D_INT_HIST, validar=False)
             try:
                 ro.validar(); fuera.append(False)
             except ValueError:
@@ -85,7 +87,7 @@ def armar_cargas(d):
         if not cabe_la_pila(rollos):
             excluir("la pila no cabe en la altura útil", n); continue
         cargas.append({"carga": carga, "materiales": list(g["Material"]), "rollos": rollos, "fuera": fuera,
-                       "T_sat": T_sat, "T_sat_imputada": imputada, "t_sat_h": t_min / 60.0})
+                       "d_ext": [ro.d_ext for ro in rollos], "T_sat": T_sat, "T_sat_imputada": imputada, "t_sat_h": t_min / 60.0})
     return cargas, excluidas
 
 
@@ -119,7 +121,7 @@ def main():
         for k, (mat, ds) in enumerate(zip(c["materiales"], dosis)):
             filas.append({"Material": mat, "dosis": ds, "carga": c["carga"], "posicion": k + 1, "n_rollos": len(c["rollos"]),
                           "T_sat_C": round(c["T_sat"], 2), "T_sat_imputada": c["T_sat_imputada"], "t_sat_h": round(c["t_sat_h"], 3),
-                          "t_cal_h": t_cal, "fuera_de_rango": c["fuera"][k]})
+                          "t_cal_h": t_cal, "fuera_de_rango": c["fuera"][k], "d_ext_m": round(c["d_ext"][k], 4)})
     det = pd.DataFrame(filas)
     (RAIZ / "datos").mkdir(exist_ok=True)
     det[["Material", "dosis"]].to_csv(RAIZ / "datos" / "dosis_historial.csv", index=False)
@@ -128,6 +130,8 @@ def main():
     print(f"dosis del punto frío: min {det.dosis.min():.3f} · p5 {q[0.05]:.3f} · mediana {q[0.5]:.3f} · p95 {q[0.95]:.3f} · max {det.dosis.max():.3f} h-eq")
     print(f"  dentro de 0.3–6 h-eq (HISTORIAL de la app): {100 * det.dosis.between(0.3, 6).mean():.1f} %")
     print(f"  T_sat imputada en {det.T_sat_imputada.mean() * 100:.1f} % de los rollos · fuera de rango (validar) {det.fuera_de_rango.mean() * 100:.1f} %")
+    q_ext = det["d_ext_m"].quantile([0.01, 0.5, 0.99])
+    print(f"  Ø exterior (d_int {D_INT_HIST} m): p1 {q_ext[0.01]:.3f} · mediana {q_ext[0.5]:.3f} · p99 {q_ext[0.99]:.3f} · max {det.d_ext_m.max():.3f} m")
     print(f"  cargas por n de rollos: {det.groupby('carga').n_rollos.first().value_counts().sort_index().to_dict()}")
     print(f"  simulación 16×12: {time.time() - t0:.0f} s")
     # verificación de malla: 20 rollos (de 5 cargas al azar con semilla fija) contra 24×16

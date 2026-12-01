@@ -2,7 +2,7 @@
 import { COSTOS, cargarTablaModelo, configurarModelo, evaluar, optimizarCarga, rolloCritico, decision } from './model.js';
 import { gas, T_ENFRIAMIENTO } from './engine.js';
 import { calcular, CANDIDATOS } from './worker.js';
-import { HORNOS, HORNO_INICIAL, PATIO, MAX_ROLLOS, pila, paraMotor, nombreRollo } from './furnace.js';
+import { HORNOS, HORNO_INICIAL, PATIO, MAX_ROLLOS, DIAM_INT_MM, pila, paraMotor, nombreRollo } from './furnace.js';
 import { paraFisica, gasDe, tCalDeCarga } from './fisica/simulacion.js';
 import { T_ENF_H, POTENCIA_W } from './fisica/constantes.js';
 import { PanelHorno, PanelReceta, Pila, PanelRollo, Visor } from './horno.jsx';
@@ -209,7 +209,7 @@ function App() {
     const k = HORNOS[b.horno] ? b.horno : 'h2';
     const nuevos = (b.carga || []).slice(0, MAX_ROLLOS).map((c) => {
       const tipo = PATIO.find((p) => p.familia === c.familia && p.espesor === c.espesor && p.ancho === c.ancho) || {};
-      return { modelo: tipo.modelo || 'planta', diamInt: tipo.diamInt || 508, familia: c.familia, espesor: c.espesor, ancho: c.ancho, peso: c.peso, reduccion: c.reduccion,
+      return { modelo: tipo.modelo || 'planta', diamInt: DIAM_INT_MM, familia: c.familia, espesor: c.espesor, ancho: c.ancho, peso: c.peso, reduccion: c.reduccion,
         sector: SECTORES[c.destino] ? c.destino : 'general', rollo: c.rollo, id: nuevoId() };
     });
     let l = nuevos;
@@ -220,7 +220,7 @@ function App() {
   };
   // Datos y conexión → simulador: rollos importados de Excel/CSV; entran los que caben en el horno actual
   const importarRollos = (lista) => {
-    let l = lista.slice(0, MAX_ROLLOS).map((c) => ({ modelo: 'importado', diamInt: 508, ...c, id: nuevoId() }));
+    let l = lista.slice(0, MAX_ROLLOS).map((c) => ({ modelo: 'importado', ...c, diamInt: DIAM_INT_MM, id: nuevoId() }));
     while (l.length > 1 && pila(l).altura > H.alturaMax + 1e-6) l = l.slice(0, -1);
     setRollos(l); setSeleccion(null); ir({ vista: 'horno', pestana: 'carga' });
     avisar(`${l.length} de ${lista.length} rollos importados al simulador${l.length < lista.length ? ' (los demás no caben en el horno)' : ''}`);

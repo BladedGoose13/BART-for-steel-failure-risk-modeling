@@ -1,5 +1,5 @@
 // Vista principal: el horno en 3D, la carga (arrastrar y soltar) y la animación del recocido.
-import { HORNOS, PATIO, MAX_ROLLOS, OD_MAX, pila, pesoMax, nombreRollo } from './furnace.js';
+import { HORNOS, PATIO, MAX_ROLLOS, OD_MAX, pila, pesoMax, pesoMin, nombreRollo } from './furnace.js';
 import { FAMILIAS, SECTORES } from './model.js';
 import { geometria, erroresRollo } from './fisica/simulacion.js';
 import { crearEscena } from './scene3d.js';
@@ -167,7 +167,7 @@ export function Pila({ rollos, setRollos, horno, seleccion, setSeleccion, critic
 
 // ---------- Rollo seleccionado (el nombre y la posición van en la cabecera del panel) ----------
 export function PanelRollo({ r, k, set, quitar, alturaLibre }) {
-  const max = pesoMax(r.ancho, r.diamInt), anchoMax = Math.min(1320, Math.floor((alturaLibre * 1000 + r.ancho) / 10) * 10);
+  const max = pesoMax(r.ancho, r.diamInt), min = pesoMin(r.ancho, r.diamInt), anchoMax = Math.min(1320, Math.floor((alturaLibre * 1000 + r.ancho) / 10) * 10);
   const errores = erroresRollo(r);
   return (
     <div className="ajustes-rollo" aria-label={`Rollo de la posición ${k + 1}`}>
@@ -175,12 +175,11 @@ export function PanelRollo({ r, k, set, quitar, alturaLibre }) {
       <Switch etiqueta="Destino" chico valor={r.sector} onChange={(v) => set({ sector: v })} opciones={Object.keys(SECTORES).map((s) => [s, SECTOR_CORTO[s]])} />
       <div className="en-linea"><Switch etiqueta="Familia" chico valor={r.familia} onChange={(v) => set({ familia: v })} opciones={Object.keys(FAMILIAS).map((f) => [f, f])} /></div>
       <div className="rejilla-2">
-        <Deslizador etiqueta="Espesor" valor={r.espesor} min={0.3} max={3.45} paso={0.05} dec={2} unidad="mm" onChange={(v) => set({ espesor: v, peso: Math.min(r.peso, pesoMax(r.ancho, r.diamInt, v)) })} />
-        <Deslizador etiqueta="Ancho" valor={r.ancho} min={720} max={Math.max(720, anchoMax)} paso={10} unidad="mm" onChange={(v) => set({ ancho: v, peso: Math.min(r.peso, pesoMax(v, r.diamInt, r.espesor)) })} />
-        <Deslizador etiqueta="Peso" valor={Math.min(r.peso, max)} min={7.7} max={Math.max(8, max)} paso={0.1} dec={1} unidad="t" onChange={(v) => set({ peso: v })} />
+        <Deslizador etiqueta="Espesor" valor={r.espesor} min={0.3} max={3.45} paso={0.05} dec={2} unidad="mm" onChange={(v) => set({ espesor: v })} />
+        <Deslizador etiqueta="Ancho" valor={r.ancho} min={720} max={Math.max(720, anchoMax)} paso={10} unidad="mm" onChange={(v) => set({ ancho: v, peso: Math.min(Math.max(r.peso, pesoMin(v, r.diamInt)), pesoMax(v, r.diamInt)) })} />
+        <Deslizador etiqueta="Peso" valor={Math.min(Math.max(r.peso, min), max)} min={min} max={Math.max(min + 0.1, max)} paso={0.1} dec={1} unidad="t" onChange={(v) => set({ peso: v })} />
         <Deslizador etiqueta="Reducción" valor={r.reduccion} min={40} max={81} paso={1} unidad="%" onChange={(v) => set({ reduccion: v })} />
       </div>
-      <div className="en-linea"><Switch etiqueta="Ø interior (mm)" chico valor={r.diamInt} onChange={(v) => set({ diamInt: v, peso: Math.min(r.peso, pesoMax(r.ancho, v)) })} opciones={[[508, '508'], [610, '610'], [762, '762']]} /></div>
       <button className="boton fantasma-btn" onClick={quitar}>Quitar de la carga</button>
     </div>
   );

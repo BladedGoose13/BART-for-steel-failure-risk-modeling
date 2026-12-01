@@ -43,18 +43,25 @@ export const HORNOS_VIVO = Object.keys(HORNOS).filter((k) => !HORNOS[k].soloSimu
 
 export const DIAM_CAMPANA = D_CAMPANA;      // m, campana del horno del notebook [TERNIUM]
 export const OD_MAX = D_EXT_MAX;            // m, diámetro exterior máximo de un rollo [TERNIUM]
+// m, Ø exterior mínimo: percentil 1 del historial de Ternium con Ø interior 1.016 m (1.590 m, tools/dosis_historial.py,
+// 2026-12-01), redondeado a 1.59. Siempre mayor que DIAM_INT_MM.
+export const OD_MIN = 1.59;
+// Ø interior del rollo (mandril) en TODA la app: patio, pesoMax/pesoMin, 3D, En vivo y el Rollo de Paulina (d_int).
+// Decisión de Max (2026-12-01): 1.016 m. El notebook de Paulina usa D_INT = 0.508 m y NO se cambia (su carga de referencia
+// se queda así en la vista Modelo); ver docs/CAMBIOS_FISICA.md 002.
+export const DIAM_INT_MM = 1016;
 export const PLACA_BASE = E_BASE, PLACA = E_PLACA, MAX_ROLLOS = 4;   // [DERIVADO] por Paulina: base 49 mm, placas 83 mm
 
 // Rollos de ejemplo para armar la carga (no son rollos de Ternium). Cada uno lleva su destino (spec del cliente).
 // Dentro de los rangos de Rollo.validar() de Paulina: espesor 0.30–3.49 mm, ancho 720–1320 mm, peso 7.6–23.0 t,
-// Ø exterior ≤ 1.829 m, reducción 40–81 %.
+// Ø exterior entre OD_MIN y 1.829 m con Ø interior 1.016 m (peso entre pesoMin y pesoMax del ancho), reducción 40–81 %.
 export const PATIO = [
-  { modelo: 'cs08', familia: 'CS', espesor: 0.8, ancho: 1270, peso: 22, reduccion: 65, diamInt: 508, sector: 'general' },
-  { modelo: 'if07', familia: 'IF', espesor: 0.7, ancho: 1070, peso: 18, reduccion: 75, diamInt: 508, sector: 'automotriz' },
-  { modelo: 'cs10', familia: 'CS', espesor: 1.0, ancho: 1220, peso: 20, reduccion: 62, diamInt: 508, sector: 'general' },
-  { modelo: 'cs15', familia: 'CS', espesor: 1.5, ancho: 1070, peso: 18, reduccion: 55, diamInt: 508, sector: 'general' },
-  { modelo: 'gr20', familia: 'GR50', espesor: 2.0, ancho: 1000, peso: 18, reduccion: 50, diamInt: 508, sector: 'construccion' },
-  { modelo: 'ms12', familia: 'MS', espesor: 1.2, ancho: 1150, peso: 20, reduccion: 60, diamInt: 508, sector: 'construccion' },
+  { modelo: 'cs08', familia: 'CS', espesor: 0.8, ancho: 1270, peso: 18, reduccion: 65, diamInt: DIAM_INT_MM, sector: 'general' },
+  { modelo: 'if07', familia: 'IF', espesor: 0.7, ancho: 1070, peso: 15, reduccion: 75, diamInt: DIAM_INT_MM, sector: 'automotriz' },
+  { modelo: 'cs10', familia: 'CS', espesor: 1.0, ancho: 1220, peso: 17, reduccion: 62, diamInt: DIAM_INT_MM, sector: 'general' },
+  { modelo: 'cs15', familia: 'CS', espesor: 1.5, ancho: 1070, peso: 15, reduccion: 55, diamInt: DIAM_INT_MM, sector: 'general' },
+  { modelo: 'gr20', familia: 'GR50', espesor: 2.0, ancho: 1000, peso: 14, reduccion: 50, diamInt: DIAM_INT_MM, sector: 'construccion' },
+  { modelo: 'ms12', familia: 'MS', espesor: 1.2, ancho: 1150, peso: 16, reduccion: 60, diamInt: DIAM_INT_MM, sector: 'construccion' },
 ];
 export const nombreRollo = (r) => `${r.familia} ${r.espesor.toFixed(2)} × ${r.ancho}`;
 
@@ -78,8 +85,13 @@ export function carasDe(k, n, h) {
 // Peso máximo para que el rollo no pase de Ø exterior 1.829 m ni de 23.0 t (Rollo.validar de Paulina).
 // Con la geometría de Paulina el Ø exterior no depende del espesor: r2² = r1² + peso / (ρ·π·ancho).
 export function pesoMax(ancho, diamInt) {
-  const Ro = OD_MAX / 2, Ri = (diamInt || D_INT * 1000) / 2000;
+  const Ro = OD_MAX / 2, Ri = (diamInt || DIAM_INT_MM) / 2000;
   return Math.min(23.0, Math.floor(RHO * Math.PI * (ancho / 1000) * (Ro * Ro - Ri * Ri) / 1000 * 10) / 10);
+}
+// Peso mínimo para que el Ø exterior no baje de OD_MIN (percentil 1 del historial) ni de 7.6 t (Rollo.validar).
+export function pesoMin(ancho, diamInt) {
+  const Ro = OD_MIN / 2, Ri = (diamInt || DIAM_INT_MM) / 2000;
+  return Math.max(7.6, Math.ceil(RHO * Math.PI * (ancho / 1000) * (Ro * Ro - Ri * Ri) / 1000 * 10) / 10);
 }
 
 // Parámetros térmicos de cada rollo para el motor v0.3 (En vivo, gateway, planta virtual)
