@@ -141,6 +141,28 @@ JS a partir de esas curvas (eso es lo que hace la celda 50).
 3. La app carga `datos/modelo_tabla.json` si existe al construir en local y si no la de ejemplo; el dominio válido de
    dosis (`HISTORIAL`) sale de `tabla.dominio`. El `dist/` que se construye con la tabla real **no se sube**.
 
+### Estado al 2026-12-01 (noche)
+
+- **Hecho:** `tools/dosis_historial.py` → `datos/dosis_historial.csv` (local): 822 cargas, 3 488 rollos, 13 excluidos
+  (9 por tiempo de saturación inválido o distinto dentro de la carga, 4 por posiciones con huecos/repetidas); 620 cargas
+  de 4 rollos, 201 de 5 y 1 de 3. Dosis del punto frío: mediana 0.59 h-eq (p5 0.24, p95 1.29); 89.9 % dentro de 0.3–6.
+  Malla 16×12 contra 24×16 en 20 rollos: 0.73 % de diferencia media, 1.15 % máxima. 62 s en paralelo.
+- **Supuestos — por confirmar con Paulina:** (1) T de saturación en °F, faltante = 0 → se usa T_SAT = 671.7 °C en el
+  **35 %** de los rollos (bandera en `dosis_historial_detalle.csv`); (2) tiempo de saturación en **minutos** (mediana 479.6
+  → 8.0 h, igual a sus 7.99 h); (3) t_cal por balance de energía de la carga (celda 20), enfriamiento 8 h; (4) carga =
+  `RH- Carga`, posición = `RH- Posicion` (1 abajo); se aceptan cargas de 3 a 6 rollos si las posiciones son 1..n y cabe la
+  pila (el reparto de caudal de Yang vale para n rollos); (5) Ø interior 508 mm; los rollos fuera de `Rollo.validar()`
+  (0.8 %) se simulan igual y se marcan; (6) h_ref 90.
+- **Bloqueado:** el notebook de Max (`tools/correr_bart.py`, sin editarlo; como Jupyter, con el directorio de trabajo en
+  `notebooks/` y el Excel copiado a `datos/Recocido -Tec.xlsx`) **entrena** (celda 13, ~30 s, sin g++), pero fallan la
+  predicción y la exportación: celda 22 `ValueError: operands could not be broadcast together with shapes (16000,162)
+  (4000,1)` en `prob_falla`, y en cascada 24/26 (`cv` no definido), 30 (`cannot reshape array of size 3240000 into shape
+  (350)`) y 31 (`sigma` no definido). Hay `ImplicitFreezeWarning` en la celda 15: con pymc 6.4 `sample_posterior_predictive`
+  deja **congelado `mu`** cuando cambia el `x` (`pm.set_data`), así que la «predicción» sale con la forma del
+  entrenamiento. Sugerencia para Max (en su notebook): pasar `sample_vars=["mu"]` (o `var_names`) a
+  `sample_posterior_predictive`, o correrlo con la versión en que lo probó. Mientras tanto **no hay `modelo_tabla.json`
+  real** y la app usa el modelo de ejemplo.
+
 ## 8. Datos y repo público
 
 - El repo es público. El notebook de Paulina ya viene **sin IDs** (entrada 000 de `CAMBIOS_FISICA.md`), pero trae
