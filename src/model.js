@@ -140,13 +140,15 @@ export function evaluar(p, dosis, sector, { curvas = false } = {}) {
   const lim = spec(), tReq = dosisRequerida(p);
   const { mu, sigma } = predecir(p, dosis), N = mu[0].length;
   const pDraw = new Float64Array(N);
+  // P(fuera) = máx. de las P por propiedad, NO 1 − Π(1 − p_k): en los datos cedencia y elongación fallan juntas
+  // (6.0 % y 5.0 % por separado, 6.4 % en total); tratarlas como independientes contaba dos veces las fallas.
   for (let d = 0; d < N; d++) {
-    let pasa = 1;
+    let pMax = 0;
     for (let k = 0; k < 3; k++) {
       const v = mu[k][d], s = sigma[k];
-      pasa *= 1 - (Phi((lim.lo[k] - v) / s) + (1 - Phi((lim.hi[k] - v) / s)));
+      pMax = Math.max(pMax, Phi((lim.lo[k] - v) / s) + (1 - Phi((lim.hi[k] - v) / s)));
     }
-    pDraw[d] = 1 - pasa;
+    pDraw[d] = pMax;
   }
   const orden = Float64Array.from(pDraw).sort();
   const props = PROPIEDADES.map((pr, k) => {

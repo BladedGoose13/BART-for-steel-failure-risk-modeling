@@ -777,3 +777,11 @@ capturas revisadas a 1440×900, 1280×720 y 390×844. Capturas finales en `docs/
   (capturas `test/capturas/pesqueria-*.png`): en Enfriamiento no hay campana de enfriamiento y la de calentamiento sigue
   puesta («Quemadores apagados (misma campana)»); al final del ciclo se levanta.
 - Pruebas: `npm test` 0; e2e de Modelo «todo bien», sin errores de consola. `dist/` con la tabla real: NO se sube ni se commitea.
+- **P(fuera) = máx(p_cedencia, p_elongación)** en la app (`evaluar`, `src/model.js`), en vez de 1 − Π(1 − p_k). En los datos
+  (1 341 rollos con laboratorio) cedencia y elongación fallan juntas: 6.0 % por cedencia > 40 ksi, 5.0 % por elongación < 30 %,
+  6.4 % en total; tratarlas como independientes contaba dos veces las fallas. Con la tabla real, promedio de P(fuera) predicha
+  en esos rollos: 25.0 % antes → **18.6 % ahora** contra **6.4 % observado**. El resto del exceso viene de cada propiedad:
+  el BART predice P(ced > 40) = 12.9 % (observado 6.0 %) y P(elo < 30) = 14.1 % (observado 5.0 %), así que falta calibrar la
+  dispersión (σ) o el sesgo de cada propiedad. **No se cambió** `notebooks/bart_recocido.py` (`prob_falla`) ni la celda 17:
+  `.claude/settings.json` bloquea leer `notebooks/`; ese cambio lo hace Max (o se ajusta el permiso). Por eso tampoco se
+  volvió a correr el script (sin el cambio sale lo mismo; además `.venv` no tiene numpy: usar `.venv-fisica`).
