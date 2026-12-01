@@ -1,0 +1,31 @@
+{
+  "aviso": "Catálogo de hornos por sitio (docs/13_simulacion_y_vivo.md §2). Todo lo que no tiene fuente explícita es EJEMPLO: no hay layout ni lista de bases de Ternium. El tipo de cada horno es una clave de HORNOS en src/furnace.js.",
+  "tipos": {
+    "paulina": {
+      "atmosfera": "H2", "hRefLat": 90, "potencia_W": 369000, "tauEnf_h": 8.5, "alturaUtil_m": 5.25, "diamCampana_m": 2.451,
+      "ventilador_cfm": 52000, "cambiaCampanaEnfriamiento": true,
+      "fuente": "Ternium vía notebook de Paulina (planta por confirmar); cambiaCampanaEnfriamiento: ejemplo"
+    },
+    "pesqueria": {
+      "atmosfera": "H2", "hRefLat": 90, "potencia_W": 369000, "tauEnf_h": 8.5, "alturaUtil_m": 5.25, "diamCampana_m": 2.451,
+      "cambiaCampanaEnfriamiento": false,
+      "fuente": "Max (confirmado): en Pesquería el horno no cambia de campana para enfriar; la campana se levanta al final. Lo demás: ejemplo (valores del notebook)"
+    },
+    "h2": { "atmosfera": "H2", "hRefLat": 150, "cambiaCampanaEnfriamiento": true, "fuente": "ejemplo" },
+    "hnxAlta": { "atmosfera": "HNx", "hRefLat": 120, "cambiaCampanaEnfriamiento": true, "fuente": "ejemplo" },
+    "hnx": { "atmosfera": "HNx", "hRefLat": 49, "cambiaCampanaEnfriamiento": true, "fuente": "ejemplo" }
+  },
+  "sitios": [
+    {
+      "id": "pesqueria", "nombre": "Pesquería", "fuente": "nombre del sitio: Max; bases y layout: ejemplo",
+      "bases": [
+        { "id": "B01", "tipo": "pesqueria" }, { "id": "B02", "tipo": "pesqueria" }, { "id": "B03", "tipo": "pesqueria" },
+        { "id": "B04", "tipo": "pesqueria" }, { "id": "B05", "tipo": "pesqueria" }, { "id": "B06", "tipo": "pesqueria" }
+      ]
+    },
+    {
+      "id": "sitio-ejemplo", "nombre": "Sitio de ejemplo", "fuente": "ejemplo",
+      "bases": [ { "id": "E01", "tipo": "h2" }, { "id": "E02", "tipo": "hnxAlta" }, { "id": "E03", "tipo": "hnx" } ]
+    }
+  ]
+}

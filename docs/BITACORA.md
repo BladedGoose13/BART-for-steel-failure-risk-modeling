@@ -649,3 +649,15 @@ Rama local `noche/2026-12-01`, **sin push**. Progreso en `docs/ESTADO_NOCHE.md`.
   capturas (mismo patrón: núcleo frío en el 2#, gradiente radial, el gas por delante en el calentamiento); el shading es
   bilineal (aproxima su `gouraud`); su figura muestra 6 paneles por instante y aquí hay uno animado con marcas en esos
   instantes.
+
+## N8 — Catálogo de hornos por sitio (hecho antes que N7 por tiempo; N7 queda pendiente)
+
+- `config/hornos.json`: tipos (atmósfera, h_ref, potencia, τ, altura útil, Ø campana, `cambiaCampanaEnfriamiento`, `fuente`) y
+  sitios → bases. **Pesquería no cambia de campana para enfriar** (confirmado por Max); lo demás de Pesquería y todo el
+  «Sitio de ejemplo» va marcado ejemplo. No se inventaron sitios: solo Pesquería (nombre de Max) y uno de ejemplo.
+- Nuevo tipo `pesqueria` en `HORNOS`. En el 3D (`scene3d.js`) la campana de calentamiento se queda puesta durante el
+  enfriamiento con los quemadores apagados y se levanta al final; la de enfriamiento no baja; la leyenda dice «Quemadores
+  apagados (misma campana)» en vez de «Aire de enfriamiento». La propiedad viaja en `proceso.cambiaCampana`.
+- **Física del enfriamiento de Pesquería: sin cambio.** No hay dato de cómo enfría el gas con la campana de calentamiento
+  puesta; se conserva la curva de Paulina (τ 8.5 h) y se dice en la ficha del horno. Cambiarla sería física nueva.
+- El catálogo todavía no alimenta la Planta en vivo (las 24 bases de la demo siguen con sus tipos); eso es N11.

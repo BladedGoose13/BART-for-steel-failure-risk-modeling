@@ -696,14 +696,17 @@ export function crearEscena(lienzo, capa, { alPasar = () => {}, alElegir = () =>
 
     // Campanas: bajan en orden (interior, luego la de afuera) y suben al revés
     const abierto = typeof p.abierto === 'function' ? p.abierto() : p.abierto, finSat = p.tR + p.tS;
-    const quiere = { int: abierto ? 1 : 0, cal: !abierto && t < finSat ? 0 : 1, enf: !abierto && t >= finSat ? 0 : 1 };
+    // Hornos sin cambio de campana (Pesquería, confirmado por Max): la de calentamiento se queda durante el enfriamiento
+    // con los quemadores apagados y se levanta solo al final; la de enfriamiento no se usa.
+    const cambia = p.cambiaCampana !== false, conCal = (tt) => tt < finSat || !cambia;
+    const quiere = { int: abierto ? 1 : 0, cal: !abierto && conCal(t) ? 0 : 1, enf: !abierto && !conCal(t) ? 0 : 1 };
     const meta = { ...quiere };
     if (levante.int > 0.06) { meta.cal = 1; meta.enf = 1; }
     if (quiere.int === 1 && (levante.cal < 0.97 || levante.enf < 0.97)) meta.int = 0;
     if (quiere.enf === 0 && levante.cal < 0.97) meta.enf = 1;
     if (quiere.cal === 0 && levante.enf < 0.97) meta.cal = 1;
     for (const k of ['int', 'cal', 'enf']) { const d = meta[k] - levante[k]; levante[k] += Math.sign(d) * Math.min(Math.abs(d), dt * 1.15); }
-    const cerrado = levante.int < 0.02 && (t < finSat ? levante.cal < 0.02 : levante.enf < 0.02);
+    const cerrado = levante.int < 0.02 && (conCal(t) ? levante.cal < 0.02 : levante.enf < 0.02);
     estado.cerrado = !estado.capas.campanas || abierto || cerrado;
 
     // Ventilador, quemadores y aire de enfriamiento

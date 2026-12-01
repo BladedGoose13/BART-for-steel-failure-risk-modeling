@@ -11,7 +11,7 @@ haz commit al terminar CADA tarjeta (y a la mitad de las largas, con «en curso:
 - [x] N5 Vista Modelo (pedidos de Paulina)
 - [ ] N6 BART real local (dosis_historial → modelo_tabla)
 - [ ] N7 Simulación individual / En vivo
-- [ ] N8 Catálogo de hornos por sitio (Pesquería sin cambio de campana)
+- [x] N8 Catálogo de hornos por sitio (Pesquería sin cambio de campana) — 3D listo; física del enfriamiento sin cambio (sin dato)
 - [ ] N9 Gemelo con la física real + t* automático
 - [ ] N10 Paneles de media pantalla
 - [ ] N11 Planta: minimapa, búsqueda por ID, laboratorio

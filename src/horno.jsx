@@ -19,7 +19,7 @@ export function PanelHorno({ horno, cambiarHorno }) {
     <div className="opciones" role="radiogroup" aria-label="Tipo de horno">
       {Object.entries(HORNOS).map(([k, h]) => (
         <button key={k} className="opcion" role="radio" aria-checked={horno === k} onClick={() => cambiarHorno(k)}>
-          <i className="radio" /><span><b>{h.nombre}</b><span>{h.descripcion}</span></span>
+          <i className="radio" /><span><b>{h.nombre}{h.fuente === 'ejemplo' && <em className="tenue"> · ejemplo</em>}</b><span>{h.descripcion}{h.notaFisica && horno === k ? ` ${h.notaFisica}` : ''}</span></span>
         </button>
       ))}
     </div>
@@ -286,7 +286,7 @@ export function Visor({ escenaRef, rollos, sims, horno, receta, vista, setVista,
   const gases = [['gas', 'Atmósfera protectora', vista.gas]];
   if (vista.campanas && t > 0 && t < proceso.tR + 0.01) gases.push(['comb', 'Combustión', vista.gas]);
   if (vista.campanas && t > proceso.tR && t < finSat) gases.push(['comb', 'Quemadores en mantenimiento', vista.gas]);
-  if (vista.campanas && t >= finSat && t < proceso.tEnd) gases.push(['aire', 'Aire de enfriamiento', vista.gas]);
+  if (vista.campanas && t >= finSat && t < proceso.tEnd) gases.push(proceso.cambiaCampana === false ? ['comb', 'Quemadores apagados (misma campana)', vista.gas] : ['aire', 'Aire de enfriamiento', vista.gas]);
   const herramientas = [
     ['campanas', 'Campanas', Icono.campana], ['gas', 'Gases', Icono.gas], ['corte', 'Corte', Icono.corte], ['giro', 'Girar solo', Icono.girar],
   ];

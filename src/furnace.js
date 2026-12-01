@@ -11,21 +11,28 @@ import { E_BASE, E_PLACA, H_UTIL, D_CAMPANA, D_EXT_MAX, D_INT, H_REF_LAT, POTENC
 
 export const HORNOS = {
   paulina: {
-    nombre: 'H₂ · horno del notebook', descripcion: 'Datos de Ternium vía el notebook de Paulina: h_ref 90 W/m²K (abierto, 49–150), 369 kW útiles, τ enfr. 8.5 h · planta por confirmar',
+    nombre: 'H₂ · horno del notebook', descripcion: 'Ternium vía el notebook de Paulina: h_ref 90 (abierto, 49–150), 369 kW, τ enfr. 8.5 h; planta por confirmar',
     gas: 'H2', hRefLat: H_REF_LAT, potencia: POTENCIA_W, tauEnfFisica: TAU_ENF, alturaMax: H_UTIL, fuente: 'Ternium vía notebook de Paulina',
     h: 90, tRampa: 18, tauEnf: TAU_ENF,      // solo para el motor v0.3 (En vivo)
   },
+  pesqueria: {
+    nombre: 'H₂ · Pesquería', descripcion: 'Sin cambio de campana para enfriar (confirmado por Max). Física y medidas del notebook (ejemplo)',
+    gas: 'H2', hRefLat: H_REF_LAT, potencia: POTENCIA_W, tauEnfFisica: TAU_ENF, alturaMax: H_UTIL, cambiaCampanaEnfriamiento: false,
+    fuente: 'Max: sin cambio de campana · resto ejemplo (notebook de Paulina)',
+    notaFisica: 'Enfriamiento con la curva de Paulina (τ 8.5 h): no hay dato de cómo enfría este horno con la campana de calentamiento puesta.',
+    h: 90, tRampa: 18, tauEnf: TAU_ENF,
+  },
   h2: {
-    nombre: 'H₂ · alta convección', descripcion: 'Ejemplo: 100 % H₂ con ventilador de alta convección (h_ref 150, el extremo alto de Paulina)',
+    nombre: 'H₂ · alta convección', descripcion: '100 % H₂, h_ref 150 (extremo alto de Paulina)',
     gas: 'H2', h: 160, tRampa: 7, tauEnf: 4, alturaMax: 5.8, hRefLat: 150, fuente: 'ejemplo',
   },
   hnxAlta: {
-    nombre: 'HNx · alta convección', descripcion: 'Ejemplo: N₂ con 5 % H₂ y ventilador de alta convección',
+    nombre: 'HNx · alta convección', descripcion: 'N₂ + 5 % H₂, h_ref 120',
     gas: 'HNx', h: 120, tRampa: 9, tauEnf: 6, alturaMax: 5.4, hRefLat: 120, fuente: 'ejemplo',
     notaFisica: 'La física de Paulina modela H₂: este horno HNx (ejemplo) se simula con las propiedades del H₂ y h_ref 120.',
   },
   hnx: {
-    nombre: 'HNx · convencional', descripcion: 'Ejemplo: N₂ con 5 % H₂, ventilador convencional (h_ref 49, el extremo bajo de Paulina)',
+    nombre: 'HNx · convencional', descripcion: 'N₂ + 5 % H₂, h_ref 49 (extremo bajo de Paulina)',
     gas: 'HNx', h: 70, tRampa: 11, tauEnf: 8, alturaMax: 5.0, hRefLat: 49, fuente: 'ejemplo',
     notaFisica: 'La física de Paulina modela H₂: este horno HNx (ejemplo) se simula con las propiedades del H₂ y h_ref 49.',
   },
