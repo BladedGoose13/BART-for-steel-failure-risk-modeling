@@ -736,3 +736,24 @@ capturas revisadas a 1440×900, 1280×720 y 390×844. Capturas finales en `docs/
 4. `test.py` quedó sin commit (no lo pidió ninguna tarjeta). `.claude/settings.json` niega leer `notebooks/**`: al principio
    volqué las fuentes del de Paulina para traducirlo; si quieren que eso sea explícito, ajusten el permiso.
 5. El puerto 8765 lo tenía otro servidor esta noche: los e2e se corrieron con `BASE_URL=http://localhost:8766`.
+
+## Sesión corta 2026-12-01 (tarde): Ø interior 1.016 m, BART real, riesgo contra dosis
+
+- **`.gitignore`:** `datos/` → `/datos/` (antes también ignoraba `src/datos/`). Verificado: un archivo nuevo en `src/datos/`
+  aparece en `git status`; `datos/` sigue fuera.
+- **Ø interior 1.016 m (decisión de Max):** `DIAM_INT_MM = 1016` en `src/furnace.js`, única constante de la app (patio,
+  `pesoMax`/`pesoMin`, 3D, En vivo, `rolloDeApp` → `d_int` de `Rollo`). Se quitó el selector de Ø interior del panel del
+  rollo. `D_INT = 0.508` de `fisica/` y `src/fisica/constantes.js` NO se tocó (carga de referencia del notebook; la vista
+  Modelo la rotula «Ø interior 0.508 m, como en el notebook»; el canal interior del mapa se dibuja con el r1 de la carga).
+  Entrada 002 en `docs/CAMBIOS_FISICA.md` con las dosis de la carga de referencia con ambos valores.
+- **Dosis del historial** regenerada con `d_int = 1.016` (`tools/dosis_historial.py`, solo cambia el `d_int` que pasa a
+  `Rollo`; añade `d_ext_m` al detalle): 81 s, 3 488 rollos, mediana 1.318 h-eq (antes 0.59), malla 16×12 vs 24×16 0.37 %
+  media. La de 0.508 quedó en `datos/dosis_historial_d508.csv` (local). **Hallazgo:** con 1.016 la mediana del Ø exterior
+  es 1.898 m y el 76 % de los rollos pasa de D_EXT_MAX = 1.829 m → Max debe confirmar el Ø interior o el tope.
+- **Ø exterior realista:** `OD_MIN = 1.59` m (p1 del historial con 1.016, 1.590 redondeado) a 1.829 m. `pesoMin(ancho)` y
+  `pesoMax(ancho)` limitan el deslizador de peso; patio ajustado (cs08 18 t, if07 15, cs10 17, cs15 15, gr20 14, ms12 16).
+- **BART real:** `.venv/Scripts/python` no tiene numpy (`ModuleNotFoundError`); se corrió con `.venv-fisica/Scripts/python
+  notebooks/bart_recocido.py --sin-cv --rapido` (pymc 6.4.0, pymc-bart 0.13.1): 26 s, sin correcciones al script. Escribió
+  `datos/modelo_tabla.json` (10×7×5 nodos × 100 draws), `datos/riesgo_dosis.json` y `.png`. Aviso de pymc: r̂ > 1.01 y ESS
+  < 100 en algunos parámetros (modo `--rapido`, 2 cadenas × 500): para la entrega correr sin `--rapido`. La tabla es
+  consistente con la app (dosis con 1.016). Nada de `datos/` entra al repo; el `dist/` con la tabla real no se sube.

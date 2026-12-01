@@ -861,3 +861,11 @@ svg.mini.critico path { stroke: #ff8a66; }
 }
 .sub-curva .mod-ahorro > .mod-alerta { flex: 1 1 0; min-width: 0; }
 .sub-curva .mod-ahorro > div { flex: none; }
+
+/* Vista Modelo: nota de la carga de referencia */
+.nota-ref { font-size: 11px; color: var(--texto-3); white-space: nowrap; margin-right: 8px; }
+
+/* Vista Modelo · BART: riesgo contra dosis del punto frío (primera gráfica de la pestaña) */
+.riesgo-dosis-ley { margin-top: 4px; }
+.grafica.riesgo-dosis { margin-top: 2px; }
+.grafica.riesgo-dosis .tooltip { min-width: 220px; }

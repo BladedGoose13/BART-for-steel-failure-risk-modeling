@@ -89,7 +89,8 @@ const posicion = (eje, x) => {   // → [índice inferior, fracción hacia el si
   return [i, (x - eje[i]) / (eje[i + 1] - eje[i])];
 };
 function predecirTabla(tabla, p, dosis) {
-  const fam = tabla.familias[p.familia];
+  // El BART real no separa por familia: trae una sola, 'general', que vale para todos los rollos
+  const fam = tabla.familias[p.familia] || tabla.familias.general;
   if (!fam) throw new Error(`La tabla del modelo no tiene la familia ${p.familia}`);
   const { dosis: ed, espesor: ee, reduccion: er } = tabla.ejes;
   const ld = ed.map(Math.log);

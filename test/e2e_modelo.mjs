@@ -67,6 +67,7 @@ revisar(/rampa 90 °C\/h hasta 339 °C/.test(await pg.$eval('.sub-curva', (e) =>
 // BART: a lo más dos gráficas
 await pg.evaluate(() => { location.hash = '#/recocido/modelo/bart'; }); await pg.waitForTimeout(500);
 revisar((await pg.$$eval('.sub-bart .tarjeta', (e) => e.length)) <= 2, 'BART: a lo más dos gráficas');
+await pg.screenshot({ path: `${out}/modelo-bart-1440.png` });
 // sin scroll
 for (const [w, h] of [[1440, 900], [1280, 720]]) {
   await pg.setViewportSize({ width: w, height: h }); await pg.waitForTimeout(250);

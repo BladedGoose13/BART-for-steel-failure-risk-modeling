@@ -4,10 +4,10 @@
 // (src/datos_modelo/optimizacion_referencia.json). Colormap inferno; déficit con RdBu_r.
 import { Pestanas, panelDe } from './lateral.jsx';
 import { INFERNO, RDBU_R, colorLUT, paradasCSS } from './colormap.js';
-import { E_BASE, E_PLACA, D_INT, T_SAT_MAX } from './fisica/constantes.js';
+import { E_BASE, E_PLACA, T_SAT_MAX } from './fisica/constantes.js';
 import REF from './datos_modelo/optimizacion_referencia.json';
-import { evaluar, decision, umbral, esBartReal } from './model.js';
-import { IntervalosProp, Relleno } from './charts.jsx';
+import { evaluar, umbral, esBartReal, modeloActual, HISTORIAL } from './model.js';
+import { IntervalosProp, Relleno, VerTabla } from './charts.jsx';
 import { n, hrs, Icono, Spinner } from './ui.jsx';
 
 const { useState, useEffect, useRef, useMemo, useLayoutEffect } = React;
@@ -125,8 +125,8 @@ function PilaCanvas({ pila, t, modo, escala, alto, titulo, termino = null }) {
     const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
     const z0 = []; let z = E_BASE;
     for (const s of pila.rollos) { z0.push(z); z += s.ancho + E_PLACA; }
-    const zTope = z - E_PLACA, rMax = Math.max(...pila.rollos.map((s) => s.r2)), diam = modo === 'diametral', rCanal = rMax + 0.11;
-    const xa = diam ? -rCanal : D_INT / 2 - 0.05, xb = diam ? rCanal : rMax + 0.05, ya = 0, yb = zTope + 0.05;
+    const zTope = z - E_PLACA, rMax = Math.max(...pila.rollos.map((s) => s.r2)), rMin = Math.min(...pila.rollos.map((s) => s.r1)), diam = modo === 'diametral', rCanal = rMax + 0.11;
+    const xa = diam ? -rCanal : rMin - 0.05, xb = diam ? rCanal : rMax + 0.05, ya = 0, yb = zTope + 0.05;
     const esc = Math.min((W - BAR - 8) / (xb - xa), (H - 16) / (yb - ya));
     const ox = (W - BAR - (xb - xa) * esc) / 2, oy = H - 8;
     const X = (x) => ox + (x - xa) * esc, Y = (y) => oy - (y - ya) * esc;
@@ -165,7 +165,7 @@ function PilaCanvas({ pila, t, modo, escala, alto, titulo, termino = null }) {
       ctx.strokeText(s.id, lx, ly); ctx.fillText(s.id, lx, ly);
     });
     // placas y difusor en negro (con un filo gris para que se vean sobre el fondo oscuro)
-    const placa = (y0, e) => { const a = diam ? -rCanal : D_INT / 2 - 0.025, b = diam ? rCanal : rMax + 0.05; ctx.fillStyle = '#000'; ctx.fillRect(X(a), Y(y0 + e), (b - a) * esc, Math.max(1.5, e * esc)); ctx.strokeStyle = '#3a4246'; ctx.lineWidth = 1; ctx.strokeRect(X(a) + 0.5, Y(y0 + e) + 0.5, (b - a) * esc - 1, Math.max(1.5, e * esc) - 1); };
+    const placa = (y0, e) => { const a = diam ? -rCanal : rMin - 0.025, b = diam ? rCanal : rMax + 0.05; ctx.fillStyle = '#000'; ctx.fillRect(X(a), Y(y0 + e), (b - a) * esc, Math.max(1.5, e * esc)); ctx.strokeStyle = '#3a4246'; ctx.lineWidth = 1; ctx.strokeRect(X(a) + 0.5, Y(y0 + e) + 0.5, (b - a) * esc - 1, Math.max(1.5, e * esc) - 1); };
     placa(0, E_BASE);
     z0.slice(1).forEach((zb) => placa(zb - E_PLACA, E_PLACA));
     // barra de color
@@ -356,33 +356,110 @@ function Bart() {
     { etiqueta: `${id} desp.`, critico: true, props: sel(evD[i]) },
   ]).reverse();
   const um = umbral('general');
-  const real = esBartReal();
-  const X = (p) => `${(100 * (Math.log10(Math.max(p, 1e-4)) + 4)) / 4}%`;
+  // El modelo se lee al render: si build.mjs incrustó la tabla real, configurarModelo (app.jsx) ya la activó
+  const real = esBartReal(), tipo = modeloActual();
+  const dA = REF.practica.dosis;
+  const riesgo = useMemo(() => curvasRiesgo(rollos, [...dA, ...dosisDespues]), [tipo, real, HISTORIAL.dMin, HISTORIAL.dMax]);
+  const nR = ids.length;
+  const marcas = ids.flatMap((id, i) => [
+    { k: i, id, x: dA[i], p: evA[i].p, nueva: false },
+    { k: i, id, x: dosisDespues[i], p: evD[i].p, nueva: true },
+  ]);
   return (
     <div className="sub sub-bart" {...panelDe('bart')}>
+      <section className="tarjeta">
+        <h3>Riesgo contra dosis del punto frío <em className={`badge ${real ? 'verde' : 'naranja'}`}>{real ? 'BART real' : 'ejemplo'}</em></h3>
+        <p className="desc">Física de Paulina → dosis del punto frío → {real ? 'BART de Max' : 'tabla de ejemplo (el BART real se construye en local)'} → P(fuera de especificación). Línea = media y banda = P10–P90 de los modelos plausibles. Rayado = fuera del historial ({n(riesgo.hist.dMin, 2)}–{n(riesgo.hist.dMax, 2)} h-eq): el BART no extrapola.</p>
+        <div className="leyenda riesgo-dosis-ley">
+          {ids.map((id, k) => <span key={id}><svg width="18" height="10"><rect x="1" y="1" width="16" height="8" fill={colorRollo(k, nR)} opacity="0.22" /><line x1="1" y1="5" x2="17" y2="5" stroke={colorRollo(k, nR)} strokeWidth="2" /></svg>{id}</span>)}
+          <span><svg width="12" height="12"><circle cx="6" cy="6" r="4" fill="var(--fondo)" stroke="var(--texto-2)" strokeWidth="2" /></svg>práctica actual</span>
+          <span><svg width="12" height="12"><circle cx="6" cy="6" r="4.5" fill="var(--texto-2)" /></svg>receta nueva</span>
+          <span><i className="rayas" />fuera del historial</span>
+        </div>
+        <Relleno menos={6}>{(alto) => <RiesgoDosis alto={alto} datos={riesgo} marcas={marcas} um={um} nR={nR}
+          descripcion="P(fuera de especificación) contra la dosis del punto frío por rollo, con la práctica actual y la receta nueva" />}</Relleno>
+      </section>
       <section className="tarjeta">
         <h3>Cedencia y elongación por rollo, antes vs después {!real && <em className="badge naranja">ejemplo</em>}</h3>
         <p className="desc">Límites de Paulina/PCA: cedencia ≤ 40 ksi, elongación ≥ 30 %. Barra naranja = después de optimizar. {real ? 'BART de Max.' : 'Tabla de ejemplo: el BART real se construye en local (datos de Ternium).'}</p>
         <Relleno menos={40}>{(alto) => <IntervalosProp alto={alto} filas={filas} textoCritico="después de optimizar" descripcion="Cedencia y elongación por rollo antes y después de la optimización" />}</Relleno>
       </section>
-      <section className="tarjeta">
-        <h3>P(fuera de especificación) por rollo {!real && <em className="badge naranja">ejemplo</em>}</h3>
-        <p className="desc">Punto = media, raya = P90 (los modelos plausibles). Línea punteada = umbral para mandar a laboratorio.</p>
-        <div className="mod-riesgo">
-          {ids.map((id, i) => [['antes', evA[i]], ['después', evD[i]]].map(([q, ev]) => {
-            const d = decision(ev, 'general');
-            return (
-              <div key={`${id}${q}`} className={`mod-riesgo-fila ${q === 'después' ? 'desp' : ''}`}>
-                <span className="mono">{id} {q}</span>
-                <span className="via"><i className="umbral" style={{ left: X(um) }} /><i className="rango" style={{ left: X(ev.p), width: `calc(${X(ev.p90)} - ${X(ev.p)})` }} /><i className="media" style={{ left: X(ev.p) }} /></span>
-                <span className="mono" title={`media ${(100 * ev.p).toLocaleString('es-MX', { maximumFractionDigits: 2 })} %`}>P90 {(100 * ev.p90).toLocaleString('es-MX', { maximumFractionDigits: 1 })} %</span>
-                <span className={`badge ${d.nivel === 'ok' ? 'verde' : d.nivel === 'aviso' ? 'ambar' : 'rojo'}`}>{d.texto}</span>
-              </div>
-            );
-          }))}
-          <div className="mod-riesgo-fila eje"><span /><span className="via">{['0.01 %', '1 %', '100 %'].map((t, k) => <em key={t} style={{ left: `${50 * k}%` }}>{t}</em>)}</span><span /><span /></div>
+    </div>
+  );
+}
+
+// ── riesgo contra dosis: el modelo conjunto (física → dosis del punto frío → BART → P(fuera)) ──────────────────
+// Rejilla log de la dosis sobre el dominio del historial (HISTORIAL, que configurarModelo toma de tabla.dominio) con
+// margen a cada lado para que se vea dónde el BART ya no tiene datos. En cada dosis, evaluar() da la media y los
+// cuantiles P10/P90 de P(fuera) entre los draws del posterior (los mismos draws para todos los rollos).
+const pct = (p) => `${(100 * p).toLocaleString('es-MX', { maximumFractionDigits: p < 0.001 ? 3 : p < 0.01 ? 2 : 1 })} %`;
+function curvasRiesgo(rollos, dosisMarcadas, N = 40) {
+  const hist = { dMin: HISTORIAL.dMin, dMax: HISTORIAL.dMax };
+  const lo = Math.min(hist.dMin / 2, ...dosisMarcadas.map((d) => d / 1.3)), hi = Math.max(hist.dMax * 1.5, ...dosisMarcadas.map((d) => d * 1.3));
+  const la = Math.log(lo), lb = Math.log(hi);
+  const x = Array.from({ length: N }, (_, i) => Math.exp(la + ((lb - la) * i) / (N - 1)));
+  const curvas = rollos.map((r) => {
+    const ev = x.map((d) => evaluar(r, d, r.sector));
+    return { media: ev.map((e) => e.p), p10: ev.map((e) => e.p10), p90: ev.map((e) => e.p90) };
+  });
+  return { x, dom: [lo, hi], hist, curvas };
+}
+
+function RiesgoDosis({ alto, datos, marcas, um, nR, descripcion }) {
+  const caja = useRef(null), [W, setW] = useState(400), [hover, setHover] = useState(null);
+  useLayoutEffect(() => { const ro = new ResizeObserver(([e]) => setW(Math.max(240, Math.floor(e.contentRect.width)))); ro.observe(caja.current); return () => ro.disconnect(); }, []);
+  const m = { l: 50, r: 14, t: 22, b: 30 };
+  const { x, dom, hist, curvas } = datos;
+  const la = Math.log10(dom[0]), lb = Math.log10(dom[1]);
+  const X = (d) => m.l + ((Math.log10(d) - la) / (lb - la)) * (W - m.l - m.r);
+  const Y = (p) => m.t + (1 - (Math.min(0, Math.max(-4, Math.log10(Math.max(p, 1e-4)))) + 4) / 4) * (alto - m.t - m.b);   // 0.01 %–100 %, log
+  const xt = [0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50].filter((v) => v >= dom[0] && v <= dom[1]);
+  const yt = [1e-4, 1e-3, 1e-2, 1e-1, 1];
+  const xs = x.map((d) => X(d).toFixed(1));
+  const linea = (ys) => xs.map((px, i) => `${i ? 'L' : 'M'}${px},${Y(ys[i]).toFixed(1)}`).join('');
+  const banda = (c) => `${linea(c.p90)}L${xs.map((px, i) => `${px},${Y(c.p10[i]).toFixed(1)}`).reverse().join('L')}Z`;
+  const y0 = m.t, y1 = alto - m.b, xa = X(hist.dMin), xb = X(hist.dMax);
+  const mover = (ev) => {
+    const px = ev.clientX - ev.currentTarget.getBoundingClientRect().left;
+    if (px < m.l - 6 || px > W - m.r + 6) return setHover(null);
+    let k = 0;
+    for (let i = 1; i < x.length; i++) if (Math.abs(X(x[i]) - px) < Math.abs(X(x[k]) - px)) k = i;
+    setHover(k);
+  };
+  const tabla = { columnas: ['Dosis (h-eq)', ...ids.map((id) => `${id} · media (P10–P90)`)], filas: x.map((d, i) => [n(d, 3), ...curvas.map((c) => `${pct(c.media[i])} (${pct(c.p10[i])}–${pct(c.p90[i])})`)]) };
+  return (
+    <div className="grafica mod-graf riesgo-dosis" ref={caja}>
+      <VerTabla titulo={descripcion} tabla={tabla} />
+      <svg width={W} height={alto} role="img" aria-label={descripcion} onPointerMove={mover} onPointerLeave={() => setHover(null)}>
+        <defs><pattern id="rayado-historial" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="var(--gris-400)" strokeWidth="1.2" /></pattern></defs>
+        {xa > m.l && <rect x={m.l} y={y0} width={xa - m.l} height={y1 - y0} fill="url(#rayado-historial)" opacity="0.7" />}
+        {xb < W - m.r && <rect x={xb} y={y0} width={W - m.r - xb} height={y1 - y0} fill="url(#rayado-historial)" opacity="0.7" />}
+        {yt.map((v) => <g key={v}><line x1={m.l} x2={W - m.r} y1={Y(v)} y2={Y(v)} className="rejilla" /><text className="eje" x={m.l - 8} y={Y(v)} textAnchor="end" dominantBaseline="middle">{pct(v)}</text></g>)}
+        {xt.map((v) => <text key={v} className="eje" x={X(v)} y={y1 + 16} textAnchor="middle">{n(v, v < 0.1 ? 2 : v < 1 ? 1 : 0)}</text>)}
+        <line x1={m.l} x2={W - m.r} y1={y1} y2={y1} className="base" />
+        <text className="eje" x={W - m.r} y={alto - 2} textAnchor="end">dosis del punto frío (h-eq, log)</text>
+        <text className="eje" x={m.l - 8} y={m.t - 10} textAnchor="end">P(fuera)</text>
+        {curvas.map((c, k) => <path key={`b${k}`} d={banda(c)} fill={colorRollo(k, nR)} opacity="0.14" />)}
+        {curvas.map((c, k) => <path key={`l${k}`} d={linea(c.media)} fill="none" stroke={colorRollo(k, nR)} strokeWidth="2" strokeLinejoin="round" />)}
+        <line x1={m.l} x2={W - m.r} y1={Y(um)} y2={Y(um)} stroke="rgba(212,212,212,0.45)" strokeDasharray="4 4" />
+        <text className="eje halo" x={m.l + 6} y={Y(um) - 6}>umbral de laboratorio · {pct(um)}</text>
+        {marcas.map((mk) => mk.nueva
+          ? <circle key={`${mk.id}n`} cx={X(mk.x)} cy={Y(mk.p)} r="5" fill={colorRollo(mk.k, nR)} stroke="#040506" strokeWidth="2"><title>{`${mk.id} · receta nueva: ${n(mk.x, 3)} h-eq, P(fuera) ${pct(mk.p)}`}</title></circle>
+          : <circle key={`${mk.id}a`} cx={X(mk.x)} cy={Y(mk.p)} r="4.5" fill="var(--fondo)" stroke={colorRollo(mk.k, nR)} strokeWidth="2"><title>{`${mk.id} · práctica actual: ${n(mk.x, 3)} h-eq, P(fuera) ${pct(mk.p)}`}</title></circle>)}
+        {hover !== null && <line x1={xs[hover]} x2={xs[hover]} y1={y0} y2={y1} stroke="rgba(212,212,212,0.28)" />}
+        {hover !== null && curvas.map((c, k) => <circle key={k} cx={xs[hover]} cy={Y(c.media[hover])} r="3.5" fill={colorRollo(k, nR)} stroke="#040506" strokeWidth="1.5" />)}
+      </svg>
+      {hover !== null && (
+        <div className="tooltip" style={{ left: Math.min(W - 230, Math.max(0, +xs[hover] + 12)), top: m.t }}>
+          <div className="tt-titulo">{n(x[hover], 3)} h-eq{x[hover] < hist.dMin || x[hover] > hist.dMax ? ' · fuera del historial' : ''}</div>
+          {curvas.map((c, k) => (
+            <div className="tt-fila" key={k}>
+              <svg width="12" height="6"><line x1="1" y1="3" x2="11" y2="3" stroke={colorRollo(k, nR)} strokeWidth="2" /></svg>
+              <b>{pct(c.media[hover])}</b><span>{ids[k]} · P10–P90 {pct(c.p10[hover])}–{pct(c.p90[hover])}</span>
+            </div>
+          ))}
         </div>
-      </section>
+      )}
     </div>
   );
 }
@@ -390,12 +467,13 @@ function Bart() {
 export function VistaModelo({ pestana, ir, paramsSim }) {
   const [fuente, setFuente] = useState('referencia');
   const datos = useDatosModelo(fuente, fuente === 'referencia' ? [] : paramsSim);
-  const extra = (
+  const extra = (<>
+    {fuente === 'referencia' && <span className="nota-ref">Ø interior 0.508 m, como en el notebook</span>}
     <div className="switch" style={{ '--n': 2, '--i': fuente === 'referencia' ? 0 : 1 }} role="radiogroup" aria-label="Carga">
       <button aria-pressed={fuente === 'referencia'} onClick={() => setFuente('referencia')} title="La carga de 4 rollos del notebook de Paulina">Referencia (notebook)</button>
       <button aria-pressed={fuente === 'simulador'} onClick={() => setFuente('simulador')} title="La carga armada en Horno 3D">Carga del simulador</button>
     </div>
-  );
+  </>);
   const necesitaRef = pestana !== 'mapas' && fuente !== 'referencia';
   return (
     <div className="tablero modelo">
