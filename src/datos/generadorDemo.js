@@ -58,7 +58,7 @@ export function crearGenerador(opc = {}) {
     b.idCiclo = `C-${C.inicio.slice(0, 10)}-${b.base}-${b.nCiclo}`;
     const [ta, tb] = C.tSatPorHorno[b.horno] || [10, 18];
     b.receta = { Tsat: 670 + 5 * Math.floor(rng() * 5), tSat: ta + Math.floor(rng() * (tb - ta + 1)) };   // ejemplo
-    b.carga = carga.map((r, i) => ({ posicion: i + 1, rollo: `M${String(100000 + Math.floor(rng() * 899999))}`, familia: r.familia, espesor: r.espesor, ancho: r.ancho, peso: r.peso, reduccion: r.reduccion, destino: r.sector, _r: r }));
+    b.carga = carga.map((r, i) => ({ posicion: i + 1, rollo: `M${String(100000 + Math.floor(rng() * 899999))}`, familia: 'general', espesor: r.espesor, ancho: r.ancho, peso: r.peso, reduccion: r.reduccion, destino: 'general', _r: r }));
     const falla = rng() < C.probFalla ? FALLAS[Math.floor(rng() * FALLAS.length)] : null;
     b.falla = falla;
     b.receta = { ...b.receta, tRampa: H.tRampa, tauEnf: H.tauEnf };
@@ -188,7 +188,7 @@ export function crearGenerador(opc = {}) {
     const pvAnt = E.pvMedido; E.pvMedido = medido;
     if (pvAnt == null || Math.abs(medido - pvAnt) > 1e-9) E.ultimoCambio = tSeg + dt;
     E.vent = enProceso ? (falla === 'ventilador_detenido' ? 0 : 1480 + 8 * gauss()) : 0;
-    E.h2 = (b.horno === 'h2' ? 100 : 5) - (falla === 'h2_bajo' ? 0.1 * (b.horno === 'h2' ? 100 : 5) * 4 : 0) + 0.2 * gauss();
+    E.h2 = (HORNOS[b.horno]?.gas === 'H2' ? 100 : 5) - (falla === 'h2_bajo' ? 0.1 * (HORNOS[b.horno]?.gas === 'H2' ? 100 : 5) * 4 : 0) + 0.2 * gauss();
     E.rocio = -55 + 2 * gauss() + (falla === 'rocio_alto' ? 25 : 0);
     const val = valoresDe(b); val.T_gas_pv = { v: redondear(medido, 1), q: calidad };
     b.valores = val;
@@ -201,7 +201,7 @@ export function crearGenerador(opc = {}) {
     E.desvS = desv ? E.desvS + dt : 0;
     A(alarma(b, 'DESVIACION_CONSIGNA', 'media', 'T_gas_pv', `|PV − SP| > ${C.desviacionC} °C por > ${C.desviacionS / 60} min`, E.desvS > C.desviacionS, t));
     A(alarma(b, 'VENTILADOR_DETENIDO', 'alta', 'vent_rpm', 'rpm < 10 % con campana interior puesta', enProceso && E.vent < 148, t));
-    A(alarma(b, 'ATMOSFERA', 'media', 'punto_rocio', 'H₂ bajo o punto de rocío alto', enProceso && (E.rocio > C.rocioMax || val.H2_pct.v < C.h2Min * (b.horno === 'h2' ? 1 : 0.04)), t));
+    A(alarma(b, 'ATMOSFERA', 'media', 'punto_rocio', 'H₂ bajo o punto de rocío alto', enProceso && (E.rocio > C.rocioMax || val.H2_pct.v < C.h2Min * (HORNOS[b.horno]?.gas === 'H2' ? 1 : 0.04)), t));
     // 4) estimación del gemelo
     b.acumEst = (b.acumEst || 0) + dt;
     if (ultimo || b.acumEst >= C.periodoEstimacionS) {

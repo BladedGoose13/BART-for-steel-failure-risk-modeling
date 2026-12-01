@@ -98,10 +98,10 @@ export function filasARollos(filas, { familias = ['CS', 'IF', 'MS', 'GR50'], des
     const e = num(f[col.espesor]), a = num(f[col.ancho]), p = num(f[col.peso]);
     if (![e, a, p].every((x) => Number.isFinite(x) && x > 0)) { omitidas++; return; }
     let fam = col.familia >= 0 ? String(f[col.familia]).trim().toUpperCase() : '';
-    if (!familias.includes(fam)) { if (fam) familiaDesconocida++; fam = 'CS'; }
+    fam = 'general';   // el BART real no separa por familia: toda la app usa «acero general»
     const red = col.reduccion >= 0 ? num(f[col.reduccion]) : NaN;
     const dClave = col.destino >= 0 ? norm(f[col.destino]) : '';
-    const dest = Object.keys(destinos).find((k) => norm(k) === dClave || norm(destinos[k].nombre || '') === dClave) || 'general';
+    const dest = 'general';   // una sola especificación (sin destino/industria)
     rollos.push({ rollo: col.rollo >= 0 && String(f[col.rollo]).trim() ? String(f[col.rollo]).trim() : `fila ${i + 2}`, familia: fam, espesor: e, ancho: a, peso: p,
       reduccion: Number.isFinite(red) ? (red > 0 && red <= 1 ? red * 100 : red) : 60, sector: dest });
   });

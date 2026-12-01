@@ -1,19 +1,19 @@
 // Modelo de propiedades de DEMOSTRACIÓN: cinética de recristalización (JMAK) a partir de la dosis.
 // Se reemplaza por el BART entrenado (árboles exportados a JSON). Los números son ilustrativos.
 
+// El BART real es «acero general, sin familia ni sector» (su tabla solo trae la familia 'general'): toda la app usa una
+// sola familia y una sola especificación. El modelo de demostración usa los parámetros del acero comercial.
 export const FAMILIAS = {
-  CS:   { nombre: 'CS · comercial',        fReq: 1.0, ys: [31, 82],   uts: [49, 90],  el: [38, 6] },
-  IF:   { nombre: 'IF · sin intersticiales', fReq: 1.6, ys: [24, 75],   uts: [44, 85],  el: [43, 6] },
-  MS:   { nombre: 'MS · media resistencia', fReq: 1.4, ys: [44, 90],   uts: [58, 98],  el: [29, 5] },
-  GR50: { nombre: 'GR50 · estructural',    fReq: 2.0, ys: [60, 95],   uts: [74, 105], el: [22, 4] },
+  general: { nombre: 'Acero general', fReq: 1.0, ys: [31, 82], uts: [49, 90], el: [38, 6] },
 };
+const FAM = FAMILIAS.general;
 
 const inf = Infinity;   // límites [mín, máx] de cedencia (ksi), resistencia (ksi) y elongación (%)
+// Una sola especificación: cedencia ≤ 40 ksi y elongación ≥ 30 % (ASTM A1008, provisional); costo de reclamo de ejemplo.
 export const SECTORES = {
-  general:      { nombre: 'Uso general',  lo: [-inf, -inf, 30], hi: [40, inf, inf], reclamo: 200, ejemplo: false },
-  automotriz:   { nombre: 'Automotriz',   lo: [-inf, -inf, 34], hi: [35, inf, inf], reclamo: 500, ejemplo: true },
-  construccion: { nombre: 'Construcción', lo: [50, 65, 12],     hi: [inf, inf, inf], reclamo: 300, ejemplo: true },
+  general: { nombre: 'Acero general · ASTM A1008 (provisional)', lo: [-inf, -inf, 30], hi: [40, inf, inf], reclamo: 200, ejemplo: true },
 };
+const spec = () => SECTORES.general;
 
 export const PROPIEDADES = [
   { clave: 'ys', nombre: 'Cedencia', unidad: 'ksi' },
@@ -36,11 +36,11 @@ function normales(n, semilla) {
 }
 const Z = normales(N_DRAWS * 4, 7);
 
-export const dosisRequerida = (p) => 0.5 * Math.pow(65 / p.reduccion, 1.5) * FAMILIAS[p.familia].fReq;
+export const dosisRequerida = (p) => 0.5 * Math.pow(65 / p.reduccion, 1.5) * FAM.fReq;
 
 // Propiedades medias para una dosis dada (y una dosis requerida dada)
 function medias(p, dosis, tReq) {
-  const f = FAMILIAS[p.familia];
+  const f = FAM;
   const x = 1 - Math.exp(-3 * Math.pow(Math.max(dosis, 0) / tReq, 1.5));       // fracción recristalizada
   const crecimiento = Math.log(1 + Math.max(0, dosis / tReq - 1));              // sobre-recocido
   const e = p.espesor, red = p.reduccion - 65;
@@ -90,8 +90,8 @@ const posicion = (eje, x) => {   // → [índice inferior, fracción hacia el si
 };
 function predecirTabla(tabla, p, dosis) {
   // El BART real no separa por familia: trae una sola, 'general', que vale para todos los rollos
-  const fam = tabla.familias[p.familia] || tabla.familias.general;
-  if (!fam) throw new Error(`La tabla del modelo no tiene la familia ${p.familia}`);
+  const fam = tabla.familias.general || Object.values(tabla.familias)[0];
+  if (!fam) throw new Error('La tabla del modelo no tiene la familia general');
   const { dosis: ed, espesor: ee, reduccion: er } = tabla.ejes;
   const ld = ed.map(Math.log);
   const dc = Math.min(Math.max(dosis, ed[0]), ed[ed.length - 1]);
@@ -137,7 +137,7 @@ export const predecir = (p, dosis) => implementacion.tipo === 'tabla' ? predecir
 // Predicción con incertidumbre y riesgo de salir de spec para un sector
 const DOMINIOS = [[15, 100], [35, 110], [0, 50]];
 export function evaluar(p, dosis, sector, { curvas = false } = {}) {
-  const lim = SECTORES[sector], tReq = dosisRequerida(p);
+  const lim = spec(), tReq = dosisRequerida(p);
   const { mu, sigma } = predecir(p, dosis), N = mu[0].length;
   const pDraw = new Float64Array(N);
   for (let d = 0; d < N; d++) {
@@ -177,10 +177,10 @@ export function evaluar(p, dosis, sector, { curvas = false } = {}) {
 
 // Costos de ejemplo, en unidades de "una prueba de tensión" (pr). Se reemplazan por los de Ternium.
 export const COSTOS = { hora: 10, prueba: 1, interno: 85 };
-export const umbral = (sector, c = COSTOS) => c.prueba / (SECTORES[sector].reclamo - c.interno);
+export const umbral = (sector, c = COSTOS) => c.prueba / (spec().reclamo - c.interno);
 
 // Cada rollo se prueba o se envía, lo que salga más barato con su P90
-const calidadRollo = (p90, sector, c) => Math.min(c.prueba + p90 * c.interno, p90 * SECTORES[sector].reclamo);
+const calidadRollo = (p90, sector, c) => Math.min(c.prueba + p90 * c.interno, p90 * spec().reclamo);
 
 export function decision(ev, sector, c = COSTOS) {
   if (ev.p > 0.25) return { nivel: 'critico', texto: 'Riesgo alto', detalle: 'Re-recocer o alargar la saturación' };

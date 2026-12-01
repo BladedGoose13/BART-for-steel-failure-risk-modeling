@@ -9,35 +9,18 @@
 // h, tRampa y tauEnf; se migra en N9 (docs/13_simulacion_y_vivo.md §3).
 import { E_BASE, E_PLACA, H_UTIL, D_CAMPANA, D_EXT_MAX, D_INT, H_REF_LAT, POTENCIA_W, TAU_ENF, RHO } from './fisica/constantes.js';
 
+// Un solo horno: el del notebook de Paulina ES el de Pesquería (corrección de Max, 2026-12-01). Sin cambio de campana
+// para enfriar: la de calentamiento se queda puesta y se levanta al final.
 export const HORNOS = {
-  paulina: {
-    nombre: 'H₂ · horno del notebook', descripcion: 'Ternium vía el notebook de Paulina: h_ref 90 (abierto, 49–150), 369 kW, τ enfr. 8.5 h; planta por confirmar',
-    gas: 'H2', hRefLat: H_REF_LAT, potencia: POTENCIA_W, tauEnfFisica: TAU_ENF, alturaMax: H_UTIL, fuente: 'Ternium vía notebook de Paulina', soloSimulador: true,
-    h: 90, tRampa: 18, tauEnf: TAU_ENF,      // solo para el motor v0.3 (En vivo)
-  },
   pesqueria: {
-    nombre: 'H₂ · Pesquería', descripcion: 'Sin cambio de campana para enfriar (confirmado por Max). Física y medidas del notebook (ejemplo)',
-    gas: 'H2', hRefLat: H_REF_LAT, potencia: POTENCIA_W, tauEnfFisica: TAU_ENF, alturaMax: H_UTIL, cambiaCampanaEnfriamiento: false, soloSimulador: true,
-    fuente: 'Max: sin cambio de campana · resto ejemplo (notebook de Paulina)',
+    nombre: 'H₂ · Pesquería (notebook de Paulina)', descripcion: 'h_ref 90 (abierto, 49–150), 369 kW, τ enfr. 8.5 h; sin cambio de campana para enfriar',
+    gas: 'H2', hRefLat: H_REF_LAT, potencia: POTENCIA_W, tauEnfFisica: TAU_ENF, alturaMax: H_UTIL, cambiaCampanaEnfriamiento: false,
+    fuente: 'Ternium vía notebook de Paulina · sin cambio de campana (Max)',
     notaFisica: 'Enfriamiento con la curva de Paulina (τ 8.5 h): no hay dato de cómo enfría este horno con la campana de calentamiento puesta.',
-    h: 90, tRampa: 18, tauEnf: TAU_ENF,
-  },
-  h2: {
-    nombre: 'H₂ · alta convección', descripcion: '100 % H₂, h_ref 150 (extremo alto de Paulina)',
-    gas: 'H2', h: 160, tRampa: 7, tauEnf: 4, alturaMax: 5.8, hRefLat: 150, fuente: 'ejemplo',
-  },
-  hnxAlta: {
-    nombre: 'HNx · alta convección', descripcion: 'N₂ + 5 % H₂, h_ref 120',
-    gas: 'HNx', h: 120, tRampa: 9, tauEnf: 6, alturaMax: 5.4, hRefLat: 120, fuente: 'ejemplo',
-    notaFisica: 'La física de Paulina modela H₂: este horno HNx (ejemplo) se simula con las propiedades del H₂ y h_ref 120.',
-  },
-  hnx: {
-    nombre: 'HNx · convencional', descripcion: 'N₂ + 5 % H₂, h_ref 49 (extremo bajo de Paulina)',
-    gas: 'HNx', h: 70, tRampa: 11, tauEnf: 8, alturaMax: 5.0, hRefLat: 49, fuente: 'ejemplo',
-    notaFisica: 'La física de Paulina modela H₂: este horno HNx (ejemplo) se simula con las propiedades del H₂ y h_ref 49.',
+    h: 90, tRampa: 18, tauEnf: TAU_ENF,      // solo para el motor v0.3 (En vivo, hasta N9)
   },
 };
-export const HORNO_INICIAL = 'paulina';
+export const HORNO_INICIAL = 'pesqueria';
 // Tipos que usa el modo En vivo (demo, gateway, planta virtual; motor v0.3). Los de la física de Paulina son del simulador.
 export const HORNOS_VIVO = Object.keys(HORNOS).filter((k) => !HORNOS[k].soloSimulador);
 
@@ -56,14 +39,14 @@ export const PLACA_BASE = E_BASE, PLACA = E_PLACA, MAX_ROLLOS = 4;   // [DERIVAD
 // Dentro de los rangos de Rollo.validar() de Paulina: espesor 0.30–3.49 mm, ancho 720–1320 mm, peso 7.6–23.0 t,
 // Ø exterior entre OD_MIN y 1.829 m con Ø interior 1.016 m (peso entre pesoMin y pesoMax del ancho), reducción 40–81 %.
 export const PATIO = [
-  { modelo: 'cs08', familia: 'CS', espesor: 0.8, ancho: 1270, peso: 18, reduccion: 65, diamInt: DIAM_INT_MM, sector: 'general' },
-  { modelo: 'if07', familia: 'IF', espesor: 0.7, ancho: 1070, peso: 15, reduccion: 75, diamInt: DIAM_INT_MM, sector: 'automotriz' },
-  { modelo: 'cs10', familia: 'CS', espesor: 1.0, ancho: 1220, peso: 17, reduccion: 62, diamInt: DIAM_INT_MM, sector: 'general' },
-  { modelo: 'cs15', familia: 'CS', espesor: 1.5, ancho: 1070, peso: 15, reduccion: 55, diamInt: DIAM_INT_MM, sector: 'general' },
-  { modelo: 'gr20', familia: 'GR50', espesor: 2.0, ancho: 1000, peso: 14, reduccion: 50, diamInt: DIAM_INT_MM, sector: 'construccion' },
-  { modelo: 'ms12', familia: 'MS', espesor: 1.2, ancho: 1150, peso: 16, reduccion: 60, diamInt: DIAM_INT_MM, sector: 'construccion' },
+  { modelo: 'cs08', familia: 'general', espesor: 0.8, ancho: 1270, peso: 18, reduccion: 65, diamInt: DIAM_INT_MM, sector: 'general' },
+  { modelo: 'if07', familia: 'general', espesor: 0.7, ancho: 1070, peso: 15, reduccion: 75, diamInt: DIAM_INT_MM, sector: 'general' },
+  { modelo: 'cs10', familia: 'general', espesor: 1.0, ancho: 1220, peso: 17, reduccion: 62, diamInt: DIAM_INT_MM, sector: 'general' },
+  { modelo: 'cs15', familia: 'general', espesor: 1.5, ancho: 1070, peso: 15, reduccion: 55, diamInt: DIAM_INT_MM, sector: 'general' },
+  { modelo: 'gr20', familia: 'general', espesor: 2.0, ancho: 1000, peso: 14, reduccion: 50, diamInt: DIAM_INT_MM, sector: 'general' },
+  { modelo: 'ms12', familia: 'general', espesor: 1.2, ancho: 1150, peso: 16, reduccion: 60, diamInt: DIAM_INT_MM, sector: 'general' },
 ];
-export const nombreRollo = (r) => `${r.familia} ${r.espesor.toFixed(2)} × ${r.ancho}`;
+export const nombreRollo = (r) => `${r.espesor.toFixed(2)} × ${r.ancho}`;
 
 // Altura de cada rollo en la pila (y de su cara de abajo) y altura total de la carga (altura_pila de Paulina)
 export function pila(rollos) {
@@ -96,7 +79,7 @@ export function pesoMin(ancho, diamInt) {
 
 // Parámetros térmicos de cada rollo para el motor v0.3 (En vivo, gateway, planta virtual)
 export function paraMotor(rollos, horno, receta, Q) {
-  const H = HORNOS[horno] || HORNOS.h2;
+  const H = HORNOS[horno] || HORNOS[HORNO_INICIAL];
   return rollos.map((r, k) => ({
     Tsat: receta.Tsat, tSat: receta.tSat, tRampa: H.tRampa, tauEnf: H.tauEnf, gas: H.gas, Q,
     espesor: r.espesor, ancho: r.ancho, peso: r.peso, diamInt: r.diamInt,

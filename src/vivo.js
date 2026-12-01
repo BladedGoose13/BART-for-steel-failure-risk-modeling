@@ -1,6 +1,6 @@
 // Modo en vivo del Horno 3D: la carga, la receta y el tiempo transcurrido de una base salen del store en vivo
 // (src/datos/store.js), nunca del estado del simulador de recetas. La parte pura se prueba en Node (test/vivo.mjs).
-import { HORNOS, MAX_ROLLOS, DIAM_INT_MM, pila } from './furnace.js';
+import { HORNOS, HORNO_INICIAL, MAX_ROLLOS, DIAM_INT_MM, pila } from './furnace.js';
 import { SECTORES } from './model.js';
 import { store } from './datos/store.js';
 import { ahoraDe, derivarBase } from './datos/tabla.js';
@@ -11,12 +11,12 @@ export const posicionDeId = (id) => (typeof id === 'string' && /^v\d+$/.test(id)
 // Carga de la base → rollos con el formato del motor. El diámetro interior es el de toda la app (DIAM_INT_MM = 1016 mm,
 // decisión de Max). Si la pila no cabe en el horno se descartan
 // los de arriba (el gateway no manda la altura de la carga).
-export function rollosDeCarga(carga = [], horno = 'h2') {
+export function rollosDeCarga(carga = [], horno = HORNO_INICIAL) {
   const lista = [...carga].sort((a, b) => a.posicion - b.posicion).slice(0, MAX_ROLLOS).map((c) => {
-    return { id: idRolloVivo(c.posicion), modelo: 'planta', diamInt: DIAM_INT_MM, familia: c.familia, espesor: c.espesor, ancho: c.ancho, peso: c.peso,
-      reduccion: c.reduccion, sector: SECTORES[c.destino] ? c.destino : 'general', rollo: c.rollo, posicion: c.posicion };
+    return { id: idRolloVivo(c.posicion), modelo: 'planta', diamInt: DIAM_INT_MM, familia: 'general', espesor: c.espesor, ancho: c.ancho, peso: c.peso,
+      reduccion: c.reduccion, sector: 'general', rollo: c.rollo, posicion: c.posicion };
   });
-  const lim = (HORNOS[horno] || HORNOS.h2).alturaMax;
+  const lim = (HORNOS[horno] || HORNOS[HORNO_INICIAL]).alturaMax;
   while (lista.length > 1 && pila(lista).altura > lim + 1e-6) lista.pop();
   return lista;
 }
@@ -26,7 +26,7 @@ export function rollosDeCarga(carga = [], horno = 'h2') {
 export function tProcesoDe(plan, horno, tRef) {
   const ini = plan && plan.inicio_saturacion ? Date.parse(plan.inicio_saturacion) : NaN;
   if (!Number.isFinite(ini) || !tRef) return 0;
-  return Math.max(0, (HORNOS[horno] || HORNOS.h2).tRampa + (tRef - ini) / 3.6e6);
+  return Math.max(0, (HORNOS[horno] || HORNOS[HORNO_INICIAL]).tRampa + (tRef - ini) / 3.6e6);
 }
 
 // Tiempo de proceso de una base del store. Con plan (demo, repetición) como arriba. El gateway no manda plan: su gemelo
@@ -52,7 +52,7 @@ export function useBaseVivo(id) {
     const b = id ? foto.bases[id] : null;
     if (!b) return null;
     const tRef = ahoraDe(foto), f = derivarBase(b, tRef);
-    const horno = HORNOS[b.horno] ? b.horno : 'h2';
+    const horno = HORNOS[b.horno] ? b.horno : HORNO_INICIAL;
     const receta = b.receta ? { Tsat: b.receta.Tsat, tSat: b.receta.tSat } : null;
     const tp = tProcesoBase(b, horno, tRef);
     return { id, f, horno, receta, rollos: receta ? rollosDeCarga(b.carga, horno) : [], tProc: tp.t, tFuente: tp.fuente, campo: b.campo || null, tRef };

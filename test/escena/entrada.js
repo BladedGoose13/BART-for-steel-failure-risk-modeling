@@ -5,7 +5,7 @@ import { simular, geometria, gas } from '../../src/engine.js';
 const pm = Object.fromEntries(PATIO.map((r) => [r.modelo, r]));
 const carga = ['cs08', 'if07', 'cs10', 'cs15'].map((m) => pm[m]);
 const receta = { Tsat: 680, tSat: 14 };
-const params = paraMotor(carga, 'h2', receta, 250);
+const params = paraMotor(carga, 'pesqueria', receta, 250);
 const sims = params.map((p) => simular(p));
 const { ys } = pila(carga);
 const q = new URLSearchParams(location.search);

@@ -757,3 +757,23 @@ capturas revisadas a 1440×900, 1280×720 y 390×844. Capturas finales en `docs/
   `datos/modelo_tabla.json` (10×7×5 nodos × 100 draws), `datos/riesgo_dosis.json` y `.png`. Aviso de pymc: r̂ > 1.01 y ESS
   < 100 en algunos parámetros (modo `--rapido`, 2 cadenas × 500): para la entrega correr sin `--rapido`. La tabla es
   consistente con la app (dosis con 1.016). Nada de `datos/` entra al repo; el `dist/` con la tabla real no se sube.
+- **Gráfica riesgo contra dosis** (Modelo → BART, primera): x dosis (h-eq, log), y P(fuera) (log, para que el umbral de
+  laboratorio de 0.87 % no quede pegado al cero), media y P10–P90 por rollo, práctica actual (○) y receta nueva (●), fuera del
+  historial rayado; rótulo «BART real» / «ejemplo» según la tabla. Se quitó la gráfica de P(fuera) por rollo (máx. 2).
+  **Hallazgo con la tabla real:** las curvas son casi planas (1# ≈ 57–60 %, 2# ≈ 23 %, 3#/4# ≈ 12 % en todo el dominio
+  0.45–3.21 h-eq): el BART real casi no responde a la dosis. Revisarlo con Max.
+- **Sin familia ni destino (el BART real es «acero general»):** `FAMILIAS` y `SECTORES` quedan con una sola entrada
+  `general`; una sola especificación: cedencia ≤ 40 ksi y elongación ≥ 30 % (ASTM A1008, provisional), costo de reclamo de
+  ejemplo (200). `predecirTabla` usa siempre la familia `general` de la tabla (probado con `datos/modelo_tabla.json`: no truena).
+  Botones Familia y Destino **bloqueados** en el panel del rollo («Acero general» · «ASTM A1008 (provisional)»); fuera del
+  patio, de Planta, del panel En vivo y de la exportación. Nombre del rollo: «espesor × ancho». Importar Excel/CSV y el
+  generador de la demo ponen todo en `general`. Pruebas actualizadas (datos, modelo_tabla).
+- **Escala de color del INSTANTE en el 3D** (no es cambio de física): inferno sobre [mín, máx] de toda la pila en el tiempo
+  que se muestra (como las figuras de Paulina), en vez de 20–720 °C fijos; la leyenda muestra esos dos números y se
+  actualiza 4 veces por segundo sin re-render de la escena. Inferno no cambia; la dosis sigue en su escala log fija.
+- **Un solo horno: «H₂ · Pesquería (notebook de Paulina)»** (el horno del notebook ES el de Pesquería; luego Max pidió quitar
+  los demás). `HORNO_INICIAL = 'pesqueria'`, `cambiaCampanaEnfriamiento: false`; se quitaron `paulina`, `h2`, `hnxAlta`,
+  `hnx`. El modo En vivo (demo) también usa Pesquería (motor v0.3 con rampa de 18 h hasta N9). Verificado en el 3D
+  (capturas `test/capturas/pesqueria-*.png`): en Enfriamiento no hay campana de enfriamiento y la de calentamiento sigue
+  puesta («Quemadores apagados (misma campana)»); al final del ciclo se levanta.
+- Pruebas: `npm test` 0; e2e de Modelo «todo bien», sin errores de consola. `dist/` con la tabla real: NO se sube ni se commitea.

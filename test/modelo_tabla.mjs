@@ -36,11 +36,10 @@ ok(evaluar(rollo(), 0.02, 'general').fuera && evaluar(rollo(), 100, 'general').f
 ok(Math.abs(media(fuera.mu[0]) - media(dentro.mu[0])) < 1e-6 || sd(fuera.mu[0]) > sd(dentro.mu[0]), 'fuera de dominio: sin extrapolar, más dispersión');
 ok(sd(muy.mu[0]) > sd(predecir(rollo(), 6).mu[0]), 'dosis muy alta: dispersión mayor que en el borde');
 ok(predecir(rollo({ espesor: 9, reduccion: 99 }), 1).mu[0].every(Number.isFinite), 'rollo fuera de la rejilla: sujeto al borde, finito');
-const ev = evaluar(rollo(), 1.5, 'automotriz');
+const ev = evaluar(rollo(), 1.5, 'general');
 ok(ev.p >= 0 && ev.p <= 1 && ev.pDraws.length === nodo[0].length && ev.p90 >= ev.p10, 'evaluar con tabla: riesgo válido');
-let err = null; try { predecir(rollo({ familia: 'XX' }), 1); } catch (e) { err = e; }
-ok(err, 'familia ausente en la tabla lanza error');
-err = null; try { configurarModelo({ tipo: 'tabla', tabla: {} }); } catch (e) { err = e; }
+ok(predecir(rollo({ familia: 'XX' }), 1).mu[0].every(Number.isFinite), 'cualquier familia usa la de la tabla (acero general, sin familia): no truena');
+let err = null; try { configurarModelo({ tipo: 'tabla', tabla: {} }); } catch (e) { err = e; }
 ok(err, 'tabla inválida se rechaza');
 configurarModelo({ tipo: 'demo' });
 ok(evaluar(rollo(), 1.5, 'general').p === demo.p, 'volver a demo da el mismo resultado');

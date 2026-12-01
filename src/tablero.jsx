@@ -25,7 +25,7 @@ export function Tablero({ res, receta, costos, setCostos, aplicar, exportar, tVi
   const { filas, opt, tDraws, tP10, tP90, ventana, evs, critico, rollos, sims, iRec } = res;
   const x = filas.map((f) => f.t), rec = filas[iRec], dt = receta.tSat - opt.t, ahorro = rec.total - opt.total;
   const nombre = (i) => `Pos. ${i + 1} · ${nombreRollo(rollos[i])}`;
-  const sub0 = (r) => `${r.familia} ${r.espesor.toFixed(2)}`;
+  const sub0 = (r) => nombreRollo(r);
   const arriba = rollos.map((_, i) => i).reverse();   // como en el horno: la posición de arriba va arriba
   const fuera = ventana ? [{ desde: 2, hasta: ventana[0], relleno: 'rgba(212,212,212,0.035)', texto: 'fuera del historial' }, { desde: ventana[1], hasta: 40, relleno: 'rgba(212,212,212,0.035)', texto: 'fuera del historial' }] : [];
   const delta = Math.abs(dt) >= 0.25 ? [`${dt > 0 ? '−' : '+'}${hrs(Math.abs(dt))} h vs. receta`, ...(ahorro > 0.5 ? [`ahorra ${n(ahorro)} pr`] : [])] : ['igual a la receta'];
@@ -119,7 +119,7 @@ export function Tablero({ res, receta, costos, setCostos, aplicar, exportar, tVi
                 const ev = evs[i], d = decision(ev, rollos[i].sector, costos), um = umbral(rollos[i].sector, costos);
                 return (
                   <div key={i} className={`intervalo ${i === critico ? 'critico' : ''}`}>
-                    <span className="nom"><b>{i + 1}</b>{nombreRollo(rollos[i])}<em>{SECTORES[rollos[i].sector].nombre}</em></span>
+                    <span className="nom"><b>{i + 1}</b>{nombreRollo(rollos[i])}</span>
                     <span className="via"><i className="rango" style={{ left: posLog(ev.p10), width: `calc(${posLog(ev.p90)} - ${posLog(ev.p10)})` }} /><i className="umbral" style={{ left: posLog(um) }} /><i className="media" style={{ left: posLog(ev.p) }} /></span>
                     <span className={`badge ${d.nivel === 'ok' ? 'verde' : d.nivel === 'aviso' ? 'ambar' : 'rojo'}`}>{d.texto}</span>
                   </div>

@@ -98,7 +98,7 @@ function App() {
   const [vivo, setVivo] = useState(null);           // { base, sel } con sel = id del rollo elegido (v<posición>) o null
   const [focoVivo, setFocoVivo] = useState(null);   // { base, posicion }: qué base/rollo marcar al volver a En vivo
   const bv = useBaseVivo(vivo ? vivo.base : null);
-  const motorVivo = useMotor(bv ? bv.rollos : [], bv ? bv.horno : 'h2', bv && bv.receta ? bv.receta : RECETA_NULA, { soloSims: true });
+  const motorVivo = useMotor(bv ? bv.rollos : [], bv ? bv.horno : HORNO_INICIAL, bv && bv.receta ? bv.receta : RECETA_NULA, { soloSims: true });
   const enVivo = !!(vivo && bv);
   const criticoVivo = enVivo && criticoDe(bv.f) != null ? idRolloVivo(criticoDe(bv.f)) : null;
   // Sin rollo pedido (clic en la base) se elige el crítico en cuanto el gemelo lo estima; elegir o quitar uno a mano lo fija
@@ -122,7 +122,7 @@ function App() {
     const factorH = Number.isFinite(bv.campo.factor_h) ? bv.campo.factor_h : 1, grupo = `${vivo.base}|${bv.campo.ciclo ?? ''}`;
     return { lista, factorH, grupo, clave: `${grupo}|${ref.t}|${factorH}|${lista.map((x) => (x ? 1 : 0)).join('')}` };
   }, [campoVivo]);
-  const motorProy = useMotor(inicioProy ? bv.rollos : [], bv ? bv.horno : 'h2', bv && bv.receta ? bv.receta : RECETA_NULA, { soloSims: true, inicio: inicioProy });
+  const motorProy = useMotor(inicioProy ? bv.rollos : [], bv ? bv.horno : HORNO_INICIAL, bv && bv.receta ? bv.receta : RECETA_NULA, { soloSims: true, inicio: inicioProy });
   const proyVivo = inicioProy && motorProy.de === inicioProy.grupo ? motorProy.sims : null;
 
   // Modelo de riesgo sobre la carga calculada (familia, reducción y destino se toman de la carga actual)
@@ -206,11 +206,11 @@ function App() {
   };
   // Planta en vivo → simulador: la carga y la receta reales de una base pasan a la vista Horno 3D
   const abrirEnSimulador = (b) => {
-    const k = HORNOS[b.horno] ? b.horno : 'h2';
+    const k = HORNOS[b.horno] ? b.horno : HORNO_INICIAL;
     const nuevos = (b.carga || []).slice(0, MAX_ROLLOS).map((c) => {
-      const tipo = PATIO.find((p) => p.familia === c.familia && p.espesor === c.espesor && p.ancho === c.ancho) || {};
-      return { modelo: tipo.modelo || 'planta', diamInt: DIAM_INT_MM, familia: c.familia, espesor: c.espesor, ancho: c.ancho, peso: c.peso, reduccion: c.reduccion,
-        sector: SECTORES[c.destino] ? c.destino : 'general', rollo: c.rollo, id: nuevoId() };
+      const tipo = PATIO.find((p) => p.espesor === c.espesor && p.ancho === c.ancho) || {};
+      return { modelo: tipo.modelo || 'planta', diamInt: DIAM_INT_MM, familia: 'general', espesor: c.espesor, ancho: c.ancho, peso: c.peso, reduccion: c.reduccion,
+        sector: 'general', rollo: c.rollo, id: nuevoId() };
     });
     let l = nuevos;
     while (l.length > 1 && pila(l).altura > HORNOS[k].alturaMax + 1e-6) l = l.slice(0, -1);
@@ -220,7 +220,7 @@ function App() {
   };
   // Datos y conexión → simulador: rollos importados de Excel/CSV; entran los que caben en el horno actual
   const importarRollos = (lista) => {
-    let l = lista.slice(0, MAX_ROLLOS).map((c) => ({ modelo: 'importado', ...c, diamInt: DIAM_INT_MM, id: nuevoId() }));
+    let l = lista.slice(0, MAX_ROLLOS).map((c) => ({ modelo: 'importado', ...c, familia: 'general', sector: 'general', diamInt: DIAM_INT_MM, id: nuevoId() }));
     while (l.length > 1 && pila(l).altura > H.alturaMax + 1e-6) l = l.slice(0, -1);
     setRollos(l); setSeleccion(null); ir({ vista: 'horno', pestana: 'carga' });
     avisar(`${l.length} de ${lista.length} rollos importados al simulador${l.length < lista.length ? ' (los demás no caben en el horno)' : ''}`);
