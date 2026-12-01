@@ -7,7 +7,7 @@
   "scripts": {
     "build": "node build.mjs",
     "serve": "node tools/servir.mjs",
-    "test": "node test/carga.mjs && node test/datos.mjs && node test/modelo_tabla.mjs && node test/navegacion.mjs && node test/vivo.mjs && node test/campo.mjs && node test/proyeccion.mjs",
+    "test": "node test/fisica_congelada.mjs && node test/paridad_fisica.mjs && node test/carga.mjs &&node test/datos.mjs && node test/modelo_tabla.mjs && node test/navegacion.mjs && node test/vivo.mjs && node test/campo.mjs && node test/proyeccion.mjs",
     "test:e2e": "node test/e2e.mjs && node test/e2e_navegacion.mjs && node test/e2e_vivo3d.mjs",
     "test:e2e:planta": "node test/e2e_gateway3d.mjs",
     "test:escena": "node test/escena/construir.mjs && node test/escena/capturar.mjs",

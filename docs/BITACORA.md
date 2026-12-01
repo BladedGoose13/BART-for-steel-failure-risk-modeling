@@ -570,3 +570,12 @@ Rama local `noche/2026-12-01`, **sin push**. Progreso en `docs/ESTADO_NOCHE.md`.
 - **Para Paulina (no se cambió nada):** en la celda 22 `T_CAL_H, T_SAT_H = 22.0, 8.0` pisa el `T_CAL_H = 18.25` de la celda
   20; por eso la tabla de la celda 27 parte la dosis en 18.2 h y 30.2 h (la «saturación» incluye 4 h de enfriamiento) y no
   coincide con el reparto del reporte de la celda 32 (0.374 / 0.373 para 1#). Probablemente quería 18.25.
+
+## N3 — Traducción JS con paridad (`src/fisica/`)
+
+- `constantes.js` (celdas 2 y 4), `modelo.js` (celdas 8–20, mismos nombres en camelCase y comentario de celda) y
+  `simulacion.js` (unidades de la app, cuadros cada 0.25 h para el 3D, barrido de saturación por bifurcación).
+- `test/paridad_fisica.mjs` (en `npm test`, 52 simulaciones en ≈ 2 s): peor dosis **0.0082 %**, peor campo **0.005 °C**,
+  matriz 4×4 0.0013 %, barrido contra simulación completa 0.0039 %; mismo punto frío, ciclo, `t_cal` y curva del gas.
+  Detalle en `CAMBIOS_FISICA.md` entrada 001.
+- Campos en el orden de numpy (`i·Nz + j`) dentro de `src/fisica/`; `simulacion.js` los pasa al `j·Nr + i` de la escena.
