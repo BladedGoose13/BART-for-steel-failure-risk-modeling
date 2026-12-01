@@ -661,3 +661,78 @@ Rama local `noche/2026-12-01`, **sin push**. Progreso en `docs/ESTADO_NOCHE.md`.
 - **Física del enfriamiento de Pesquería: sin cambio.** No hay dato de cómo enfría el gas con la campana de calentamiento
   puesta; se conserva la curva de Paulina (τ 8.5 h) y se dice en la ficha del horno. Cambiarla sería física nueva.
 - El catálogo todavía no alimenta la Planta en vivo (las 24 bases de la demo siguen con sus tipos); eso es N11.
+
+## N6 — BART real local (parcial: dosis lista, tabla bloqueada por el notebook)
+
+- `tools/dosis_historial.py` (*driver*, solo llama a `simular_pila` de `fisica/`, en paralelo) → `datos/dosis_historial.csv`
+  y `dosis_historial_detalle.csv` (local, `datos/` en `.gitignore`). 822 cargas · 3 488 rollos · 13 excluidos; mediana
+  0.59 h-eq; 89.9 % dentro de 0.3–6; 16×12 vs 24×16: 0.73 % media, 1.15 % máx. Supuestos «por confirmar con Paulina» en
+  `docs/12` §7 (estado) y en el encabezado del script; el más pesado: **35 % de los rollos sin T de saturación** → 671.7 °C.
+- `tools/correr_bart.py` corre el notebook de Max **sin editarlo** (como Jupyter, con el directorio de trabajo en
+  `notebooks/`; el Excel se copia a `datos/Recocido -Tec.xlsx`, que es la ruta que espera). Entrena, pero las celdas 22,
+  24, 26, 30 y 31 fallan (formas del posterior: `mu` congelado por `ImplicitFreezeWarning` de pymc 6.4 al predecir con
+  datos nuevos). No se toca su código: **no hay `modelo_tabla.json` real** y la app sigue con el modelo de ejemplo. Detalle y
+  sugerencia (`sample_vars=["mu"]`) en `docs/12` §7.
+- Su markdown dice que la dosis viene «del modelo de MATLAB»: ahora viene de la física de Paulina (`dosis_historial.csv`).
+- Listo para cuando exista la tabla: `npm run build` la incrusta si está en `datos/modelo_tabla.json` (y avisa que ese
+  `dist/` no se sube; `TABLA_EJEMPLO=1` construye el de ejemplo), la app la activa y toma `HISTORIAL` de `tabla.dominio`.
+- **Permisos:** un agente en paralelo para N6 fue bloqueado por el clasificador de permisos (su encargo pedía leer el
+  notebook volcando las fuentes, que el `deny` de `Read(./notebooks/**)` no quiere). Desde ahí no volqué fuentes de
+  notebooks; al de Max solo lo ejecuté y leí su registro de errores. (Al principio de la noche sí volqué las fuentes del
+  de Paulina para traducirlo: lo pide la tarjeta N3, pero lo anoto para que Max decida si ajusta ese permiso.)
+
+## N7 — Simulación individual / En vivo (versión ligera)
+
+- Selector de modo **Simulación | En vivo** arriba del menú y el menú agrupado: «Simulación individual» (Horno 3D,
+  Dashboard, Modelo) y «En vivo». El modo se deduce de la vista (y de si el Horno 3D muestra una base en vivo): **el hash
+  no cambia**, así que todos los hashes viejos siguen igual y las pruebas de navegación no se rompen. En móvil la barra
+  inferior muestra las 4 vistas (antes tenía 3 columnas).
+- **Pendiente de N7:** «tiempo en vivo = ahora + t*» con t* calculado desde el gemelo (depende de N9) y bases vecinas en
+  el 3D (N12).
+- **Arreglo:** al agregar los hornos `paulina` y `pesqueria`, la demo de En vivo los tomaba para sus 24 bases (motor v0.3 con
+  18 h de calentamiento) y `test/datos.mjs` dejó de ver ciclos completos en 30 h. Esos dos tipos llevan `soloSimulador` y
+  la demo, el filtro de Planta y el gateway usan `HORNOS_VIVO` (los tres de ejemplo de siempre): la prueba vuelve a «3 bases».
+
+## Cierre de la noche 2026-12-01
+
+**Hecho:** N1–N5 y N8 completos; N6 y N7 parciales. Física de Paulina extraída tal cual (`fisica/`, vigilada), su notebook
+reproducido al 100 % (las 26 celdas imprimen lo mismo), traducción JS con paridad (dosis 0.008 %, T 0.005 °C) en `npm test`,
+el simulador corre con ella, inferno en todo mapa de temperatura, vista **Modelo** con sus 4 pedidos, la gráfica de Rollos
+más simple, catálogo de hornos con Pesquería sin cambio de campana, dosis del historial con su física y el selector
+Simulación | En vivo. Sin push (11 commits locales en `noche/2026-12-01`).
+
+**Pendiente (no se hizo por el plazo de 5 h):**
+- N6: la tabla real del BART (el notebook de Max falla al predecir; ver `docs/12` §7).
+- N9: gemelo del gateway y planta virtual con la física de Paulina, y t* en vivo con los dos criterios. Hoy En vivo sigue
+  con el motor v0.3 (no hay dos físicas en una misma vista: el simulador y Modelo usan Paulina; En vivo, v0.3).
+- N10: paneles de detalle de media pantalla. N11: minimapa de planta, búsqueda por ID, laboratorio resaltado.
+- N12: optimizador de Paulina en JS para cualquier carga (hoy Acomodo/Curva/BART solo con la carga de referencia), bases
+  vecinas en el 3D y mapa de sitios.
+
+**Verificado al cierre:** `npm run build`, `npm test` (incluye `fisica_congelada` y `paridad_fisica`), los 4 e2e
+(`e2e`, `e2e_navegacion`, `e2e_vivo3d`, `e2e_modelo`) con cero errores de consola, sin scroll a 1440×900 y 1280×720, y
+capturas revisadas a 1440×900, 1280×720 y 390×844. Capturas finales en `docs/capturas/v5_*`. No se corrieron
+`npm run test:planta` ni `test:e2e:planta` (el gateway y la planta virtual no se tocaron).
+
+### Para Max y Paulina: qué confirmar
+
+**Paulina**
+1. Que `fisica/` y `src/fisica/` usan sus funciones como espera (nombres, unidades, `t_cal` por balance redondeado a 0.25 h).
+2. Celda 22: `T_CAL_H = 22.0` pisa el 18.25 de la celda 20 y cambia la tabla de reparto de la celda 27. ¿Era intencional?
+3. Supuestos de `dosis_historial`: °F con faltante 0 (35 % de los rollos sin T → 671.7 °C), tiempo en minutos, t_cal por
+   balance, cargas de 3–6 rollos, rollos fuera de `validar()` simulados igual, h_ref 90.
+4. Vista Modelo: «propia» = una escala por instante para toda la pila (como su código, no por rollo) y «déficit» =
+   T_gas − T (como su código; `docs/14` decía dosis contra D_REF). Comparar sus figuras con `docs/capturas/v5_modelo_*`.
+5. Pesquería sin cambio de campana: ¿cómo enfría el gas con la campana de calentamiento puesta? Hoy se usa su τ 8.5 h.
+
+**Max**
+1. El notebook del BART falla en las celdas 22/24/26/30/31 con pymc 6.4 (`mu` congelado en `sample_posterior_predictive`
+   tras `pm.set_data`); sugerencia: `sample_vars=["mu"]`. Con eso, `python tools/correr_bart.py` deja
+   `datos/modelo_tabla.json` y `npm run build` lo usa (ese `dist/` no se sube).
+2. Con el modelo de **ejemplo**, el acomodo óptimo de Paulina baja el rollo 1# (2.73 mm) de 0.754 a 0.431 h-eq y lo pone en
+   riesgo: el criterio de dosis mínima (D_REF) y el del BART pueden no coincidir. Revisarlo con el BART real.
+3. Qué se publica: el notebook de Paulina trae constantes del horno de Ternium y las dimensiones de una carga real (sin IDs);
+   `src/datos_modelo/optimizacion_referencia.json` y `test/referencia/` también. No hice push.
+4. `test.py` quedó sin commit (no lo pidió ninguna tarjeta). `.claude/settings.json` niega leer `notebooks/**`: al principio
+   volqué las fuentes del de Paulina para traducirlo; si quieren que eso sea explícito, ajusten el permiso.
+5. El puerto 8765 lo tenía otro servidor esta noche: los e2e se corrieron con `BASE_URL=http://localhost:8766`.

@@ -9,14 +9,14 @@ haz commit al terminar CADA tarjeta (y a la mitad de las largas, con «en curso:
 - [x] N3 Traducción JS con paridad en `npm test`
 - [x] N4 La app corre con la física de Paulina + inferno (+ gráfica de Rollos más simple, pedido de Max)
 - [x] N5 Vista Modelo (pedidos de Paulina)
-- [ ] N6 BART real local (dosis_historial → modelo_tabla)
-- [ ] N7 Simulación individual / En vivo
+- [~] N6 BART real local — dosis_historial.csv listo; modelo_tabla.json bloqueado (el notebook de Max falla al predecir con pymc 6.4, ver docs/12 §7)
+- [~] N7 Simulación individual / En vivo — selector de modo y menú agrupado; falta «ahora + t*» desde el gemelo (N9)
 - [x] N8 Catálogo de hornos por sitio (Pesquería sin cambio de campana) — 3D listo; física del enfriamiento sin cambio (sin dato)
-- [ ] N9 Gemelo con la física real + t* automático
-- [ ] N10 Paneles de media pantalla
-- [ ] N11 Planta: minimapa, búsqueda por ID, laboratorio
-- [ ] N12 P2: optimizador en JS, vecinos en 3D, mapa de sitios
+- [ ] N9 Gemelo con la física real + t* automático — pendiente (plazo de 5 h)
+- [ ] N10 Paneles de media pantalla — pendiente
+- [ ] N11 Planta: minimapa, búsqueda por ID, laboratorio — pendiente
+- [ ] N12 P2: optimizador en JS, vecinos en 3D, mapa de sitios — pendiente
 
-En curso: —
+En curso: — (noche cerrada; lo pendiente y lo que hay que confirmar está al final de docs/BITACORA.md)
 Última nota: N1 listo. Ojo: el puerto 8765 lo ocupaba otro servidor; los e2e se corren con `BASE_URL=http://localhost:8766`
 (servir el repo con `PORT=8766 npm run serve`). `dist/index.html` no se incluye en commits intermedios.

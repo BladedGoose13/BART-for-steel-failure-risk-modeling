@@ -12,12 +12,12 @@ import { E_BASE, E_PLACA, H_UTIL, D_CAMPANA, D_EXT_MAX, D_INT, H_REF_LAT, POTENC
 export const HORNOS = {
   paulina: {
     nombre: 'H₂ · horno del notebook', descripcion: 'Ternium vía el notebook de Paulina: h_ref 90 (abierto, 49–150), 369 kW, τ enfr. 8.5 h; planta por confirmar',
-    gas: 'H2', hRefLat: H_REF_LAT, potencia: POTENCIA_W, tauEnfFisica: TAU_ENF, alturaMax: H_UTIL, fuente: 'Ternium vía notebook de Paulina',
+    gas: 'H2', hRefLat: H_REF_LAT, potencia: POTENCIA_W, tauEnfFisica: TAU_ENF, alturaMax: H_UTIL, fuente: 'Ternium vía notebook de Paulina', soloSimulador: true,
     h: 90, tRampa: 18, tauEnf: TAU_ENF,      // solo para el motor v0.3 (En vivo)
   },
   pesqueria: {
     nombre: 'H₂ · Pesquería', descripcion: 'Sin cambio de campana para enfriar (confirmado por Max). Física y medidas del notebook (ejemplo)',
-    gas: 'H2', hRefLat: H_REF_LAT, potencia: POTENCIA_W, tauEnfFisica: TAU_ENF, alturaMax: H_UTIL, cambiaCampanaEnfriamiento: false,
+    gas: 'H2', hRefLat: H_REF_LAT, potencia: POTENCIA_W, tauEnfFisica: TAU_ENF, alturaMax: H_UTIL, cambiaCampanaEnfriamiento: false, soloSimulador: true,
     fuente: 'Max: sin cambio de campana · resto ejemplo (notebook de Paulina)',
     notaFisica: 'Enfriamiento con la curva de Paulina (τ 8.5 h): no hay dato de cómo enfría este horno con la campana de calentamiento puesta.',
     h: 90, tRampa: 18, tauEnf: TAU_ENF,
@@ -38,6 +38,8 @@ export const HORNOS = {
   },
 };
 export const HORNO_INICIAL = 'paulina';
+// Tipos que usa el modo En vivo (demo, gateway, planta virtual; motor v0.3). Los de la física de Paulina son del simulador.
+export const HORNOS_VIVO = Object.keys(HORNOS).filter((k) => !HORNOS[k].soloSimulador);
 
 export const DIAM_CAMPANA = D_CAMPANA;      // m, campana del horno del notebook [TERNIUM]
 export const OD_MAX = D_EXT_MAX;            // m, diámetro exterior máximo de un rollo [TERNIUM]

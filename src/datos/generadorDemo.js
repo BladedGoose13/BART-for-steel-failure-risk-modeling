@@ -1,7 +1,7 @@
 // Generador de datos simulados de la planta (lógica pura: corre en Node y en el Worker).
 // TODOS los valores de aquí son de EJEMPLO (periodos, umbrales, probabilidades de falla, naves): no son de Ternium.
 // Reproducible: la misma semilla y la misma secuencia de avanzar(dt) dan exactamente los mismos mensajes.
-import { HORNOS, PATIO, MAX_ROLLOS, PLACA, PLACA_BASE, paraMotor } from '../furnace.js';
+import { HORNOS, HORNOS_VIVO, PATIO, MAX_ROLLOS, PLACA, PLACA_BASE, paraMotor } from '../furnace.js';
 import { crearGemelo, gas, T_ENFRIAMIENTO } from '../engine.js';
 import { evaluar, dosisRequerida } from '../model.js';
 
@@ -38,7 +38,7 @@ export function crearGenerador(opc = {}) {
   const rng = mulberry32(C.semilla);
   const gauss = () => Math.sqrt(-2 * Math.log(1 - rng())) * Math.cos(2 * Math.PI * rng());
   const t0 = Date.parse(C.inicio);
-  const hornosKeys = Object.keys(HORNOS);
+  const hornosKeys = HORNOS_VIVO;
   let tSeg = 0;                 // segundos simulados desde `inicio`
   let sinMuestra = 0;
   const bases = [];

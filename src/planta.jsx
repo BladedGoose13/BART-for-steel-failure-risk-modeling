@@ -6,7 +6,7 @@ import { conectar, asegurarFuente, fuenteActual, suscribirFuente, ponerVelocidad
 import { derivar, hojasExport, tablaPlana, FASES, EN_PROCESO, HORNO_CORTO, nombreHorno, EVENTOS, VARIABLES, fechaHora } from './datos/tabla.js';
 import { crearXlsx, crearCSV, crearTSV, descargar } from './excel.js';
 import { SECTORES } from './model.js';
-import { HORNOS } from './furnace.js';
+import { HORNOS, HORNOS_VIVO } from './furnace.js';
 import { Grafica, Relleno } from './charts.jsx';
 import { n, pct, Switch, Icono } from './ui.jsx';
 import { Pestanas, panelDe } from './lateral.jsx';
@@ -233,7 +233,7 @@ export function PlantaEnVivo({ abrirEnSimulador, abrirVivo, foco, consumirFoco, 
       {pestana === 'bases' && (<div className="pv-panel pv-bases" {...panelDe('bases')} onKeyDown={teclas}>
       <div className="pv-filtros" role="toolbar" aria-label="Filtros de la tabla">
         <Selector etiqueta="Nave" valor={filtros.nave} cambiar={(v) => filtrar('nave', v)} opciones={[['todas', 'Todas las naves'], ...naves.map((x) => [x, x])]} />
-        <Selector etiqueta="Horno" valor={filtros.horno} cambiar={(v) => filtrar('horno', v)} opciones={[['todos', 'Todos los hornos'], ...Object.keys(HORNOS).map((k) => [k, HORNO_CORTO[k]])]} />
+        <Selector etiqueta="Horno" valor={filtros.horno} cambiar={(v) => filtrar('horno', v)} opciones={[['todos', 'Todos los hornos'], ...HORNOS_VIVO.map((k) => [k, HORNO_CORTO[k]])]} />
         <Selector etiqueta="Fase" valor={filtros.fase} cambiar={(v) => filtrar('fase', v)} opciones={[['todas', 'Todas las fases'], ...Object.entries(FASES).map(([k, v]) => [k, v.nombre])]} />
         <label className="pv-chk"><input type="checkbox" checked={filtros.alarma} onChange={(e) => filtrar('alarma', e.target.checked)} />Con alarma</label>
         <label className="pv-chk"><input type="checkbox" checked={filtros.riesgo} onChange={(e) => filtrar('riesgo', e.target.checked)} />En riesgo</label>

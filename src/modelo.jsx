@@ -202,7 +202,7 @@ function GraficaLibre({ alto, series, xDom, yDom, xTitulo = 'tiempo (h)', yTitul
       <svg width={W} height={alto} role="img" aria-label={descripcion}>
         {ticks(yDom[0], yDom[1], 4).map((v) => <g key={v}><line x1={m.l} x2={W - m.r} y1={Y(v)} y2={Y(v)} stroke="var(--linea)" /><text className="eje" x={m.l - 6} y={Y(v)} textAnchor="end" dominantBaseline="middle">{n(v)}</text></g>)}
         {ticks(xDom[0], xDom[1], Math.max(3, Math.floor(W / 80))).map((v) => <text key={v} className="eje" x={X(v)} y={alto - m.b + 16} textAnchor="middle">{n(v)}</text>)}
-        <text className="eje" x={W - m.r} y={alto - 2} textAnchor="end">{xTitulo}</text>
+        <text className="eje" x={W - m.r} y={alto - m.b - 5} textAnchor="end">{xTitulo}</text>
         <text className="eje" x={4} y={m.t + 8}>{yTitulo}</text>
         {verticales.map((v, i) => <g key={i}><line x1={X(v.x)} x2={X(v.x)} y1={m.t} y2={alto - m.b} stroke={v.color || 'var(--texto-4)'} strokeDasharray="3 3" /><text className="eje halo" x={X(v.x) + 4} y={m.t + 10 + 12 * (v.fila || 0)} fill={v.color}>{v.texto}</text></g>)}
         {series.map((s) => {
@@ -392,7 +392,7 @@ export function VistaModelo({ pestana, ir, paramsSim }) {
   const datos = useDatosModelo(fuente, fuente === 'referencia' ? [] : paramsSim);
   const extra = (
     <div className="switch" style={{ '--n': 2, '--i': fuente === 'referencia' ? 0 : 1 }} role="radiogroup" aria-label="Carga">
-      <button aria-pressed={fuente === 'referencia'} onClick={() => setFuente('referencia')} title="La carga de 4 rollos del notebook de Paulina">Carga de referencia (notebook)</button>
+      <button aria-pressed={fuente === 'referencia'} onClick={() => setFuente('referencia')} title="La carga de 4 rollos del notebook de Paulina">Referencia (notebook)</button>
       <button aria-pressed={fuente === 'simulador'} onClick={() => setFuente('simulador')} title="La carga armada en Horno 3D">Carga del simulador</button>
     </div>
   );

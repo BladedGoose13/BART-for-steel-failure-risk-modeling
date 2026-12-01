@@ -344,7 +344,7 @@ function App() {
         </div>
       )}
       <div className={`app ${colapsada ? 'menu-colapsado' : ''}`}>
-        <Lateral colapsada={colapsada} alternar={alternarMenu} nav={nav} ir={ir} />
+        <Lateral colapsada={colapsada} alternar={alternarMenu} nav={nav} ir={ir} horno3dEnVivo={enVivo} />
         {nav.vista === 'horno' && (
           <main className="vista-horno">
             <Pestanas vista="horno" pestana={nav.pestana} ir={ir} resumenes={resumenHorno}

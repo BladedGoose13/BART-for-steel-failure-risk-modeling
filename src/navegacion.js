@@ -14,6 +14,13 @@ export const VISTAS = [
   { id: 'en-vivo', nombre: 'En vivo', pestanas: [{ id: 'bases', nombre: 'Bases' }, { id: 'alarmas', nombre: 'Alarmas' }, { id: 'tendencias', nombre: 'Tendencias' }, { id: 'eventos', nombre: 'Eventos' }] },
 ];
 export const CONEXION = { id: 'conexion', nombre: 'Conexión', pestanas: [] };
+// Dos modos sobre las mismas vistas (docs/13_simulacion_y_vivo.md §1). El hash no cambia: el modo se deduce de la vista
+// (y de si el Horno 3D muestra una base en vivo), así que los hashes viejos siguen funcionando.
+export const MODOS = [
+  { id: 'simulacion', nombre: 'Simulación individual', corto: 'Simulación', vistas: ['horno', 'dashboard', 'modelo'] },
+  { id: 'vivo', nombre: 'En vivo', corto: 'En vivo', vistas: ['en-vivo'] },
+];
+export const modoDe = (vista, horno3dEnVivo = false) => (vista === 'en-vivo' || (vista === 'horno' && horno3dEnVivo) ? 'vivo' : 'simulacion');
 const TODAS = [...VISTAS, CONEXION];
 export const POR_DEFECTO = { proceso: 'recocido', vista: 'horno', pestana: 'carga' };
 

@@ -28,6 +28,17 @@ Antes: códigos de producto TX…, id de la carga y fecha, ids de material. Desp
 Por qué: el repo es público y esos IDs no se publican. Validación: los tokens de código (sin comentarios) son
 idénticos antes y después (verificado con `tokenize`); salidas y figuras sin cambios.
 
+## Estado al cierre de la noche 2026-12-01: **sin cambios a la física**
+
+Ninguna ecuación, constante, malla por defecto, criterio ni curva del gas de Paulina se cambió. Las entradas de abajo
+(E1, 001) registran la extracción y la traducción, que no son cambios. Cosas que se dejaron como están y van a
+Paulina para que decida (no se tocaron):
+- Celda 22: `T_CAL_H, T_SAT_H = 22.0, 8.0` pisa el `T_CAL_H = 18.25` de la celda 20, y la tabla de reparto de la celda 27
+  parte la dosis en 18.2 h y 30.2 h. ¿Quería 18.25?
+- Pesquería no cambia de campana para enfriar: su curva de enfriamiento (τ 8.5 h, medida sobre el horno de Yang) se usa
+  igual porque no hay dato de cómo enfría con la campana de calentamiento puesta.
+- `lam_gas`, `mu_gas`, `rho_gas` son de H₂: los hornos HNx de ejemplo de la app se simulan con propiedades del H₂.
+
 ## E1 — Extracción tal cual a `fisica/` (2026-12-01, agente de la noche) · NO es cambio a la física
 Notebook de origen: sha256 `73578d9e2676…` (texto con fin de línea LF; completo en `fisica/MANIFIESTO.json`).
 `tools/extraer_fisica.py` copia literal las sentencias de las celdas de `docs/12` §3 a `fisica/modelo_termico.py`,
