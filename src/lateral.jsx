@@ -3,13 +3,14 @@
 // Colapsado (56 px) muestra solo iconos; en móvil el menú se vuelve cabecera + barra inferior.
 import { Icono } from './ui.jsx';
 import { useFuente, nivelFuente, textoFuente } from './planta.jsx';
-import { PROCESOS, VISTAS, CONEXION, vistaDe, pestanasDe } from './navegacion.js';
+import { PROCESOS, VISTAS, CONEXION, MODOS, modoDe, vistaDe, pestanasDe } from './navegacion.js';
 import logoTernium from '../assets/ternium-logo.png';   // logo oficial con fondo transparente (ver tools/logo_transparente.py)
 
-const ICONOS = { horno: Icono.horno, dashboard: Icono.tablero, 'en-vivo': Icono.planta };
+const ICONOS = { horno: Icono.horno, dashboard: Icono.tablero, modelo: Icono.corte, 'en-vivo': Icono.planta };
 
-export function Lateral({ colapsada, alternar, nav, ir }) {
+export function Lateral({ colapsada, alternar, nav, ir, horno3dEnVivo = false }) {
   const fuente = useFuente(), nivel = nivelFuente(fuente), estado = textoFuente(fuente);
+  const modo = modoDe(nav.vista, horno3dEnVivo);
   return (
     <aside className={`lateral ${colapsada ? 'colapsada' : ''}`} aria-label="Menú">
       <div className="lat-sup">
@@ -33,15 +34,26 @@ export function Lateral({ colapsada, alternar, nav, ir }) {
         </div>
       </div>
 
+      <div className="lat-modo" role="radiogroup" aria-label="Modo">
+        {MODOS.map((m) => (
+          <button key={m.id} role="radio" data-modo={m.id} aria-checked={modo === m.id} title={m.nombre}
+            onClick={() => { if (modo !== m.id) ir({ vista: m.vistas[0] }); }}>{m.corto}</button>
+        ))}
+      </div>
       <nav className="lat-nav" aria-label="Vistas">
-        {VISTAS.map(({ id, nombre }, i) => {
-          const Ic = ICONOS[id];
-          return (
-            <button key={id} className="lat-item" data-vista={id} aria-current={nav.vista === id ? 'page' : undefined} onClick={() => ir({ vista: id })} title={`${nombre} (${i + 1})`}>
-              <Ic /><span>{nombre}</span>
-            </button>
-          );
-        })}
+        {MODOS.map((m) => (
+          <div key={m.id} className={`lat-grupo ${modo === m.id ? 'activo' : ''}`} data-grupo={m.id}>
+            <span className="lat-grupo-nom">{m.nombre}</span>
+            {VISTAS.filter((v) => m.vistas.includes(v.id)).map(({ id, nombre }) => {
+              const Ic = ICONOS[id], i = VISTAS.findIndex((v) => v.id === id);
+              return (
+                <button key={id} className="lat-item" data-vista={id} aria-current={nav.vista === id ? 'page' : undefined} onClick={() => ir({ vista: id })} title={`${nombre} (${i + 1})`}>
+                  <Ic /><span>{nombre}</span>
+                </button>
+              );
+            })}
+          </div>
+        ))}
       </nav>
     </aside>
   );

@@ -6,7 +6,7 @@ import { conectar, asegurarFuente, fuenteActual, suscribirFuente, ponerVelocidad
 import { derivar, hojasExport, tablaPlana, FASES, EN_PROCESO, HORNO_CORTO, nombreHorno, EVENTOS, VARIABLES, fechaHora } from './datos/tabla.js';
 import { crearXlsx, crearCSV, crearTSV, descargar } from './excel.js';
 import { SECTORES } from './model.js';
-import { HORNOS } from './furnace.js';
+import { HORNOS, HORNOS_VIVO } from './furnace.js';
 import { Grafica, Relleno } from './charts.jsx';
 import { n, pct, Switch, Icono } from './ui.jsx';
 import { Pestanas, panelDe } from './lateral.jsx';
@@ -164,7 +164,7 @@ export function PlantaEnVivo({ abrirEnSimulador, abrirVivo, foco, consumirFoco, 
   const q = filtros.buscar.trim().toLowerCase();
   const visibles = d.filas.filter((f) => (filtros.nave === 'todas' || f.nave === filtros.nave) && (filtros.horno === 'todos' || f.horno === filtros.horno)
     && (filtros.fase === 'todas' || f.fase === filtros.fase) && (!filtros.alarma || f.alarmas.length) && (!filtros.riesgo || f.enRiesgo.length)
-    && (!q || f.id.toLowerCase().includes(q) || f.rollos.some((r) => String(r.rollo).toLowerCase().includes(q) || r.familia.toLowerCase() === q)));
+    && (!q || f.id.toLowerCase().includes(q) || f.rollos.some((r) => String(r.rollo).toLowerCase().includes(q))));
   const colOrd = COLS.find((c) => c.id === orden.col) || COLS[0];
   const ordenadas = [...visibles].sort((a, b) => {
     const x = colOrd.ord(a), y = colOrd.ord(b);
@@ -233,7 +233,7 @@ export function PlantaEnVivo({ abrirEnSimulador, abrirVivo, foco, consumirFoco, 
       {pestana === 'bases' && (<div className="pv-panel pv-bases" {...panelDe('bases')} onKeyDown={teclas}>
       <div className="pv-filtros" role="toolbar" aria-label="Filtros de la tabla">
         <Selector etiqueta="Nave" valor={filtros.nave} cambiar={(v) => filtrar('nave', v)} opciones={[['todas', 'Todas las naves'], ...naves.map((x) => [x, x])]} />
-        <Selector etiqueta="Horno" valor={filtros.horno} cambiar={(v) => filtrar('horno', v)} opciones={[['todos', 'Todos los hornos'], ...Object.keys(HORNOS).map((k) => [k, HORNO_CORTO[k]])]} />
+        <Selector etiqueta="Horno" valor={filtros.horno} cambiar={(v) => filtrar('horno', v)} opciones={[['todos', 'Todos los hornos'], ...HORNOS_VIVO.map((k) => [k, HORNO_CORTO[k]])]} />
         <Selector etiqueta="Fase" valor={filtros.fase} cambiar={(v) => filtrar('fase', v)} opciones={[['todas', 'Todas las fases'], ...Object.entries(FASES).map(([k, v]) => [k, v.nombre])]} />
         <label className="pv-chk"><input type="checkbox" checked={filtros.alarma} onChange={(e) => filtrar('alarma', e.target.checked)} />Con alarma</label>
         <label className="pv-chk"><input type="checkbox" checked={filtros.riesgo} onChange={(e) => filtrar('riesgo', e.target.checked)} />En riesgo</label>
@@ -294,7 +294,7 @@ function FilaRollo({ r, f, cols, tRef, sel, foco, abrir }) {
   const k = Math.max(1, cols.findIndex((c) => ['tfrio', 'dosis'].includes(c.id)));
   return (
     <tr className={`pv-sub ${sel ? 'sel' : ''} ${foco ? 'foco' : ''}`} data-rollo={r.rollo} data-posicion={r.posicion} onClick={abrir} title={`Ver este rollo en el Horno 3D (modo en vivo)`}>
-      <td colSpan={k} className="pv-sub-nom"><span><b className="mono">{r.posicion}</b><span className="mono">{r.rollo}</span><span>{r.familia} {n(r.espesor, 2)} × {n(r.ancho)}</span><em>{SECTORES[r.destino]?.nombre || r.destino}</em></span></td>
+      <td colSpan={k} className="pv-sub-nom"><span><b className="mono">{r.posicion}</b><span className="mono">{r.rollo}</span><span>{n(r.espesor, 2)} × {n(r.ancho)}</span></span></td>
       {cols.slice(k).map((c) => <td key={c.id} className={`c-${c.id}`}>{celdaRollo(c.id, r, f, tRef)}</td>)}
     </tr>
   );
@@ -402,7 +402,7 @@ function ListaRollos({ f }) {
     <ul className="pv-det-rollos">
       {f.rollos.map((r) => (
         <li key={r.posicion} data-rollo={r.rollo}>
-          <span className="nom"><b className="mono">{r.posicion}</b><span className="mono">{r.rollo}</span>{r.familia} {n(r.espesor, 2)}<em>{SECTORES[r.destino]?.nombre || r.destino}</em></span>
+          <span className="nom"><b className="mono">{r.posicion}</b><span className="mono">{r.rollo}</span>{n(r.espesor, 2)} × {n(r.ancho)}</span>
           <span className={f.post ? '' : 'previo'}><Riesgo est={r.est} umbral={r.umbral} /></span>
           {f.post && r.dec ? <Accion a={{ texto: r.dec.texto, nivel: r.dec.nivel }} /> : <Dosis m={r.margen} />}
         </li>

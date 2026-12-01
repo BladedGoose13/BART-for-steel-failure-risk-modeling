@@ -102,3 +102,29 @@
   el texto del rollo en ángulos raros.
 - El cursor del ciclo en el dashboard se actualiza a ~8 Hz (suficiente, pero se puede mover al store en vivo).
 - Fuentes Geist desde Google Fonts: sin internet cae a la fuente del sistema.
+
+---
+
+## Noche 2026-12-01 — código real, vista Modelo, Simulación/En vivo
+
+Specs: `docs/12_codigo_real.md`, `docs/14_pestana_modelo.md`, `docs/13_simulacion_y_vivo.md`, `docs/CAMBIOS_FISICA.md`.
+Progreso en `docs/ESTADO_NOCHE.md` (actualizar y commit después de cada tarjeta).
+
+- [ ] **N1 (P0) Preparación.** Rama `noche/2026-12-01` desde main (`pull --ff-only`), commit de docs + notebook. Sin push.
+- [ ] **N2 (P0) Física verbatim.** `tools/extraer_fisica.py` → `fisica/` + `MANIFIESTO.json`; `test/fisica_congelada.mjs`
+  en `npm test`; `tools/referencia_fisica.py` reproduce TODAS las salidas de la tabla de `docs/12` §4.
+- [ ] **N3 (P0) Traducción JS.** `src/fisica/` con paridad (dosis ≤ 0.5 %, T ≤ 0.5 °C) en `test/paridad_fisica.mjs`.
+  Entrada 001 en `CAMBIOS_FISICA.md`.
+- [ ] **N4 (P0) La app usa la física de Paulina.** Worker, barrido para t*, 3D y dashboard con `src/fisica/`; inferno en
+  todo mapa de temperatura; aviso si un rollo no pasa `Rollo.validar()`. Pruebas con números viejos se actualizan y se anota.
+- [ ] **N5 (P0) Vista Modelo.** Mapas animados (propia/común/déficit/diametral), Acomodo antes vs después (misma escala),
+  Curva antes vs después (ahorro en minutos + advertencia de 715 °C), BART (≤ 2 gráficas). Capturas vs figuras del notebook.
+- [ ] **N6 (P0) BART real local.** `datos/dosis_historial.csv` con la física de Paulina, `datos/modelo_tabla.json` con el
+  notebook de Max; supuestos «por confirmar con Paulina». Nada de esto al repo.
+- [ ] **N7 (P1) Simulación individual / En vivo.** Selector de modo, hashes viejos compatibles, tiempo en vivo = ahora + t*.
+- [ ] **N8 (P1) Catálogo de hornos por sitio.** `config/hornos.json`; Pesquería sin cambio de campana (3D y física del enfriamiento).
+- [ ] **N9 (P1) Gemelo con la física real.** Gateway y planta virtual con `src/fisica/`; t* automático con los dos criterios.
+- [ ] **N10 (P1) Paneles de media pantalla**, más limpios; máx. 2 gráficas por vista.
+- [ ] **N11 (P1) Planta.** Minimapa con etiquetas y alarmas, búsqueda por ID, mini mapas inferno, rollos a laboratorio resaltados.
+- [ ] **N12 (P2)** Optimizador de Paulina en JS para cualquier carga (resultado ±0.1 h del Python); bases vecinas en el 3D;
+  mapa provisional de sitios.

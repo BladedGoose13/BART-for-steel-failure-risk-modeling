@@ -13,22 +13,47 @@ a real gateway once its URL is configured. Ternium xfa dame jale que no llego a 
 
 ## Screenshots
 
-| Horno 3D (Carga, Receta, Rollo) | Dashboard (Optimización) |
+| Modelo · Mapas de calor (Paulina's heat maps, animated) | Modelo · Acomodo (old vs new stacking) |
 |---|---|
-| ![Horno 3D](docs/capturas/v4_horno.png) | ![Dashboard](docs/capturas/v4_dashboard.png) |
+| ![Modelo](docs/capturas/v5_modelo_mapas.png) | ![Acomodo](docs/capturas/v5_modelo_acomodo.png) |
+
+| Horno 3D (Carga, Receta, Rollo) | Dashboard (Rollos) |
+|---|---|
+| ![Horno 3D](docs/capturas/v5_horno.png) | ![Dashboard](docs/capturas/v5_dashboard_rollos.png) |
+
+## The real code: Paulina's physics + Max's BART
+
+- **Thermal model:** `notebooks/modelo_termico_y_optimizacion_FINAL.ipynb` (Paulina) is the reference and is frozen.
+  `python tools/extraer_fisica.py` copies its functions verbatim into `fisica/` (Python, with a sha256 manifest;
+  `test/fisica_congelada.mjs` fails if anyone edits `fisica/` by hand). `src/fisica/` is the line-by-line JS
+  translation that runs in the app's Web Worker; `test/paridad_fisica.mjs` checks it against the notebook (worst
+  error: dose 0.008 %, temperature 0.005 °C). `python tools/referencia_fisica.py` re-runs the notebook unchanged
+  (every printed output matches) and exports the reference. Any change to the physics goes first in
+  `docs/CAMBIOS_FISICA.md`.
+- **Heat maps are inferno** everywhere (Paulina's request).
+- **BART (local only, never committed):** `python tools/dosis_historial.py` computes the cold-spot dose of every
+  historical coil with Paulina's physics → `datos/dosis_historial.csv`; `python tools/correr_bart.py` runs Max's
+  `notebooks/BART_recocido.ipynb` unchanged to export `datos/modelo_tabla.json`. If that file exists, `npm run build`
+  embeds it (that `dist/` must not be published; `TABLA_EJEMPLO=1 npm run build` builds the public one). Status and
+  open assumptions in `docs/12_codigo_real.md` §7.
 
 ## Navigation
 
 Three levels: **process** (top of the side menu: Recocido; Laminado en frío, cold rolling, appears as
-«próximamente», coming soon), **view** (side menu, shortcuts `1`–`3`) and **tab** (above the content). The URL
+«próximamente», coming soon), **view** (side menu, shortcuts `1`–`4`) and **tab** (above the content). The URL
 stores all three in the hash, for example `#/recocido/dashboard/termico`, so you can share a direct link and
-use back/forward.
+use back/forward. A mode switch above the menu groups the views: **Simulación individual** (single simulation:
+Horno 3D, Dashboard, Modelo) and **En vivo** (live).
 
 - **Horno 3D** (`horno`, 3D furnace): tabs Carga (load: stack and yard, drag and drop), Receta (recipe:
   temperature, time and furnace type) and Rollo (settings for the selected coil). The 3D viewer and the cycle
   animation stay visible in all three.
-- **Dashboard** (`dashboard`): Optimización (t*, cost, risk map), Rollos (coils), Térmico (thermal) and Tablas
-  (tables).
+- **Dashboard** (`dashboard`): Optimización (t*, cost, risk map), Rollos (coils: risk and a simple
+  interval chart of the mechanical properties against the destination limits), Térmico (thermal) and Tablas (tables).
+- **Modelo** (`modelo`, Paulina's model): Mapas de calor (animated r–z heat maps of the whole stack at real scale:
+  own / common / deficit / diametral cut), Acomodo (old vs optimal stacking, same color scale), Curva (old vs new gas
+  curve, savings in minutes with the 715 °C caveat) and BART (properties and risk before vs after). Credits: Paulina ·
+  Yang et al. 2025.
 - **En vivo** (`en-vivo`, live): Bases (table and detail with digital twin), Alarmas (active alarms), Tendencias
   (trends for one base) and Eventos (event log).
 - **En vivo → Horno 3D:** clicking a base id or a coil in the table opens the furnace in live mode (the plant's
@@ -259,8 +284,11 @@ Architecture, environment variables, ports and how to point to real servers in `
 ## Structure
 
 ```
-src/            engine, furnaces and stack (furnace), worker, risk model (model), WebGL2 3D scene
-                (scene3d), views (horno, tablero, planta, datos, lateral), charts, UI, excel and styles
+fisica/         Paulina's physics extracted verbatim from her notebook (generated; never edited by hand)
+src/fisica/     JS translation of Paulina's physics (with numerical parity) + app glue and Modelo-view computations
+src/            v0.3 engine (still used by the live mode), furnaces and stack (furnace), worker, risk model (model),
+                WebGL2 3D scene (scene3d), views (horno, tablero, modelo, planta, datos, lateral), charts, UI, styles
+tools/          extractor, notebook reference, historical dose driver, BART runner, virtual plant
 src/datos/      data-source layer: interface, store, demo, CSV replay, gateway, tag mapping
 gateway/        example on-prem gateway (Node, read-only) with its own package.json and tests
 test/           Node and Playwright tests (screenshots in test/capturas)
@@ -269,8 +297,8 @@ config/         example sensor tag mapping (example, configurable)
 docs/           product, architecture, physics and model, design, live plant, backlog, data, screenshots
 ```
 
-Screenshots of the current version are in `docs/capturas/v4_*` (3D furnace, Dashboard, En vivo → 3D and
-mobile); the `final_*` and `v3_*` ones are from earlier versions.
+Screenshots of the current version are in `docs/capturas/v5_*` (Modelo view, 3D furnace, Dashboard and mobile);
+the `v4_*`, `final_*` and `v3_*` ones are from earlier versions. Night log: `docs/BITACORA.md`.
 
 ## Documentation
 

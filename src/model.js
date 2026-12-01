@@ -1,19 +1,19 @@
 // Modelo de propiedades de DEMOSTRACIÓN: cinética de recristalización (JMAK) a partir de la dosis.
 // Se reemplaza por el BART entrenado (árboles exportados a JSON). Los números son ilustrativos.
 
+// El BART real es «acero general, sin familia ni sector» (su tabla solo trae la familia 'general'): toda la app usa una
+// sola familia y una sola especificación. El modelo de demostración usa los parámetros del acero comercial.
 export const FAMILIAS = {
-  CS:   { nombre: 'CS · comercial',        fReq: 1.0, ys: [31, 82],   uts: [49, 90],  el: [38, 6] },
-  IF:   { nombre: 'IF · sin intersticiales', fReq: 1.6, ys: [24, 75],   uts: [44, 85],  el: [43, 6] },
-  MS:   { nombre: 'MS · media resistencia', fReq: 1.4, ys: [44, 90],   uts: [58, 98],  el: [29, 5] },
-  GR50: { nombre: 'GR50 · estructural',    fReq: 2.0, ys: [60, 95],   uts: [74, 105], el: [22, 4] },
+  general: { nombre: 'Acero general', fReq: 1.0, ys: [31, 82], uts: [49, 90], el: [38, 6] },
 };
+const FAM = FAMILIAS.general;
 
 const inf = Infinity;   // límites [mín, máx] de cedencia (ksi), resistencia (ksi) y elongación (%)
+// Una sola especificación: cedencia ≤ 40 ksi y elongación ≥ 30 % (ASTM A1008, provisional); costo de reclamo de ejemplo.
 export const SECTORES = {
-  general:      { nombre: 'Uso general',  lo: [-inf, -inf, 30], hi: [40, inf, inf], reclamo: 200, ejemplo: false },
-  automotriz:   { nombre: 'Automotriz',   lo: [-inf, -inf, 34], hi: [35, inf, inf], reclamo: 500, ejemplo: true },
-  construccion: { nombre: 'Construcción', lo: [50, 65, 12],     hi: [inf, inf, inf], reclamo: 300, ejemplo: true },
+  general: { nombre: 'Acero general · ASTM A1008 (provisional)', lo: [-inf, -inf, 30], hi: [40, inf, inf], reclamo: 200, ejemplo: true },
 };
+const spec = () => SECTORES.general;
 
 export const PROPIEDADES = [
   { clave: 'ys', nombre: 'Cedencia', unidad: 'ksi' },
@@ -22,6 +22,7 @@ export const PROPIEDADES = [
 ];
 
 export const HISTORIAL = { dMin: 0.3, dMax: 6 };   // dosis del punto frío (h-eq) vistas en los datos: BART no extrapola
+const HISTORIAL_EJEMPLO = { ...HISTORIAL };          // con la tabla real se reemplaza por tabla.dominio
 const SD_ALEATORIO = [2.6, 2.4, 1.9];              // ruido de proceso por propiedad
 const SD_EPISTEMICO = [1.0, 1.0, 0.8];             // incertidumbre del modelo dentro del historial
 const SD_CINETICA = 0.15;                          // incertidumbre (log) de la dosis requerida
@@ -35,11 +36,11 @@ function normales(n, semilla) {
 }
 const Z = normales(N_DRAWS * 4, 7);
 
-export const dosisRequerida = (p) => 0.5 * Math.pow(65 / p.reduccion, 1.5) * FAMILIAS[p.familia].fReq;
+export const dosisRequerida = (p) => 0.5 * Math.pow(65 / p.reduccion, 1.5) * FAM.fReq;
 
 // Propiedades medias para una dosis dada (y una dosis requerida dada)
 function medias(p, dosis, tReq) {
-  const f = FAMILIAS[p.familia];
+  const f = FAM;
   const x = 1 - Math.exp(-3 * Math.pow(Math.max(dosis, 0) / tReq, 1.5));       // fracción recristalizada
   const crecimiento = Math.log(1 + Math.max(0, dosis / tReq - 1));              // sobre-recocido
   const e = p.espesor, red = p.reduccion - 65;
@@ -88,8 +89,9 @@ const posicion = (eje, x) => {   // → [índice inferior, fracción hacia el si
   return [i, (x - eje[i]) / (eje[i + 1] - eje[i])];
 };
 function predecirTabla(tabla, p, dosis) {
-  const fam = tabla.familias[p.familia];
-  if (!fam) throw new Error(`La tabla del modelo no tiene la familia ${p.familia}`);
+  // El BART real no separa por familia: trae una sola, 'general', que vale para todos los rollos
+  const fam = tabla.familias.general || Object.values(tabla.familias)[0];
+  if (!fam) throw new Error('La tabla del modelo no tiene la familia general');
   const { dosis: ed, espesor: ee, reduccion: er } = tabla.ejes;
   const ld = ed.map(Math.log);
   const dc = Math.min(Math.max(dosis, ed[0]), ed[ed.length - 1]);
@@ -112,11 +114,17 @@ function predecirTabla(tabla, p, dosis) {
 
 let implementacion = { tipo: 'demo', tabla: null };
 export const modeloActual = () => implementacion.tipo;
+// ¿Las propiedades vienen del BART real de Max (tabla con ejemplo: false)?
+export const esBartReal = () => implementacion.tipo === 'tabla' && implementacion.tabla && implementacion.tabla.ejemplo === false;
 // configurarModelo({ tipo: 'demo' }) | configurarModelo({ tipo: 'tabla', tabla: <objeto JSON> })
 export function configurarModelo({ tipo = 'demo', tabla = null } = {}) {
   if (tipo === 'tabla' && !(tabla && tabla.ejes && tabla.familias && tabla.sigma)) throw new Error('Tabla del modelo inválida');
   if (tipo !== 'demo' && tipo !== 'tabla') throw new Error(`Modelo desconocido: ${tipo}`);
   implementacion = { tipo, tabla };
+  // El dominio válido de la dosis (lo que vio el BART) sale de la tabla cuando lo trae: { dMin, dMax } en h-eq
+  const dom = tipo === 'tabla' && tabla.dominio;
+  if (dom && Number.isFinite(dom.dMin) && Number.isFinite(dom.dMax)) Object.assign(HISTORIAL, { dMin: dom.dMin, dMax: dom.dMax });
+  else Object.assign(HISTORIAL, HISTORIAL_EJEMPLO);
 }
 // Carga la tabla desde una URL (JSON) y activa la implementación 'tabla'
 export async function cargarTablaModelo(url) {
@@ -129,16 +137,18 @@ export const predecir = (p, dosis) => implementacion.tipo === 'tabla' ? predecir
 // Predicción con incertidumbre y riesgo de salir de spec para un sector
 const DOMINIOS = [[15, 100], [35, 110], [0, 50]];
 export function evaluar(p, dosis, sector, { curvas = false } = {}) {
-  const lim = SECTORES[sector], tReq = dosisRequerida(p);
+  const lim = spec(), tReq = dosisRequerida(p);
   const { mu, sigma } = predecir(p, dosis), N = mu[0].length;
   const pDraw = new Float64Array(N);
+  // P(fuera) = máx. de las P por propiedad, NO 1 − Π(1 − p_k): en los datos cedencia y elongación fallan juntas
+  // (6.0 % y 5.0 % por separado, 6.4 % en total); tratarlas como independientes contaba dos veces las fallas.
   for (let d = 0; d < N; d++) {
-    let pasa = 1;
+    let pMax = 0;
     for (let k = 0; k < 3; k++) {
       const v = mu[k][d], s = sigma[k];
-      pasa *= 1 - (Phi((lim.lo[k] - v) / s) + (1 - Phi((lim.hi[k] - v) / s)));
+      pMax = Math.max(pMax, Phi((lim.lo[k] - v) / s) + (1 - Phi((lim.hi[k] - v) / s)));
     }
-    pDraw[d] = 1 - pasa;
+    pDraw[d] = pMax;
   }
   const orden = Float64Array.from(pDraw).sort();
   const props = PROPIEDADES.map((pr, k) => {
@@ -169,10 +179,10 @@ export function evaluar(p, dosis, sector, { curvas = false } = {}) {
 
 // Costos de ejemplo, en unidades de "una prueba de tensión" (pr). Se reemplazan por los de Ternium.
 export const COSTOS = { hora: 10, prueba: 1, interno: 85 };
-export const umbral = (sector, c = COSTOS) => c.prueba / (SECTORES[sector].reclamo - c.interno);
+export const umbral = (sector, c = COSTOS) => c.prueba / (spec().reclamo - c.interno);
 
 // Cada rollo se prueba o se envía, lo que salga más barato con su P90
-const calidadRollo = (p90, sector, c) => Math.min(c.prueba + p90 * c.interno, p90 * SECTORES[sector].reclamo);
+const calidadRollo = (p90, sector, c) => Math.min(c.prueba + p90 * c.interno, p90 * spec().reclamo);
 
 export function decision(ev, sector, c = COSTOS) {
   if (ev.p > 0.25) return { nivel: 'critico', texto: 'Riesgo alto', detalle: 'Re-recocer o alargar la saturación' };

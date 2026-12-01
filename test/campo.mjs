@@ -14,9 +14,9 @@ import { PATIO, paraMotor } from '../src/furnace.js';
 // ---------- Un campo real del gemelo del gateway ----------
 const pick = (r) => ({ familia: r.familia, espesor: r.espesor, ancho: r.ancho, peso: r.peso, reduccion: r.reduccion });
 const carga = [{ posicion: 1, rollo: 'M1', ...pick(PATIO[0]), destino: 'general' }, { posicion: 2, rollo: 'M2', ...pick(PATIO[2]), destino: 'general' }];
-const receta = { Tsat: 680, tSat: 14 }, p0 = paraMotor(carga.map((c) => ({ ...c, diamInt: diamIntDe(c) })), 'h2', receta, 250)[0];
+const receta = { Tsat: 680, tSat: 14 }, p0 = paraMotor(carga.map((c) => ({ ...c, diamInt: diamIntDe(c) })), 'pesqueria', receta, 250)[0];
 const g = new GemeloGateway({ velocidad: 60 }), T0 = Date.parse('2026-11-28T09:00:00Z');
-const ciclo = (fase) => [{ base: 'B07', horno: 'h2', ciclo: { id: 'C-1', fase, receta, carga } }];
+const ciclo = (fase) => [{ base: 'B07', horno: 'pesqueria', ciclo: { id: 'C-1', fase, receta, carga } }];
 g.estimaciones(T0, ciclo('carga'));
 let t = T0;
 for (let h = 0; h < 4; h += 5 * 60 / 3600) { t += 5000; g.lectura({ base: 'B07', variable: 'T_gas_pv', valor: gas(h, p0), calidad: 'good', t }); g.estimaciones(t, ciclo('calentamiento')); }
@@ -63,7 +63,7 @@ assert.equal(fusionarCampo(f2, otro).cuadros.length, 1, 'otro ciclo reemplaza la
 assert.equal(fusionarCampo(f2, hist).cuadros.length, hist.cuadros.length, '`historia: true` reemplaza todo');
 
 const st = crearStore({ hzUI: 1000 });
-st.alRecibir({ tipo: 'estado_inicial', t: hist.t, bases: [{ base: 'B07', horno: 'h2', ciclo: { id: 'C-1', fase: 'calentamiento', receta, carga }, valores: {} }, { base: 'B08', horno: 'h2', valores: {} }] });
+st.alRecibir({ tipo: 'estado_inicial', t: hist.t, bases: [{ base: 'B07', horno: 'pesqueria', ciclo: { id: 'C-1', fase: 'calentamiento', receta, carga }, valores: {} }, { base: 'B08', horno: 'pesqueria', valores: {} }] });
 st.alRecibir({ tipo: 'estimacion', base: 'B07', t: hist.t, rollos: [], t_proceso: 3.9, degradada: false });
 st.alRecibir(hist);
 st.alRecibir({ ...copia(hist), base: 'B08', cuadros: [{ t_proceso: 1, rollos: [{ posicion: 1, T: [1, 2], D: [0, 0] }] }] });   // fuera de contrato
@@ -78,9 +78,9 @@ assert.equal(st.foto().bases.B07.campo, null, 'un ciclo nuevo descarta el campo 
 
 // ---------- Tiempo de proceso: plan (demo) o gemelo (gateway) ----------
 const plan = { inicio_ciclo: '2026-11-28T08:00:00Z', inicio_saturacion: '2026-11-28T09:00:00Z', fin_saturacion: '2026-11-28T23:00:00Z' };
-assert.deepEqual(tProcesoBase({ plan }, 'h2', Date.parse('2026-11-28T10:00:00Z')), { t: 8, fuente: 'plan' });
-assert.deepEqual(tProcesoBase({ estimacion: { t_proceso: 9.5 }, campo: { t_proceso: 9.6 } }, 'h2', 0), { t: 9.6, fuente: 'gemelo' });
-assert.deepEqual(tProcesoBase({ estimacion: { t_proceso: null } }, 'h2', 0), { t: 0, fuente: null });
+assert.deepEqual(tProcesoBase({ plan }, 'pesqueria', Date.parse('2026-11-28T10:00:00Z')), { t: 19, fuente: 'plan' });   // rampa de 18 h de Pesquería + 1 h
+assert.deepEqual(tProcesoBase({ estimacion: { t_proceso: 9.5 }, campo: { t_proceso: 9.6 } }, 'pesqueria', 0), { t: 9.6, fuente: 'gemelo' });
+assert.deepEqual(tProcesoBase({ estimacion: { t_proceso: null } }, 'pesqueria', 0), { t: 0, fuente: null });
 
 // ---------- Escena: el campo por rollo, cobertura en el tiempo e interpolación ----------
 const rollos = [{ id: 'v1', posicion: 1 }, { id: 'v2', posicion: 2 }, { id: 'v3', posicion: 3 }];

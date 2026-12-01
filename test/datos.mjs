@@ -84,9 +84,9 @@ ok(A.filter((m) => m.tipo === 'muestras').every((m) => Object.values(m.valores).
   const carga = [{ posicion: 1, rollo: 'M1', familia: 'CS', espesor: 0.8, ancho: 1270, peso: 22, reduccion: 65, destino: 'general' }];
   const st = crearStore({ hzUI: 1000 });
   st.alRecibir({ tipo: 'estado_inicial', t: '2026-11-28T09:00:00Z', bases: [
-    { base: 'B07', horno: 'h2', ciclo: { id: 'C-2026-11-28-B07', fase: 'saturacion', inicio: null, receta: { Tsat: 680, tSat: 14 }, carga, t_horas: null }, valores: { T_gas_pv: { v: 680, q: 'good' } } },
-    { base: 'B08', horno: 'hnx', ciclo: null, valores: {} },
-    { base: 'B09', horno: 'h2', ciclo: 'C-2026-11-28-B09', fase: 'calentamiento', receta: { Tsat: 670, tSat: 12 }, carga, valores: {} },
+    { base: 'B07', horno: 'pesqueria', ciclo: { id: 'C-2026-11-28-B07', fase: 'saturacion', inicio: null, receta: { Tsat: 680, tSat: 14 }, carga, t_horas: null }, valores: { T_gas_pv: { v: 680, q: 'good' } } },
+    { base: 'B08', horno: 'pesqueria', ciclo: null, valores: {} },
+    { base: 'B09', horno: 'pesqueria', ciclo: 'C-2026-11-28-B09', fase: 'calentamiento', receta: { Tsat: 670, tSat: 12 }, carga, valores: {} },
   ] });
   await new Promise((r) => setTimeout(r, 20));
   const b = st.foto().bases;
@@ -97,8 +97,8 @@ ok(A.filter((m) => m.tipo === 'muestras').every((m) => Object.values(m.valores).
 {
   const st = crearStore({ hzUI: 1000 });
   st.alRecibir({ tipo: 'estado_inicial', t: '2026-11-28T09:00:00Z', bases: [
-    { base: 'B07', horno: 'h2', ciclo: null, valores: {}, alarmas: [{ codigo: 'SENSOR_CONGELADO', severidad: 'alta', variable: 'T_gas_pv', mensaje: 'Sin cambio en 15 s', t: '2026-11-28T08:59:00Z' }, { codigo: 'SENSOR_CONGELADO', severidad: 'alta', variable: 'T_campana_int', mensaje: 'Sin cambio en 15 s' }] },
-    { base: 'B08', horno: 'hnx', ciclo: null, valores: {} },
+    { base: 'B07', horno: 'pesqueria', ciclo: null, valores: {}, alarmas: [{ codigo: 'SENSOR_CONGELADO', severidad: 'alta', variable: 'T_gas_pv', mensaje: 'Sin cambio en 15 s', t: '2026-11-28T08:59:00Z' }, { codigo: 'SENSOR_CONGELADO', severidad: 'alta', variable: 'T_campana_int', mensaje: 'Sin cambio en 15 s' }] },
+    { base: 'B08', horno: 'pesqueria', ciclo: null, valores: {} },
   ] });
   await new Promise((r) => setTimeout(r, 20));
   const f = st.foto();
@@ -118,7 +118,7 @@ ok(A.filter((m) => m.tipo === 'muestras').every((m) => Object.values(m.valores).
 {
   const csv = '\uFEFFMaterial;RH- Espesor;RH- Ancho;RH- Peso Entrada;Reducción en frío;RH-Familia acero;Destino\nA1;1,0;1220;20;62;cs;Automotriz\nA2;0.7;1000;18;70;XX;general\nA3;0;1000;18;70;CS;general\n';
   const t = parsearTabla(csv), r = filasARollos(t, { familias: ['CS', 'IF'], destinos: { general: { nombre: 'Uso general' }, automotriz: { nombre: 'Automotriz' } } });
-  ok(t.length === 4 && r.rollos.length === 2 && r.rollos[0].espesor === 1 && r.rollos[0].sector === 'automotriz' && r.rollos[1].familia === 'CS' && r.avisos.length === 2, 'importar CSV con ; y coma decimal: familia, destino y filas inválidas');
+  ok(t.length === 4 && r.rollos.length === 2 && r.rollos[0].espesor === 1 && r.rollos.every((x) => x.sector === 'general' && x.familia === 'general') && r.avisos.length >= 1, 'importar CSV con ; y coma decimal: todo «acero general» (sin familia ni destino) y filas inválidas');
   const x = await leerXlsx(crearXlsx([{ nombre: 'R', filas: [['Material', 'RH- Espesor', 'RH- Ancho', 'RH- Peso Entrada', 'Reducción en frío'], ['Z9', 1.2, 1100, 22, 55], ['Z10', 0.9, 1000, 19, 0.6]] }]).buffer);
   const rx = filasARollos(x);
   ok(rx.rollos.length === 2 && rx.rollos[0].rollo === 'Z9' && rx.rollos[1].reduccion === 60, 'importar xlsx (ida y vuelta con crearXlsx; reducción en fracción → %)');

@@ -10,7 +10,7 @@ export const FASES = {
   enfriamiento: { nombre: 'Enfriamiento', orden: 3 }, descarga: { nombre: 'Descarga', orden: 4 },
 };
 export const EN_PROCESO = ['calentamiento', 'saturacion', 'enfriamiento'];
-export const HORNO_CORTO = { h2: 'H₂ AC', hnxAlta: 'HNx AC', hnx: 'HNx C' };   // AC = alta convección, C = convencional
+export const HORNO_CORTO = { pesqueria: 'H₂ Pesquería' };
 export const nombreHorno = (k) => HORNOS[k]?.nombre || k || '—';
 export const EVENTOS = {
   carga_lista: 'Carga lista', campana_interior_puesta: 'Campana interior puesta', purga: 'Purga',
@@ -134,9 +134,9 @@ export function hojasExport(filas, { hayCampana = false, fuente = 'demo', tRef =
   const filaB = (f) => [f.id, f.nave, nombreHorno(f.horno), FASES[f.fase]?.nombre || f.fase, r1(f.tCiclo, 2), r1(f.pv), r1(f.sp), ...(hayCampana ? [r1(f.tcamp)] : []), r1(f.h2), r1(f.rocio),
     r1(f.vent, 0), r1(f.tFrio), r1(f.margen, 3), fechaHora(f.eta), fechaHora(f.finSat), p100(f.peor?.est.p), p100(f.peor?.est.p10), p100(f.peor?.est.p90),
     f.accion.texto, f.alarmas.length, f.alarmas[0]?.codigo || null];
-  const cabR = ['Base', 'Posición', 'Rollo', 'Familia', 'Espesor (mm)', 'Ancho (mm)', 'Peso (t)', 'Reducción (%)', 'Destino', 'T frío est. (°C)', 'Dosis (h-eq)', 'Dosis requerida (h-eq)',
+  const cabR = ['Base', 'Posición', 'Rollo', 'Espesor (mm)', 'Ancho (mm)', 'Peso (t)', 'Reducción (%)', 'T frío est. (°C)', 'Dosis (h-eq)', 'Dosis requerida (h-eq)',
     'Dosis / requerida (–)', 'ETA dosis (hora local)', 'P(fuera) media (%)', 'P(fuera) P10 (%)', 'P(fuera) P90 (%)', 'Decisión'];
-  const filasR = filas.flatMap((f) => f.rollos.map((r) => [f.id, r.posicion, r.rollo, r.familia, r.espesor, r.ancho, r.peso, r.reduccion, SECTORES[r.destino]?.nombre || r.destino,
+  const filasR = filas.flatMap((f) => f.rollos.map((r) => [f.id, r.posicion, r.rollo, r.espesor, r.ancho, r.peso, r.reduccion,
     r1(r.est?.T_frio), r1(r.est?.dosis, 3), r1(r.est?.dosis_req, 3), r1(r.margen, 3), fechaHora(ms(r.est?.eta_dosis)), p100(r.est?.p), p100(r.est?.p10), p100(r.est?.p90), r.dec?.texto || null]));
   return [
     { nombre: 'Bases', filas: [cabB, ...filas.map(filaB)], anchos: cabB.map((c) => Math.max(9, Math.min(24, c.length + 2))) },

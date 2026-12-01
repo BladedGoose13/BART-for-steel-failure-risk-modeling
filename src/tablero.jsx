@@ -1,8 +1,8 @@
 // Dashboard: t* con su incertidumbre, costo, riesgo por rollo, propiedades predichas y tablas.
-import { SECTORES, umbral, decision, COSTOS } from './model.js';
-import { termofisicas, geometria } from './engine.js';
+import { SECTORES, umbral, decision, COSTOS, esBartReal } from './model.js';
+import { termofisicas, geometria } from './fisica/simulacion.js';   // funciones de Paulina (λr de Yang, Eurocódigo 3)
 import { nombreRollo } from './furnace.js';
-import { Grafica, Relleno, MapaRiesgo, CintaT, Ridgeline } from './charts.jsx';
+import { Grafica, Relleno, MapaRiesgo, CintaT, IntervalosProp } from './charts.jsx';
 import { Pestanas, panelDe } from './lateral.jsx';
 import { n, hrs, pct, rangoPct, Icono, useNumero, useMedia } from './ui.jsx';
 const { useState } = React;
@@ -25,7 +25,7 @@ export function Tablero({ res, receta, costos, setCostos, aplicar, exportar, tVi
   const { filas, opt, tDraws, tP10, tP90, ventana, evs, critico, rollos, sims, iRec } = res;
   const x = filas.map((f) => f.t), rec = filas[iRec], dt = receta.tSat - opt.t, ahorro = rec.total - opt.total;
   const nombre = (i) => `Pos. ${i + 1} · ${nombreRollo(rollos[i])}`;
-  const sub0 = (r) => `${r.familia} ${r.espesor.toFixed(2)}`;
+  const sub0 = (r) => nombreRollo(r);
   const arriba = rollos.map((_, i) => i).reverse();   // como en el horno: la posición de arriba va arriba
   const fuera = ventana ? [{ desde: 2, hasta: ventana[0], relleno: 'rgba(212,212,212,0.035)', texto: 'fuera del historial' }, { desde: ventana[1], hasta: 40, relleno: 'rgba(212,212,212,0.035)', texto: 'fuera del historial' }] : [];
   const delta = Math.abs(dt) >= 0.25 ? [`${dt > 0 ? '−' : '+'}${hrs(Math.abs(dt))} h vs. receta`, ...(ahorro > 0.5 ? [`ahorra ${n(ahorro)} pr`] : [])] : ['igual a la receta'];
@@ -119,7 +119,7 @@ export function Tablero({ res, receta, costos, setCostos, aplicar, exportar, tVi
                 const ev = evs[i], d = decision(ev, rollos[i].sector, costos), um = umbral(rollos[i].sector, costos);
                 return (
                   <div key={i} className={`intervalo ${i === critico ? 'critico' : ''}`}>
-                    <span className="nom"><b>{i + 1}</b>{nombreRollo(rollos[i])}<em>{SECTORES[rollos[i].sector].nombre}</em></span>
+                    <span className="nom"><b>{i + 1}</b>{nombreRollo(rollos[i])}</span>
                     <span className="via"><i className="rango" style={{ left: posLog(ev.p10), width: `calc(${posLog(ev.p90)} - ${posLog(ev.p10)})` }} /><i className="umbral" style={{ left: posLog(um) }} /><i className="media" style={{ left: posLog(ev.p) }} /></span>
                     <span className={`badge ${d.nivel === 'ok' ? 'verde' : d.nivel === 'aviso' ? 'ambar' : 'rojo'}`}>{d.texto}</span>
                   </div>
@@ -130,10 +130,10 @@ export function Tablero({ res, receta, costos, setCostos, aplicar, exportar, tVi
           </section>
           <section className="tarjeta">
             <h3>Propiedades mecánicas predichas</h3>
-            <p className="desc">Con la receta actual ({hrs(receta.tSat)} h). Una fila por rollo, como están en el horno; pasa el cursor para ver los valores.</p>
-            {movil ? <Ridgeline alto={3 * 190} columnas={1} filas={arriba.map((i) => ({ etiqueta: `Pos. ${i + 1}`, critico: i === critico, props: evs[i].props }))} descripcion="Distribución predicha de cedencia, resistencia y elongación por rollo" />
+            <p className="desc">Con la receta actual ({hrs(receta.tSat)} h). Una fila por rollo, como están en el horno. Si la barra cruza la raya hacia la zona roja, ese rollo puede salir de spec.</p>
+            {movil ? <IntervalosProp alto={3 * (40 + 46 * arriba.length)} columnas={1} filas={arriba.map((i) => ({ etiqueta: `Pos. ${i + 1}`, critico: i === critico, props: evs[i].props }))} descripcion="Media y rango del 80 % de cedencia, resistencia y elongación por rollo, contra el límite del destino" />
               : <Relleno menos={LEY}>{(alto) => (
-                <Ridgeline alto={alto} filas={arriba.map((i) => ({ etiqueta: `Pos. ${i + 1}`, critico: i === critico, props: evs[i].props }))} descripcion="Distribución predicha de cedencia, resistencia y elongación por rollo" />
+                <IntervalosProp alto={alto} filas={arriba.map((i) => ({ etiqueta: `Pos. ${i + 1}`, critico: i === critico, props: evs[i].props }))} descripcion="Media y rango del 80 % de cedencia, resistencia y elongación por rollo, contra el límite del destino" />
               )}</Relleno>}
           </section>
         </div>
@@ -178,7 +178,7 @@ export function Tablero({ res, receta, costos, setCostos, aplicar, exportar, tVi
           </section>
         </div>
       )}
-      <p className="pie-tablero">Propiedades: modelo de demostración (JMAK); se reemplaza por los BART entrenados. Motor térmico r–z por volúmenes finitos.</p>
+      <p className="pie-tablero">Propiedades: {esBartReal() ? 'BART de Max (tabla de consulta)' : 'modelo de ejemplo (se reemplaza por el BART entrenado)'}. Modelo térmico: Paulina · Yang et al. 2025.</p>
     </div>
   );
 }

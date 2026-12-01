@@ -275,8 +275,8 @@ revisar(!!(await pg.$('.vista-horno')) && (await pg.$$('.barra')).length >= 2, '
 // Atajos 1–3
 await pg.keyboard.press('2'); await pg.waitForTimeout(300);
 revisar(!!(await pg.$('.lat-item[data-vista=dashboard][aria-current=page]')), 'la tecla 2 abre el dashboard');
-await pg.keyboard.press('3'); await pg.waitForTimeout(300);
-revisar(!!(await pg.$('.lat-item[data-vista=en-vivo][aria-current=page]')), 'la tecla 3 abre En vivo');
+await pg.keyboard.press('4'); await pg.waitForTimeout(300);
+revisar(!!(await pg.$('.lat-item[data-vista=en-vivo][aria-current=page]')), 'la tecla 4 abre En vivo');
 
 // Móvil
 const mv = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });

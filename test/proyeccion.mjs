@@ -30,7 +30,7 @@ import { calcular } from '../src/worker.js';
 
 const pick = (r) => ({ familia: r.familia, espesor: r.espesor, ancho: r.ancho, peso: r.peso, reduccion: r.reduccion });
 const carga = [{ posicion: 1, rollo: 'M1', ...pick(PATIO[0]), destino: 'general' }, { posicion: 2, rollo: 'M2', ...pick(PATIO[2]), destino: 'general' }];
-const receta = { Tsat: 680, tSat: 14 }, horno = 'h2', Q = 250;
+const receta = { Tsat: 680, tSat: 14 }, horno = 'pesqueria', Q = 250;
 const rollos = rollosDeCarga(carga, horno);                        // los de la app (ids v1, v2), como en el modo en vivo
 const params = paraMotor(rollos, horno, receta, Q);                 // los mismos parámetros que useMotor
 const pGas = params[0];

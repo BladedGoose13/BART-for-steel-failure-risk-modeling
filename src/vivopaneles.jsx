@@ -68,7 +68,6 @@ export function RolloVivo({ bv, sel }) {
       <h3 className="hp-titulo">Pos. {r.posicion} · {nombreRollo(r)}</h3>
       <dl className="vivo-datos">
         <div><dt>Rollo</dt><dd className="mono">{r.rollo}</dd></div>
-        <div><dt>Destino</dt><dd>{SECTORES[r.destino]?.nombre || r.destino}</dd></div>
         <div><dt>Peso · reducción</dt><dd className="mono">{num(r.peso, 1)} t · {num(r.reduccion)} %</dd></div>
         <div><dt>T frío est.</dt><dd className="mono">{num(r.est?.T_frio, 0)} °C</dd></div>
         <div><dt>Dosis / requerida</dt><dd><Dosis m={r.margen} /></dd></div>

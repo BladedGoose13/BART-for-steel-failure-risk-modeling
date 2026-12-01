@@ -1,10 +1,13 @@
 // Simulador de recocido en campana: vista del horno (3D) y dashboard del modelo de riesgo.
-import { COSTOS, cargarTablaModelo, evaluar, optimizarCarga, rolloCritico, decision } from './model.js';
+import { COSTOS, cargarTablaModelo, configurarModelo, evaluar, optimizarCarga, rolloCritico, decision } from './model.js';
 import { gas, T_ENFRIAMIENTO } from './engine.js';
 import { calcular, CANDIDATOS } from './worker.js';
-import { HORNOS, PATIO, MAX_ROLLOS, pila, paraMotor, nombreRollo } from './furnace.js';
+import { HORNOS, HORNO_INICIAL, PATIO, MAX_ROLLOS, DIAM_INT_MM, pila, paraMotor, nombreRollo } from './furnace.js';
+import { paraFisica, gasDe, tCalDeCarga } from './fisica/simulacion.js';
+import { T_ENF_H, POTENCIA_W } from './fisica/constantes.js';
 import { PanelHorno, PanelReceta, Pila, PanelRollo, Visor } from './horno.jsx';
 import { Tablero, lineasTermo } from './tablero.jsx';
+import { VistaModelo } from './modelo.jsx';
 import { Lateral, Pestanas, panelDe } from './lateral.jsx';
 import { useNavegacion, VISTAS } from './navegacion.js';
 import { PlantaEnVivo } from './planta.jsx';
@@ -18,6 +21,8 @@ import { SECTORES } from './model.js';
 
 // Modelo de propiedades: demo por defecto; con ?tabla=<url del JSON> se usa la tabla de consulta del BART (docs/02)
 try { const u = new URLSearchParams(location.search).get('tabla'); if (u) cargarTablaModelo(u).catch((e) => console.warn(e.message)); } catch { /* sin URL */ }
+// Tabla del BART real incrustada por el build local (datos/modelo_tabla.json); el dominio de dosis sale de la tabla
+try { const el = document.getElementById('tabla-modelo'); if (el) configurarModelo({ tipo: 'tabla', tabla: JSON.parse(el.textContent) }); } catch (e) { console.warn('Tabla del modelo inválida:', e.message); }
 import { n, hrs, Spinner, useMedia } from './ui.jsx';
 
 const { useState, useEffect, useRef, useMemo } = React;
@@ -32,8 +37,10 @@ const CARGA_INICIAL = ['cs08', 'if07', 'cs10', 'cs15'].map((m) => ({ ...PATIO.fi
 // inicio: { lista: [estado inicial | null por rollo], factorH, clave, grupo } para proyectar desde el estado del gemelo
 // (src/campovivo.js, estadoInicialDe); el h de las caras se escala con el factor del ventilador del último cuadro.
 // `de` dice de qué grupo (base|ciclo) son las simulaciones que devuelve.
-function useMotor(rollos, horno, receta, { soloSims = false, inicio = null } = {}) {
-  const params = inicio ? paramsProyeccion(paraMotor(rollos, horno, receta, Q), inicio.factorH) : paraMotor(rollos, horno, receta, Q);
+// fisica: 'paulina' (simulador, src/fisica/) o 'v03' (En vivo: el gemelo de la demo/gateway todavía es v0.3, N9).
+function useMotor(rollos, horno, receta, { soloSims = false, inicio = null, fisica = 'v03' } = {}) {
+  const params = inicio ? paramsProyeccion(paraMotor(rollos, horno, receta, Q), inicio.factorH)
+    : fisica === 'paulina' ? paraFisica(rollos, HORNOS[horno] || HORNOS[HORNO_INICIAL], receta) : paraMotor(rollos, horno, receta, Q);
   const clave = JSON.stringify(params) + (inicio ? `|${inicio.clave}` : '');
   const [sims, setSims] = useState({}), [completo, setCompleto] = useState(null), [ocupado, setOcupado] = useState(true), [progreso, setProgreso] = useState(0), [de, setDe] = useState(null);
   const w = useRef(null), id = useRef(0), pedido = useRef(null), primera = useRef(true);
@@ -69,8 +76,8 @@ function useMotor(rollos, horno, receta, { soloSims = false, inicio = null } = {
 }
 
 function App() {
-  const [horno, setHorno] = useState('h2');
-  const [receta, setReceta] = useState({ Tsat: 680, tSat: 14 });
+  const [horno, setHorno] = useState(HORNO_INICIAL);
+  const [receta, setReceta] = useState({ Tsat: 670, tSat: 8 });   // cerca de la práctica actual de Paulina (671.7 °C · 8 h)
   const [rollos, setRollos] = useState(CARGA_INICIAL);
   const [seleccion, setSeleccion] = useState(null);
   const [costos, setCostos] = useState(() => ({ ...cargarConfig().costos }));
@@ -83,7 +90,7 @@ function App() {
   const escenaRef = useRef(null);
   const avisar = (txt) => { setAviso(txt); clearTimeout(avisar.t); avisar.t = setTimeout(() => setAviso(null), 2600); };
   useEffect(() => { Object.assign(COSTOS, costos); guardarConfig(configActual()); }, [costos]);   // costos y especificaciones persisten en localStorage
-  const { sims, completo, ocupado, progreso } = useMotor(rollos, horno, receta);
+  const { sims, completo, ocupado, progreso } = useMotor(rollos, horno, receta, { fisica: 'paulina' });
   const H = HORNOS[horno];
 
   // Modo en vivo del Horno 3D: la carga, la receta y el tiempo de una base salen del store en vivo; el simulador
@@ -91,7 +98,7 @@ function App() {
   const [vivo, setVivo] = useState(null);           // { base, sel } con sel = id del rollo elegido (v<posición>) o null
   const [focoVivo, setFocoVivo] = useState(null);   // { base, posicion }: qué base/rollo marcar al volver a En vivo
   const bv = useBaseVivo(vivo ? vivo.base : null);
-  const motorVivo = useMotor(bv ? bv.rollos : [], bv ? bv.horno : 'h2', bv && bv.receta ? bv.receta : RECETA_NULA, { soloSims: true });
+  const motorVivo = useMotor(bv ? bv.rollos : [], bv ? bv.horno : HORNO_INICIAL, bv && bv.receta ? bv.receta : RECETA_NULA, { soloSims: true });
   const enVivo = !!(vivo && bv);
   const criticoVivo = enVivo && criticoDe(bv.f) != null ? idRolloVivo(criticoDe(bv.f)) : null;
   // Sin rollo pedido (clic en la base) se elige el crítico en cuanto el gemelo lo estima; elegir o quitar uno a mano lo fija
@@ -115,7 +122,7 @@ function App() {
     const factorH = Number.isFinite(bv.campo.factor_h) ? bv.campo.factor_h : 1, grupo = `${vivo.base}|${bv.campo.ciclo ?? ''}`;
     return { lista, factorH, grupo, clave: `${grupo}|${ref.t}|${factorH}|${lista.map((x) => (x ? 1 : 0)).join('')}` };
   }, [campoVivo]);
-  const motorProy = useMotor(inicioProy ? bv.rollos : [], bv ? bv.horno : 'h2', bv && bv.receta ? bv.receta : RECETA_NULA, { soloSims: true, inicio: inicioProy });
+  const motorProy = useMotor(inicioProy ? bv.rollos : [], bv ? bv.horno : HORNO_INICIAL, bv && bv.receta ? bv.receta : RECETA_NULA, { soloSims: true, inicio: inicioProy });
   const proyVivo = inicioProy && motorProy.de === inicioProy.grupo ? motorProy.sims : null;
 
   // Modelo de riesgo sobre la carga calculada (familia, reducción y destino se toman de la carga actual)
@@ -133,9 +140,15 @@ function App() {
   // Reproducción del ciclo: primero bajan las campanas, luego corre el tiempo del proceso
   const crearProceso = (Hk, rc) => {
     const p = { Tsat: rc.Tsat, tSat: rc.tSat, tRampa: Hk.tRampa, tauEnf: Hk.tauEnf };
-    return { tR: Hk.tRampa, tS: rc.tSat, tEnd: Hk.tRampa + rc.tSat + T_ENFRIAMIENTO, Tsat: rc.Tsat, gasT: (t) => gas(t, p), abierto: () => (!repR.current && tAnim.current <= 0.001) || tAnim.current >= p.tRampa + p.tSat + T_ENFRIAMIENTO - 0.01 };
+    return { tR: Hk.tRampa, tS: rc.tSat, tEnd: Hk.tRampa + rc.tSat + T_ENFRIAMIENTO, Tsat: rc.Tsat, gasT: (t) => gas(t, p), cambiaCampana: Hk.cambiaCampanaEnfriamiento !== false, abierto: () => (!repR.current && tAnim.current <= 0.001) || tAnim.current >= p.tRampa + p.tSat + T_ENFRIAMIENTO - 0.01 };
   };
-  const proceso = useMemo(() => crearProceso(H, receta), [horno, receta.Tsat, receta.tSat]);
+  // Simulador: la curva del gas de Paulina (curva_gas), con t_cal por balance de energía de la carga y 8 h de enfriamiento
+  const masaCarga = rollos.reduce((s, r) => s + r.peso, 0);
+  const proceso = useMemo(() => {
+    const p = { Tsat: receta.Tsat, tSat: receta.tSat, tRampa: tCalDeCarga(rollos, receta.Tsat, H.potencia ?? POTENCIA_W), tauEnf: H.tauEnfFisica, tEnf: T_ENF_H };
+    const tEnd = p.tRampa + p.tSat + T_ENF_H;
+    return { tR: p.tRampa, tS: p.tSat, tEnd, Tsat: p.Tsat, gasT: (t) => gasDe(t, p), cambiaCampana: H.cambiaCampanaEnfriamiento !== false, abierto: () => (!repR.current && tAnim.current <= 0.001) || tAnim.current >= tEnd - 0.01 };
+  }, [horno, receta.Tsat, receta.tSat, masaCarga]);
   const recetaVivo = bv && bv.receta ? bv.receta : RECETA_NULA;
   const procesoVivo = useMemo(() => (bv ? crearProceso(HORNOS[bv.horno], recetaVivo) : null), [bv && bv.horno, recetaVivo.Tsat, recetaVivo.tSat]);
   const procActivo = enVivo && procesoVivo ? procesoVivo : proceso;
@@ -193,11 +206,11 @@ function App() {
   };
   // Planta en vivo → simulador: la carga y la receta reales de una base pasan a la vista Horno 3D
   const abrirEnSimulador = (b) => {
-    const k = HORNOS[b.horno] ? b.horno : 'h2';
+    const k = HORNOS[b.horno] ? b.horno : HORNO_INICIAL;
     const nuevos = (b.carga || []).slice(0, MAX_ROLLOS).map((c) => {
-      const tipo = PATIO.find((p) => p.familia === c.familia && p.espesor === c.espesor && p.ancho === c.ancho) || {};
-      return { modelo: tipo.modelo || 'planta', diamInt: tipo.diamInt || 508, familia: c.familia, espesor: c.espesor, ancho: c.ancho, peso: c.peso, reduccion: c.reduccion,
-        sector: SECTORES[c.destino] ? c.destino : 'general', rollo: c.rollo, id: nuevoId() };
+      const tipo = PATIO.find((p) => p.espesor === c.espesor && p.ancho === c.ancho) || {};
+      return { modelo: tipo.modelo || 'planta', diamInt: DIAM_INT_MM, familia: 'general', espesor: c.espesor, ancho: c.ancho, peso: c.peso, reduccion: c.reduccion,
+        sector: 'general', rollo: c.rollo, id: nuevoId() };
     });
     let l = nuevos;
     while (l.length > 1 && pila(l).altura > HORNOS[k].alturaMax + 1e-6) l = l.slice(0, -1);
@@ -207,7 +220,7 @@ function App() {
   };
   // Datos y conexión → simulador: rollos importados de Excel/CSV; entran los que caben en el horno actual
   const importarRollos = (lista) => {
-    let l = lista.slice(0, MAX_ROLLOS).map((c) => ({ modelo: 'importado', diamInt: 508, ...c, id: nuevoId() }));
+    let l = lista.slice(0, MAX_ROLLOS).map((c) => ({ modelo: 'importado', ...c, familia: 'general', sector: 'general', diamInt: DIAM_INT_MM, id: nuevoId() }));
     while (l.length > 1 && pila(l).altura > H.alturaMax + 1e-6) l = l.slice(0, -1);
     setRollos(l); setSeleccion(null); ir({ vista: 'horno', pestana: 'carga' });
     avisar(`${l.length} de ${lista.length} rollos importados al simulador${l.length < lista.length ? ' (los demás no caben en el horno)' : ''}`);
@@ -255,7 +268,7 @@ function App() {
       if (e.key === ' ') { if (e.target.closest && e.target.closest('button, [role=button]')) return; e.preventDefault(); alternarR.current(); }
       else if (e.key === 'ArrowRight') buscarR.current(tAnim.current + 0.5);
       else if (e.key === 'ArrowLeft') buscarR.current(tAnim.current - 0.5);
-      else if (/^[1-3]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) irR.current({ vista: VISTAS[+e.key - 1].id });
+      else if (/^[1-9]$/.test(e.key) && +e.key <= VISTAS.length && !e.ctrlKey && !e.metaKey && !e.altKey) irR.current({ vista: VISTAS[+e.key - 1].id });
       else if (e.key === '[') alternarMenuR.current();
     };
     addEventListener('keydown', k);
@@ -277,6 +290,7 @@ function App() {
     else if (nav.pestana === 'rollo') ir({ pestana: 'carga' }, { reemplazar: true });
   }, [selActiva, enVivo, vivo && vivo.auto]);
 
+  const paramsSim = useMemo(() => paraFisica(rollos, H, receta), [rollos, horno, receta.Tsat, receta.tSat]);
   const kSel = rollos.findIndex((r) => r.id === seleccion);
   const altura = pila(rollos).altura;
   const resumenHorno = enVivo ? {
@@ -330,7 +344,7 @@ function App() {
         </div>
       )}
       <div className={`app ${colapsada ? 'menu-colapsado' : ''}`}>
-        <Lateral colapsada={colapsada} alternar={alternarMenu} nav={nav} ir={ir} />
+        <Lateral colapsada={colapsada} alternar={alternarMenu} nav={nav} ir={ir} horno3dEnVivo={enVivo} />
         {nav.vista === 'horno' && (
           <main className="vista-horno">
             <Pestanas vista="horno" pestana={nav.pestana} ir={ir} resumenes={resumenHorno}
@@ -347,6 +361,9 @@ function App() {
         )}
         {nav.vista === 'dashboard' && (
           <main className="vista-tablero"><Tablero res={res} receta={receta} costos={costos} setCostos={setCostos} aplicar={aplicar} exportar={exportar} tVista={tVista} ocupado={ocupado} pestana={nav.pestana} ir={ir} /></main>
+        )}
+        {nav.vista === 'modelo' && (
+          <main className="vista-tablero"><VistaModelo pestana={nav.pestana} ir={ir} paramsSim={paramsSim} /></main>
         )}
         {nav.vista === 'en-vivo' && (
           <main className="vista-planta"><PlantaEnVivo abrirEnSimulador={abrirEnSimulador} abrirVivo={abrirVivo} foco={focoVivo} consumirFoco={() => setFocoVivo(null)} avisar={avisar} movil={movil} pestana={nav.pestana} ir={ir} /></main>

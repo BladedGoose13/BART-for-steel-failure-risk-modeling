@@ -6,13 +6,21 @@ export const PROCESOS = [
   { id: 'laminado', nombre: 'Laminado en frío', proximamente: true },
 ];
 
-// Vistas del menú (en orden: atajos 1–3) y la vista de la conexión (se abre desde el pie del menú, sin pestañas)
+// Vistas del menú (en orden: atajos 1–4) y la vista de la conexión (se abre desde el pie del menú, sin pestañas)
 export const VISTAS = [
   { id: 'horno', nombre: 'Horno 3D', pestanas: [{ id: 'carga', nombre: 'Carga' }, { id: 'receta', nombre: 'Receta' }, { id: 'rollo', nombre: 'Rollo' }] },
   { id: 'dashboard', nombre: 'Dashboard', pestanas: [{ id: 'optimizacion', nombre: 'Optimización' }, { id: 'rollos', nombre: 'Rollos' }, { id: 'termico', nombre: 'Térmico' }, { id: 'tablas', nombre: 'Tablas' }] },
+  { id: 'modelo', nombre: 'Modelo', pestanas: [{ id: 'mapas', nombre: 'Mapas de calor' }, { id: 'acomodo', nombre: 'Acomodo' }, { id: 'curva', nombre: 'Curva' }, { id: 'bart', nombre: 'BART' }] },
   { id: 'en-vivo', nombre: 'En vivo', pestanas: [{ id: 'bases', nombre: 'Bases' }, { id: 'alarmas', nombre: 'Alarmas' }, { id: 'tendencias', nombre: 'Tendencias' }, { id: 'eventos', nombre: 'Eventos' }] },
 ];
 export const CONEXION = { id: 'conexion', nombre: 'Conexión', pestanas: [] };
+// Dos modos sobre las mismas vistas (docs/13_simulacion_y_vivo.md §1). El hash no cambia: el modo se deduce de la vista
+// (y de si el Horno 3D muestra una base en vivo), así que los hashes viejos siguen funcionando.
+export const MODOS = [
+  { id: 'simulacion', nombre: 'Simulación individual', corto: 'Simulación', vistas: ['horno', 'dashboard', 'modelo'] },
+  { id: 'vivo', nombre: 'En vivo', corto: 'En vivo', vistas: ['en-vivo'] },
+];
+export const modoDe = (vista, horno3dEnVivo = false) => (vista === 'en-vivo' || (vista === 'horno' && horno3dEnVivo) ? 'vivo' : 'simulacion');
 const TODAS = [...VISTAS, CONEXION];
 export const POR_DEFECTO = { proceso: 'recocido', vista: 'horno', pestana: 'carga' };
 

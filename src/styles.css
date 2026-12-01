@@ -780,3 +780,96 @@ svg.mini.critico path { stroke: #ff8a66; }
   .aviso-campo { margin-top: 6px; max-width: none; }
   .aviso-campo small { display: none; }
 }
+
+/* ── Vista Modelo (noche 2026-12-01): mapas de calor, acomodo, curva y BART de Paulina ── */
+.sub-mapas { grid-template-columns: minmax(0, 0.62fr) minmax(0, 1.6fr); grid-template-rows: minmax(0, 1fr); }
+.sub-acomodo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.05fr); grid-template-rows: minmax(0, 1fr); }
+.sub-curva { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+.sub-bart { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.sub-vacia { grid-template-columns: minmax(0, 1fr); align-content: start; }
+.sub-vacia > p { padding: 18px; }
+.mod-col-pila { padding: 10px 12px; }
+.mod-pila { position: relative; width: 100%; }
+.mod-pila canvas { display: block; }
+.mod-pila-tit { height: 22px; font-size: 13px; display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; }
+.mod-pila-tit .badge { margin-left: auto; }
+.mod-ctrl { display: flex; flex-direction: column; gap: 8px; }
+.mod-ctrl .switch { max-width: 460px; }
+.mod-ctrl .desc { min-height: 34px; }
+.mod-repro { display: flex; align-items: center; gap: 10px; }
+.mod-repro .icono { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 6px; border: 1px solid var(--gris-400); background: var(--fondo-2); color: var(--texto); cursor: pointer; }
+.mod-t { min-width: 58px; font-size: 12px; color: var(--texto-3); }
+.mod-t b { color: var(--acento); font-size: 15px; }
+.mod-pista { position: relative; flex: 1; display: flex; align-items: center; }
+.mod-pista input { width: 100%; }
+.mod-hito { position: absolute; top: -9px; width: 2px; height: 7px; background: var(--texto-3); transform: translateX(-1px); cursor: pointer; }
+.switch.mini { height: 28px; }
+.switch.mini button { font-size: 12px; padding: 0 8px; }
+.tarjeta .mod-sub { margin: 12px 0 0; font-size: 12.5px; font-weight: 500; color: var(--texto-2); }
+.mod-lado { overflow: hidden; }
+.mod-kpis { display: grid; grid-template-columns: 1fr; gap: 6px; margin: 10px 0; }
+.mod-kpis div { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 8px; border: 1px solid var(--linea); border-radius: 6px; padding: 6px 10px; }
+.mod-kpis span { font-size: 12px; color: var(--texto-3); }
+.mod-kpis b { grid-row: span 2; font-size: 18px; color: var(--acento); }
+.mod-kpis small { font-size: 11px; color: var(--texto-4); }
+.mod-lista { margin: 4px 0 8px; padding-left: 18px; font-size: 12.5px; color: var(--texto-2); }
+.mod-lista li { margin: 2px 0; }
+.sub-curva .mod-ahorro { grid-column: 1 / -1; display: flex; flex-direction: row; gap: 28px; align-items: center; padding: 12px 18px; }
+.mod-ahorro > div { display: flex; flex-direction: column; }
+.mod-ahorro span { font-size: 12px; color: var(--texto-3); }
+.mod-ahorro > div b { font-size: 26px; color: var(--acento); letter-spacing: -.02em; }
+.mod-alerta { flex: 1; min-width: 0; margin: 0; padding: 8px 12px; border-left: 3px solid var(--aviso); background: rgba(255,194,51,.07); font-size: 12.5px; color: var(--texto-2); }
+.mod-alerta b { color: var(--aviso); font-weight: 500; }
+.mod-graf .leyenda { margin-top: 6px; }
+.mod-riesgo { display: flex; flex-direction: column; gap: 3px; margin-top: 12px; }
+.mod-riesgo-fila { display: grid; grid-template-columns: 78px minmax(0, 1fr) 88px 100px; gap: 10px; align-items: center; font-size: 12px; color: var(--texto-2); }
+.mod-riesgo-fila.desp { margin-bottom: 8px; }
+.mod-riesgo-fila.desp > span:first-child { color: var(--acento); }
+.mod-riesgo-fila .via { position: relative; height: 14px; }
+.mod-riesgo-fila .via::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--gris-400); }
+.mod-riesgo-fila .rango { position: absolute; top: 4px; height: 6px; background: rgba(255,153,0,.35); border-radius: 3px; }
+.mod-riesgo-fila .media { position: absolute; top: 2px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--acento); }
+.mod-riesgo-fila:not(.desp) .media { background: var(--texto-2); }
+.mod-riesgo-fila:not(.desp) .rango { background: rgba(163,163,163,.3); }
+.mod-riesgo-fila .umbral { position: absolute; top: 0; bottom: 0; border-left: 1px dashed var(--texto-2); }
+.mod-riesgo-fila.eje .via::before { display: none; }
+.mod-riesgo-fila.eje em { position: absolute; transform: translateX(-50%); font: normal 10.5px var(--mono); color: var(--texto-4); white-space: nowrap; }
+@media (max-width: 860px) {
+  .sub-mapas, .sub-acomodo, .sub-curva, .sub-bart { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: auto; }
+  .sub-curva .mod-ahorro { flex-direction: column; align-items: stretch; gap: 8px; }
+  .mod-col-pila .relleno { height: 62vh; }
+  .sub-mapas .tarjeta:not(.mod-col-pila) .relleno, .sub-curva .relleno, .sub-bart .relleno { height: 300px; }
+  .mod-riesgo-fila { grid-template-columns: 70px minmax(0, 1fr) 88px; }
+  .mod-riesgo-fila > span:nth-child(3) { display: none; }
+}
+.intervalos-prop .leyenda { padding-right: 100px; }
+/* ── Modo Simulación individual | En vivo (N7): selector arriba del menú y menú agrupado ── */
+.lat-modo { order: 2; flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 8px; border-bottom: 1px solid var(--linea); }
+.lat-modo button { height: 28px; border: 0; border-radius: 6px; background: none; color: var(--texto-3); font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+.lat-modo button:hover { background: var(--gris-100); color: var(--texto-2); }
+.lat-modo button[aria-checked=true] { color: var(--acento); background: var(--acento-suave); box-shadow: inset 0 0 0 1px rgba(255,153,0,.35); }
+.lat-modo button:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.lat-nav { order: 2; }
+.lat-grupo { display: grid; }
+.lat-grupo-nom { padding: 10px 20px 5px; font: 500 10.5px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--texto-4); border-bottom: 1px solid var(--linea); }
+.lat-grupo:not(.activo) .lat-item:not([aria-current=page]) { color: var(--texto-4); }
+.colapsada .lat-modo, .colapsada .lat-grupo-nom { display: none; }
+@media (max-width: 860px) {
+  .lat-modo, .lat-grupo-nom { display: none; }
+  .lat-grupo { display: contents; }
+  .lat-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.sub-curva .mod-ahorro > .mod-alerta { flex: 1 1 0; min-width: 0; }
+.sub-curva .mod-ahorro > div { flex: none; }
+
+/* Vista Modelo: nota de la carga de referencia */
+.nota-ref { font-size: 11px; color: var(--texto-3); white-space: nowrap; margin-right: 8px; }
+
+/* Vista Modelo · BART: riesgo contra dosis del punto frío (primera gráfica de la pestaña) */
+.riesgo-dosis-ley { margin-top: 4px; }
+.grafica.riesgo-dosis { margin-top: 2px; }
+.grafica.riesgo-dosis .tooltip { min-width: 220px; }
+
+/* Switch bloqueado (familia y destino fijos: acero general) */
+.switch.bloqueado { opacity: .75; }
+.switch.bloqueado button { cursor: not-allowed; }

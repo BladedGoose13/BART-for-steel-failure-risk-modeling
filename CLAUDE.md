@@ -62,7 +62,11 @@ npx playwright install chromium   # si Playwright no encuentra navegador
 
 | Archivo | Qué hace |
 |---|---|
-| `src/engine.js` | Motor térmico r–z de un rollo (volúmenes finitos, Euler explícito), dosis Arrhenius, barrido de tiempos de saturación. |
+| `fisica/` | Física de Paulina extraída **tal cual** de su notebook (`tools/extraer_fisica.py`, `MANIFIESTO.json`). Se genera; nunca se edita (`test/fisica_congelada.mjs`). |
+| `src/fisica/` | Traducción JS de la física de Paulina con paridad (`modelo.js`, `constantes.js`; `test/paridad_fisica.mjs`), su conexión a la app (`simulacion.js`) y los cálculos de la vista Modelo (`vistamodelo.js`). La usa el **simulador**. |
+| `src/modelo.jsx` | Vista Modelo (pedidos de Paulina): mapas de calor animados, acomodo y curva antes vs después, BART. Datos de su optimización en `src/datos_modelo/optimizacion_referencia.json` (de `tools/referencia_fisica.py`). |
+| `tools/dosis_historial.py`, `tools/correr_bart.py` | BART real en local: dosis del historial con `fisica/` → `datos/` y corrida del notebook de Max sin editarlo. Nada de `datos/` entra al repo. |
+| `src/engine.js` | Motor térmico v0.3. Solo lo usan el modo **En vivo**, el gateway y la planta virtual (hasta migrarlos a `src/fisica/`, N9). |
 | `src/furnace.js` | Tipos de horno, rollos del patio, geometría de la pila, h por cara según la posición, parámetros para el motor. |
 | `src/worker.js` | Web Worker: simula cada rollo y el barrido de 77 tiempos (2–40 h), con caché por rollo. |
 | `src/model.js` | Modelo de propiedades **de demostración** (JMAK), incertidumbre (200 draws), riesgo por sector, costo, `t*` de la carga. |
@@ -106,3 +110,16 @@ npx playwright install chromium   # si Playwright no encuentra navegador
 ## Git remoto
 - `origin` es GitHub (BladedGoose13/BART-for-steel-failure-risk-modeling). Al terminar cada parte: `git push -u origin <tu-rama>`.
   Nunca a `main`, nunca con `--force`.
+
+## Noche 2026-12-01 — reglas nuevas (prioridad sobre lo anterior)
+
+- Lee además: `docs/00_PROMPT_NOCHE.md`, `docs/ESTADO_NOCHE.md` (retomar desde ahí si una sesión se cortó),
+  `docs/12_codigo_real.md`, `docs/CAMBIOS_FISICA.md`, `docs/14_pestana_modelo.md`, `docs/13_simulacion_y_vivo.md`.
+- **Física congelada:** la referencia es `notebooks/modelo_termico_y_optimizacion_FINAL.ipynb` (Paulina). No se cambia
+  salvo que sea indispensable; todo cambio va antes en `docs/CAMBIOS_FISICA.md`. `fisica/` se genera, no se edita.
+  El BART de Max (`notebooks/BART_recocido.ipynb`, `test.py`) tampoco se edita.
+- La app debe correr con el código real: física de Paulina traducida a JS con paridad, tabla del BART de Max.
+- Mapas de calor de temperatura: **inferno**.
+- **Sin push esta noche** (repo público). Commits locales en `noche/2026-12-01`.
+- Nunca al repo: `*.xlsx`, `datos/`, `dosis_historial.csv`, `modelo_tabla.json` real, IDs de Ternium.
+- Si una sesión se corta, la siguiente sigue sola: rama `noche/2026-12-01` + `docs/ESTADO_NOCHE.md`.

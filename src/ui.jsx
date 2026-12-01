@@ -38,13 +38,14 @@ export function Deslizador({ etiqueta, valor, min, max, paso, unidad, dec = 0, o
   );
 }
 
-export function Switch({ etiqueta, opciones, valor, onChange, chico }) {
+export function Switch({ etiqueta, opciones, valor, onChange, chico, bloqueado }) {
   const i = Math.max(0, opciones.findIndex(([v]) => v === valor));
   return (
     <div className="ctrl">
       {etiqueta && <div className="ctrl-cab">{etiqueta}</div>}
-      <div className={`switch ${chico ? 'chico' : ''}`} role="group" aria-label={etiqueta} style={{ '--n': opciones.length, '--i': i }}>
-        {opciones.map(([v, t]) => <button key={v} aria-pressed={v === valor} onClick={() => onChange(v)}>{t}</button>)}
+      <div className={`switch ${chico ? 'chico' : ''} ${bloqueado ? 'bloqueado' : ''}`} role="group" aria-label={etiqueta} style={{ '--n': opciones.length, '--i': i }}
+        title={bloqueado ? 'Fijo: el BART real es de acero general, sin familia ni destino' : undefined}>
+        {opciones.map(([v, t]) => <button key={v} aria-pressed={v === valor} disabled={bloqueado} onClick={() => onChange(v)}>{t}</button>)}
       </div>
     </div>
   );
